@@ -220,8 +220,10 @@ watch(() => route.fullPath, async (nextPath, previousPath, onCleanup) => {
   const top = saved?.path === nextPath ? saved.top : 0
   let cancelled = false
   let observer
+  let frame
   onCleanup(() => {
     cancelled = true
+    if (frame != null) cancelAnimationFrame(frame)
     observer?.disconnect()
   })
 
@@ -230,18 +232,26 @@ watch(() => route.fullPath, async (nextPath, previousPath, onCleanup) => {
   const main = container.querySelector('main')
   main?.focus({ preventScroll: true })
   container.scrollTop = top
+  if (!top) return
 
-  // Async list components may still be waiting for their first render.
-  if (main && top > container.scrollTop + 1 && typeof ResizeObserver === 'function') {
-    observer = new ResizeObserver(() => {
-      if (container.scrollHeight - container.clientHeight >= top - 1) {
-        container.scrollTop = top
-        observer.disconnect()
-      }
-    })
-    observer.observe(main)
+  // WebKit can restore its own scroll state after popstate. Wait for layout
+  // and observe the actual list column if the async page is still too short.
+  const column = main?.querySelector('.theme-content-column')
+  const restore = () => {
+    if (cancelled) return
+    container.scrollTop = top
+    if (Math.abs(container.scrollTop - top) < 1) observer?.disconnect()
   }
-})
+  frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => {
+      if (column && typeof ResizeObserver === 'function') {
+        observer = new ResizeObserver(restore)
+        observer.observe(column)
+      }
+      restore()
+    })
+  })
+}, { flush: 'sync' })
 
 watch(showMobileSidebar, async (visible) => {
   if (typeof document === 'undefined') {

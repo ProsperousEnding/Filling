@@ -65,9 +65,11 @@ test('opens search at the top and keeps focus while typing', async ({ page }) =>
   await page.goto(sitePath('/articles'))
   const container = page.locator('.theme-main')
   await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+  await expect(page.locator('.menu-page-card-item')).toHaveCount(5)
   await container.evaluate((el) => {
     el.scrollTop = 500
   })
+  await expect(container).toHaveJSProperty('scrollTop', 500)
   await page.locator('header a[aria-label="搜索"]').click()
   const input = page.getByRole('textbox', { name: '搜索内容' })
   await expect(input).toBeInViewport()
@@ -76,6 +78,7 @@ test('opens search at the top and keeps focus while typing', async ({ page }) =>
   await expect(page.locator('.search-result-list')).toContainText('Cloudflare Worker')
   await expect(input).toBeFocused()
   await page.goBack()
+  await expect(page.locator('.menu-page-card-item')).toHaveCount(5)
   await expect(container).toHaveJSProperty('scrollTop', 500)
 })
 
