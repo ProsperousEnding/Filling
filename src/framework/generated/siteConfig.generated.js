@@ -26,7 +26,15 @@ const siteConfig = {
         "/images/covers/midnight.webp",
         "/images/covers/mist.webp",
         "/images/covers/tide.webp",
-        "/images/covers/violet.webp"
+        "/images/covers/violet.webp",
+        "/images/covers/mwm/city-lights.webp",
+        "/images/covers/mwm/festival.webp",
+        "/images/covers/mwm/library.webp",
+        "/images/covers/mwm/moonrise.webp",
+        "/images/covers/mwm/seaside.webp",
+        "/images/covers/mwm/starlight.webp",
+        "/images/covers/mwm/sunbeam.webp",
+        "/images/covers/mwm/winter.webp"
       ]
     },
     "list": {

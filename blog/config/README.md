@@ -60,6 +60,19 @@ github = [
 
 单篇文章仍可通过 frontmatter 的 `cover` 指定图片，或通过 `cover_display_mode` 选择 `image`、`header-background`、`page-background`。
 
+### MWM 封面来源
+
+`public/images/covers/mwm/` 中的图片选自 [MWM 横图接口](https://t.alcy.cc/docs) 的 `pc` 分类。站点使用裁切至 1600 × 840 的 WebP 副本，随 GitHub Pages 发布。原图链接仅供溯源，图片版权归各自作者所有。
+
+[city-lights.webp](https://t.alcy.cc/pic/pc/509.webp)、
+[festival.webp](https://t.alcy.cc/pic/pc/2025-10-e529a8d1824d290398e1ee0e7e2449ba.webp)、
+[library.webp](https://t.alcy.cc/pic/pc/2025-10-a5ff5b104203c1022b0e4d6534c908e0.webp)、
+[moonrise.webp](https://t.alcy.cc/pic/pc/image_20260323_131226_79.webp)、
+[seaside.webp](https://t.alcy.cc/pic/pc/3f7449d9818456e2cde8e9aed1d6a10b.webp)、
+[starlight.webp](https://t.alcy.cc/pic/pc/2025-12-18-283f9a7ea8e9f38fd014d78ea118f2b1.webp)、
+[sunbeam.webp](https://t.alcy.cc/pic/pc/6579f29da3023a3ba0fde6c78abc7b13.webp)、
+[winter.webp](https://t.alcy.cc/pic/pc/2025-10-4118302df1246ed0db393bd8e1d61191.webp)。
+
 ## 可选配置
 
 `optional/` 中的文件属于低频或按需功能。通过对应字段启用，不要通过删除文件来关闭功能。
