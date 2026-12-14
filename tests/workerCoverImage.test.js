@@ -130,7 +130,7 @@ test('cover image route redirects to the original source when transformation fai
   const response = await getOptimizedCover(
     createRequest(source),
     { IMAGES: images.binding },
-    async () => new Response('source')
+    async () => new Response('source', { headers: { 'Content-Type': 'image/jpeg' } })
   )
 
   assert.equal(response.status, 307)
@@ -148,4 +148,25 @@ test('cover image route redirects without fetching when the Images binding is un
   assert.equal(response.status, 307)
   assert.equal(response.headers.get('Location'), source)
   assert.equal(fetchCalls, 0)
+})
+
+test('cover route serves a short-lived image when the origin is unavailable', async () => {
+  for (const fetchImpl of [
+    async () => new Response(null, { status: 521 }),
+    async () => new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }),
+    async () => { throw new Error('offline') }
+  ]) {
+    const images = createImagesBinding()
+    const response = await getOptimizedCover(
+      createRequest('https://tc.alcy.cc/tc/demo.webp'),
+      { IMAGES: images.binding },
+      fetchImpl
+    )
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('X-Filling-Cover'), 'fallback')
+    assert.match(response.headers.get('Content-Type'), /^image\/svg\+xml/u)
+    assert.equal(response.headers.get('Cache-Control'), 'public, max-age=60')
+    assert.match(await response.text(), /<svg [^>]+width="800"/u)
+    assert.equal(images.calls.input, undefined)
+  }
 })

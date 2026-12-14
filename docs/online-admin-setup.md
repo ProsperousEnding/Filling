@@ -88,6 +88,8 @@ curl --fail-with-body --output /dev/null \
   https://filling-config-api.initzo.com/image/cover
 ```
 
+正常转换会返回 WebP。图床不可用时，Worker 返回 SVG 备用图，响应头含 `X-Filling-Cover: fallback`，缓存 60 秒。在上面的命令中加上 `--dump-header -` 可检查响应头。
+
 接口确认可用后，才在 `blog/config/cover.toml` 顶层配置：
 
 ```toml

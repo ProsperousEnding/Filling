@@ -41,6 +41,26 @@ async function resolveRandomCoverSource(sourceUrl, fetchImpl) {
   return parseCoverSource(new URL(location, lookupUrl).toString())
 }
 
+// A failed upstream cannot serve as its own fallback. Keep this response
+// short-lived so recovered sources replace the placeholder promptly.
+function fallbackCover(width) {
+  const height = Math.round(width * 0.525)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1200 630">
+    <defs><linearGradient id="sky"><stop stop-color="#214574"/><stop offset="1" stop-color="#88cbd4"/></linearGradient></defs>
+    <path fill="url(#sky)" d="M0 0h1200v630H0z"/>
+    <circle cx="920" cy="180" r="52" fill="#ffefcc"/>
+    <path fill="#416a93" d="M0 250Q300 175 850 630H0z"/>
+    <path fill="#1d3657" d="M100 630Q700 185 1200 255V630z"/>
+  </svg>`
+  return new Response(svg, {
+    headers: {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=60',
+      'X-Filling-Cover': 'fallback'
+    }
+  })
+}
+
 export async function getOptimizedCover(request, env = {}, fetchImpl = fetch) {
   const requestUrl = new URL(request.url)
   const sourceUrl = parseCoverSource(requestUrl.searchParams.get('url'))
@@ -58,23 +78,25 @@ export async function getOptimizedCover(request, env = {}, fetchImpl = fetch) {
     return Response.redirect(sourceUrl.toString(), 307)
   }
 
+  let sourceResponse
   try {
     const resolvedSourceUrl = await resolveRandomCoverSource(sourceUrl, fetchImpl)
+    if (!resolvedSourceUrl) return fallbackCover(width)
 
-    if (!resolvedSourceUrl) {
-      return Response.redirect(sourceUrl.toString(), 307)
-    }
-
-    const sourceResponse = await fetchImpl(new Request(resolvedSourceUrl, {
+    sourceResponse = await fetchImpl(new Request(resolvedSourceUrl, {
       headers: {
         Accept: request.headers.get('Accept') || 'image/avif,image/webp,image/*,*/*'
       }
     }))
+  } catch {
+    return fallbackCover(width)
+  }
 
-    if (!sourceResponse.ok || !sourceResponse.body) {
-      return Response.redirect(sourceUrl.toString(), 307)
-    }
+  if (!sourceResponse.ok || !sourceResponse.body || !sourceResponse.headers.get('Content-Type')?.startsWith('image/')) {
+    return fallbackCover(width)
+  }
 
+  try {
     const transformedImage = await env.IMAGES
       .input(sourceResponse.body)
       .transform({ fit: 'scale-down', width })
@@ -92,7 +114,7 @@ export async function getOptimizedCover(request, env = {}, fetchImpl = fetch) {
       })
     }
   } catch {
-    // Keep the original source usable when Images binding or the upstream fails.
+    // The upstream image is available even if transformation fails.
   }
 
   return Response.redirect(sourceUrl.toString(), 307)
