@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 
+import siteConfig from '../src/framework/generated/siteConfig.generated.js'
 import {
   DEFAULT_SEEDED_COVER_STYLE,
   DEFAULT_SEEDED_COVER_URLS,
@@ -207,6 +208,12 @@ test('fixed selection assigns distinct covers to the sample articles with an eig
   }))
 
   assert.equal(new Set(covers).size, articleSeeds.length)
+})
+
+test('generated cover pool restores every configured URL in order, including gaps and padding', () => {
+  const path = resolve(import.meta.dirname, '../blog/config/cover.toml')
+  const original = parseToml(readFileSync(path, 'utf8'))
+  assert.deepEqual(siteConfig.cover.source_urls.github, original.source_urls.github)
 })
 
 test('GitHub covers resolve from the configured pool in random and fixed modes', () => {
