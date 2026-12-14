@@ -368,7 +368,8 @@ import {
 } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { parse, stringify } from 'smol-toml'
+import { stringify } from 'smol-toml'
+import { parseToml as parse } from '@framework/utils/tomlParser.js'
 
 import {
   SEEDED_COVER_STYLES,

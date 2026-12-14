@@ -41,3 +41,10 @@ component = "grid"
 test('parseToml reports invalid TOML instead of returning partial data', () => {
   assert.throws(() => parseToml('title = "unterminated'))
 })
+
+test('parseToml preserves date values inside nested tables', () => {
+  const config = parseToml('[post]\npublished = 2026-01-01')
+  assert.equal(Object.getPrototypeOf(config.post), Object.prototype)
+  assert.ok(config.post.published instanceof Date)
+  assert.equal(config.post.published.toISOString().slice(0, 10), '2026-01-01')
+})
