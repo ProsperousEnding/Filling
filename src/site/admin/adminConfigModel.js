@@ -155,6 +155,7 @@ const CONFIG_DEFAULTS = Object.freeze({
     seeded_style: 'mwm-anime',
     fixed: false,
     source_urls: {
+      github: [],
       'mwm-anime': [],
       'mwm-scenery': [],
       'paugram-anime': [],
@@ -469,6 +470,7 @@ const FIELD_LABELS = Object.freeze({
   seeded_format: '图片格式',
   seeded_style: '默认图源',
   source_urls: '封面图片池',
+  github: 'GitHub 图床图片',
   'mwm-anime': 'MWM 二次元图片',
   'mwm-scenery': 'MWM 风景图片',
   'paugram-anime': '保罗二次元图片',
@@ -575,6 +577,7 @@ const SELECT_OPTIONS = Object.freeze({
   'cover.fallback': ['none', 'seeded', 'image'],
   'cover.seeded_format': ['webp', 'jpg', 'png'],
   'cover.seeded_style': [
+    'github',
     'picsum',
     'cataas',
     'mwm-anime',
@@ -811,7 +814,7 @@ export function isAdminFieldVisible(path, rootModel = {}) {
     if (normalizedPath === 'cover.fallback_image') return localValue('fallback') === 'image'
     if (normalizedPath === 'cover.fixed') {
       return localValue('fallback') === 'seeded'
-        && ['mwm-anime', 'mwm-scenery', 'paugram-anime', 'dmoe-anime', 'paugram-bing']
+        && ['github', 'mwm-anime', 'mwm-scenery', 'paugram-anime', 'dmoe-anime', 'paugram-bing']
           .includes(localValue('seeded_style'))
     }
     if (normalizedPath === 'cover.source_urls') {

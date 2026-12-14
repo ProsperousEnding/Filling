@@ -254,6 +254,7 @@ test('admin field options normalize array indexes and derive theme presets', () 
   assert.deepEqual(
     getFieldOptions('cover.seeded_style'),
     [
+      'github',
       'picsum',
       'cataas',
       'mwm-anime',

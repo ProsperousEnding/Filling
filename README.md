@@ -134,16 +134,24 @@ site_url = "https://blog.example.com"
 mode = "latest"
 ```
 
+## GitHub 图床
+
+通过 [GitHub 上传入口](https://github.com/ProsperousEnding/Filling/upload/main/public/images) 上传公开图片，或把文件放在 `public/images/` 后推送到 `main`。发布完成后打开[图片库](https://filling.initzo.com/images/)，可复制直链和 Markdown。上传需要仓库写入权限。图片保留原始文件和元数据，请避免上传隐私信息。
+
+例如 `public/images/covers/dawn.webp` 的直链为 [dawn.webp](https://filling.initzo.com/images/covers/dawn.webp)。图库递归收录目录中的 PNG、JPEG、WebP、GIF 和 AVIF 图片。请保留文件名和路径以便旧链接继续使用。
+
+新图默认仅用于插图。要把它加入自动封面，请在站点管理的封面图片池里添加直链，或在 `blog/config/cover.toml` 的 `[source_urls].github` 数组里加入站内路径。
+
 文章自动封面由 `blog/config/cover.toml` 统一控制：
 
 ```toml
 enabled = true
 fallback = "seeded"
-seeded_style = "mwm-anime"
+seeded_style = "github"
 fixed = false
 ```
 
-默认会在每次构建发布时打乱 MWM 图片池，并让同一版本的预渲染页面与客户端保持一致。在配置后台打开“固定文章封面”后，框架会按文章从 `source_urls` 中稳定选择图片，使封面跨版本保持不变。可选图源和所有字段说明见 [配置参考](./docs/configuration.md)。修改后可以单独检查配置：
+默认会在每次构建发布时打乱 GitHub 图片池，并让同一版本的预渲染页面与客户端保持一致。在配置后台打开“固定文章封面”后，框架会按文章从 `source_urls` 中稳定选择图片，使封面跨版本保持不变。可选图源和所有字段说明见 [配置参考](./docs/configuration.md)。修改后可以单独检查配置：
 
 ```bash
 pnpm build:config

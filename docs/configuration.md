@@ -160,23 +160,25 @@ css_file = "themes/default.css"
 页面背景由主题 CSS 的 `--theme-body-background` 统一控制，切换 `current_preset`
 时会与文字、面板和控件一起换肤，不存在独立的全站背景配置。
 
-`cover.toml` 默认已开启自动封面，并使用 MWM 随机二次元图源：
+`cover.toml` 默认已开启自动封面，使用随站点发布的 GitHub 图床：
 
 ```toml
-seeded_style = "mwm-anime"
+seeded_style = "github"
 fixed = false
 ```
 
-内置图源有 `picsum`、`cataas`、`mwm-anime`、`mwm-scenery`、`paugram-anime`、`dmoe-anime`、`loremflickr` 和 `paugram-bing`。MWM、保罗和 DMOE 属于随机接口，即使 URL 带有 `seed` 也不会返回固定图片。当前图源配置了图片池，因此默认的 `fixed = false` 会在每次构建发布时打乱图片池，并尽量避免同页重复。要让每篇文章跨版本稳定使用同一张图片，打开配置后台的“固定文章封面”：
+在 [图片库](/images/) 复制直链后，将它添加到 `source_urls.github` 数组即可加入封面池。
+
+其他图源有 `picsum`、`cataas`、`mwm-anime`、`mwm-scenery`、`paugram-anime`、`dmoe-anime`、`loremflickr` 和 `paugram-bing`。MWM、保罗和 DMOE 属于随机接口，即使 URL 带有 `seed` 也不会返回固定图片。当前图源配置了图片池，因此默认的 `fixed = false` 会在每次构建发布时打乱图片池，并尽量避免同页重复。要让每篇文章跨版本稳定使用同一张图片，打开配置后台的“固定文章封面”：
 
 ```toml
-seeded_style = "mwm-anime"
+seeded_style = "github"
 fixed = true
 
 [source_urls]
-mwm-anime = [
-  "https://images.example.com/anime-cover-1.webp",
-  "https://images.example.com/anime-cover-2.webp",
+github = [
+  "/images/covers/dawn.webp",
+  "/images/covers/tide.webp",
 ]
 ```
 

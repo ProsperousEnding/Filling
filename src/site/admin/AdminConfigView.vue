@@ -134,6 +134,7 @@
           <section v-if="selectedFile.key === 'cover' && editorMode === 'form'" class="admin-cover-picker">
             <header>
               <h2>默认图源</h2>
+              <a :href="galleryUrl" target="_blank" rel="noopener noreferrer">打开图片库 ↗</a>
             </header>
             <div class="admin-cover-options">
               <button
@@ -513,6 +514,7 @@ const deploymentLabel = computed(() => {
   return '发布完成'
 })
 
+const galleryUrl = `${import.meta.env.BASE_URL}images/`
 const coverPreviews = computed(() => {
   const model = selectedFile.value?.model || {}
   const styleUrls = model.source_urls || model.style_urls || {}
@@ -530,6 +532,7 @@ const coverPreviews = computed(() => {
       height: 236,
       format: model.seeded_format || 'webp',
       fixed: model.fixed === true,
+      randomizePool: model.fixed !== true,
       styleUrls
     })
   }))

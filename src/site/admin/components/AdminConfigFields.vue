@@ -223,6 +223,7 @@ const OPTION_LABELS = Object.freeze({
   seeded: '自动生成',
   picsum: 'Picsum 摄影',
   cataas: 'Cataas 猫咪',
+  github: 'GitHub 图床',
   'mwm-anime': 'MWM 二次元',
   'mwm-scenery': 'MWM 风景',
   'paugram-anime': '保罗二次元',

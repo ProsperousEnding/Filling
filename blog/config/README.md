@@ -32,7 +32,7 @@
 ```toml
 enabled = true
 fallback = "seeded"
-seeded_style = "mwm-anime"
+seeded_style = "github"
 fixed = false
 ```
 
@@ -42,20 +42,21 @@ fixed = false
 fixed = true
 
 [source_urls]
-mwm-anime = [
-  "https://images.example.com/anime-cover-1.webp",
-  "https://images.example.com/anime-cover-2.webp",
+github = [
+  "/images/covers/dawn.webp",
+  "/images/covers/tide.webp",
 ]
 ```
 
-当前内置图源包括：
+当前可选图源包括：
 
+- `github`：使用仓库内的图片，路径示例为 `/images/covers/dawn.webp`。
 - `mwm-anime`、`paugram-anime`、`dmoe-anime`：二次元随机接口，可按需切换到固定模式。
 - `mwm-scenery`、`paugram-bing`：摄影或风景随机接口，也支持固定模式。
 - `picsum`、`loremflickr`：原生支持稳定 seed 的摄影图源。
 - `cataas`：猫咪图片。
 
-`source_urls` 的值既可以是一个 URL 模板，也可以是 URL 数组。随机模式按构建打乱数组，固定模式按文章 seed 稳定选择；没有配置图片池时才直接使用对应远程图源。这个开关是全站配置，不使用访客的浏览器本地状态。当前站点的 MWM 图片池见 [`cover.toml`](./cover.toml)。`image_proxy_url` 是可选的图片优化服务地址，只应在对应服务已经部署可用后填写。
+`source_urls` 的值既可以是一个 URL 模板，也可以是 URL 数组。随机模式按构建打乱数组，固定模式按文章 seed 稳定选择；没有配置图片池时才直接使用对应远程图源。这个开关是全站配置，不使用访客的浏览器本地状态。当前站点的 GitHub 图片池见 [`cover.toml`](./cover.toml)。`image_proxy_url` 是可选的图片优化服务地址，只应在对应服务已经部署可用后填写。
 
 单篇文章仍可通过 frontmatter 的 `cover` 指定图片，或通过 `cover_display_mode` 选择 `image`、`header-background`、`page-background`。
 

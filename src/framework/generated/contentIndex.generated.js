@@ -25,7 +25,7 @@ const articles = [
         "name": "外观"
       }
     ],
-    "cover": "https://t.alcy.cc/pc/?seed=143679937",
+    "cover": "",
     "coverSource": "",
     "coverDisplayMode": "page-background",
     "description": "配置 Filling 的低频功能，并理解每个功能真正的启用条件与页面注册方式。",
@@ -71,7 +71,7 @@ const articles = [
         "name": "GitHub"
       }
     ],
-    "cover": "https://t.alcy.cc/pc/?seed=1033711107",
+    "cover": "",
     "coverSource": "",
     "coverDisplayMode": "page-background",
     "description": "配置 GitHub App、Cloudflare Worker 和管理端 API，安全地在线修改并发布 TOML。",
@@ -117,7 +117,7 @@ const articles = [
         "name": "统计"
       }
     ],
-    "cover": "https://t.alcy.cc/pc/?seed=132477470",
+    "cover": "",
     "coverSource": "",
     "coverDisplayMode": "page-background",
     "description": "用单一 provider 配置评论和统计，并按需开启 Markdown 与代码块增强。",
@@ -163,7 +163,7 @@ const articles = [
         "name": "内容"
       }
     ],
-    "cover": "https://t.alcy.cc/pc/?seed=1411303983",
+    "cover": "",
     "coverSource": "",
     "coverDisplayMode": "page-background",
     "description": "从文章 frontmatter 到菜单页面，了解内容目录、首页筛选与自动路由的现行规则。",
@@ -209,15 +209,15 @@ const articles = [
         "name": "外观"
       }
     ],
-    "cover": "https://t.alcy.cc/pc/?seed=426469064",
+    "cover": "",
     "coverSource": "",
     "coverDisplayMode": "page-background",
-    "description": "从站点信息到 MWM 自动封面，理清主题和文章封面的配置边界。",
-    "summary": "从站点信息到 MWM 自动封面，理清主题和文章封面的配置边界。",
-    "excerpt": "从站点信息到 MWM 自动封面，理清主题和文章封面的配置边界。",
-    "readTime": 4,
+    "description": "从站点信息到 GitHub 图床，理清主题和文章封面的配置边界。",
+    "summary": "从站点信息到 GitHub 图床，理清主题和文章封面的配置边界。",
+    "excerpt": "从站点信息到 GitHub 图床，理清主题和文章封面的配置边界。",
+    "readTime": 5,
     "createdAt": "2026-05-13T00:00:00.000Z",
-    "updatedAt": "2026-08-28T00:00:00.000Z",
+    "updatedAt": "2026-12-14T00:00:00.000Z",
     "license": {
       "name": "CC BY-NC-SA 4.0",
       "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
@@ -252,7 +252,7 @@ const additionalEntries = [
     "category": null,
     "tags": [],
     "license": null,
-    "cover": "https://t.alcy.cc/pc/?seed=666491",
+    "cover": "",
     "coverSource": "",
     "to": "/about/",
     "sectionTitle": "",

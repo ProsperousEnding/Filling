@@ -786,6 +786,38 @@ function resolveShareImageUrl({ route = {}, seo = {}, site = {}, basePath = '/',
   })
 }
 
+async function writeImageGallery() {
+  const directory = path.join(DIST_DIR, 'images')
+  const files = await readdir(directory, { recursive: true, withFileTypes: true })
+    .catch(error => {
+      if (error.code === 'ENOENT') return []
+      throw error
+    })
+  const paths = files.filter(file => file.isFile() && /\.(?:avif|gif|jpe?g|png|webp)$/iu.test(file.name))
+    .map(file => path.relative(directory, path.join(file.parentPath, file.name)).split(path.sep).join('/'))
+    .filter(file => !file.split('/').some(part => part.startsWith('.')))
+    .sort()
+  if (!paths.length || files.some(file => file.name === 'index.html' && file.parentPath === directory)) return
+
+  const template = await readFile(new URL('./image-gallery.html', import.meta.url), 'utf8')
+  const cards = paths.map(file => {
+    const url = file.split('/').map(part => encodeURIComponent(part)
+      .replaceAll('(', '%28').replaceAll(')', '%29')).join('/')
+    const label = escapeHtml(file)
+    return `<article>
+      <a href="./${url}" target="_blank" rel="noopener"><img src="./${url}" alt="${label}" loading="lazy"></a>
+      <strong>${label}</strong>
+      <div class="actions">
+        <button type="button" data-format="url">复制直链</button>
+        <button type="button" data-format="markdown">复制 Markdown</button>
+      </div>
+    </article>`
+  })
+  const html = template.replace('<!-- count -->', String(paths.length))
+    .replace('<!-- images -->', () => cards.join('\n'))
+  await writeFile(path.join(directory, 'index.html'), html, 'utf8')
+}
+
 async function writeRouteFile(routePath, html) {
   const filePath = resolveStaticRouteOutputFile(DIST_DIR, routePath)
 
@@ -1204,6 +1236,7 @@ async function main() {
     await writeRouteFile(route.path, html)
   }))
 
+  await writeImageGallery()
   await write404(template, context)
   await writeNoJekyll()
   await writeSitemap(routes, siteUrl, basePath)

@@ -1,3 +1,5 @@
+export const GALLERY_IMAGE = /\/images\/.+\.(?:avif|gif|jpe?g|png|webp)$/iu
+
 const rawBasePath = String(process.env.PLAYWRIGHT_BASE_PATH || '/').trim()
 const normalizedBasePath = rawBasePath === '/'
   ? '/'
@@ -24,6 +26,7 @@ export async function installCoverFixture(page, fixture) {
     })
   }
 
+  await page.route(GALLERY_IMAGE, fulfillCover)
   await page.route('**/image/cover**', fulfillCover)
   await page.route('https://t.alcy.cc/**', fulfillCover)
   await page.route('https://tc.alcy.cc/**', fulfillCover)

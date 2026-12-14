@@ -78,7 +78,7 @@ assert.equal(indexHtml.includes('data-static-preview="true"'), false)
 assert.equal(indexHtml.includes('class="menu-page-list"'), true)
 assert.equal(indexHtml.includes('class="sidebar-container sidebar-container-desktop"'), true)
 assert.match(indexHtml, /<a href="\/article\/[^"]+" class="menu-page-list-item/u)
-assert.match(indexHtml, /<img[^>]+src="https:\/\//u)
+assert.match(indexHtml, /<img[^>]+src="(?:https:\/\/|\/)[^"]+"/u)
 
 const notFoundHtml = await readFile(path.join(distDir, '404.html'), 'utf8')
 assert.equal(notFoundHtml.includes('页面未找到'), true)

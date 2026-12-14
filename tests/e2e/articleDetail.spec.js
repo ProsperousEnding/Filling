@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { installCoverFixture, sitePath } from './helpers.js'
+import { GALLERY_IMAGE, installCoverFixture, sitePath } from './helpers.js'
 
 const ARTICLE_PATH = sitePath('/article/config-site-and-theme')
 const COVER_SELECTOR = '.article-detail-page-background-image'
@@ -35,7 +35,7 @@ test('article page keeps one proportional cover across theme changes', async ({ 
   expect(coverDimensions.width).toBeGreaterThan(0)
   expect(coverDimensions.height).toBeGreaterThan(0)
   expect(coverDimensions.width / coverDimensions.height).toBeCloseTo(1200 / 630, 2)
-  expect(initialSource).toMatch(/^https:\/\/tc\.alcy\.cc\/tc\//u)
+  expect(initialSource).toMatch(GALLERY_IMAGE)
   expect(getCoverRequestCount()).toBe(1)
 
   await page.getByRole('button', { name: '切换主题' }).click()
@@ -96,7 +96,7 @@ test('article cover loads directly from the configured pool without an image pro
     proxyRequestCount += 1
     return route.fulfill({ status: 404 })
   })
-  await page.route('https://tc.alcy.cc/**', route => route.fulfill({
+  await page.route(GALLERY_IMAGE, route => route.fulfill({
     status: 200,
     contentType: 'image/svg+xml',
     body: COVER_FIXTURE
@@ -106,7 +106,7 @@ test('article cover loads directly from the configured pool without an image pro
 
   const cover = page.locator(COVER_SELECTOR)
   await expect(cover).toBeVisible()
-  await expect(cover).toHaveAttribute('src', /^https:\/\/tc\.alcy\.cc\/tc\//u)
+  await expect(cover).toHaveAttribute('src', GALLERY_IMAGE)
   await expect(cover).toHaveJSProperty('complete', true)
   expect(proxyRequestCount).toBe(0)
 })

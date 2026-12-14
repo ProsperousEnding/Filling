@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,follow" />
+    <title>图片库 · Filling</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f7fb;
+        --surface: white;
+        --ink: #17243d;
+        --sub: #51627b;
+        --line: #dce5ef;
+        --blue: #2056bd;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1525;
+          --surface: #142237;
+          --ink: #f4f7fc;
+          --sub: #b6c4df;
+          --line: #31435b;
+          --blue: #9dc5ff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: auto;
+        max-width: 1240px;
+        padding: 28px clamp(16px, 4vw, 48px) 60px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+      }
+      header,
+      .actions,
+      .title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      header a:first-child {
+        font-size: 19px;
+        font-weight: 650;
+      }
+      .upload {
+        background: #245cca;
+        color: white;
+        padding: 9px 16px;
+        border-radius: 10px;
+        font-weight: 600;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+      }
+      .title {
+        margin-top: 40px;
+        justify-content: start;
+      }
+      p,
+      small,
+      output {
+        color: var(--sub);
+      }
+      p {
+        margin: 6px 0 24px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+        gap: 22px;
+      }
+      article {
+        background: var(--surface);
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+      }
+      img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 40 / 21;
+        object-fit: cover;
+        background: var(--line);
+      }
+      strong {
+        display: block;
+        margin: 13px 16px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .actions {
+        margin: 0 16px 16px;
+      }
+      button {
+        flex: 1;
+        background: var(--bg);
+        color: var(--blue);
+        cursor: pointer;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        font: inherit;
+        font-size: 14px;
+        padding: 9px 2px;
+      }
+      button:hover,
+      button:focus-visible {
+        border-color: var(--blue);
+      }
+      a:focus-visible {
+        outline-offset: -3px;
+      }
+      #message:not(:empty) {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: var(--bg);
+        padding: 10px 24px;
+        border-radius: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="../">← Filling</a>
+      <a
+        class="upload"
+        href="https://github.com/ProsperousEnding/Filling/upload/main/public/images"
+        target="_blank"
+        rel="noopener noreferrer"
+        >在 GitHub 上传</a
+      >
+    </header>
+    <div class="title">
+      <h1>图片库</h1>
+      <output
+        ><!-- count -->
+        张</output
+      >
+    </div>
+    <p>点击图片查看原图。仓库成员提交图片后，发布完成即可复制链接。这里的图片公开可见。</p>
+    <main><!-- images --></main>
+    <div id="message" role="status"></div>
+    <script>
+      let timer
+      document.querySelector('main').addEventListener('click', async (event) => {
+        const button = event.target.closest('button')
+        if (!button) return
+        const url = button.closest('article').querySelector('a').href
+        const value = button.dataset.format === 'markdown' ? '![](' + url + ')' : url
+        try {
+          await navigator.clipboard.writeText(value)
+          const status = document.getElementById('message')
+          status.textContent = '已复制'
+          clearTimeout(timer)
+          timer = setTimeout(() => {
+            status.textContent = ''
+          }, 1800)
+        } catch {
+          window.prompt('请复制下方内容', value)
+        }
+      })
+    </script>
+  </body>
+</html>

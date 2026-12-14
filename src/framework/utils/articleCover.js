@@ -20,6 +20,7 @@ export const RANDOM_COVER_STYLES = Object.freeze([
   'paugram-bing'
 ])
 export const SEEDED_COVER_STYLE_LABELS = Object.freeze({
+  github: 'GitHub 图床',
   picsum: 'Picsum 摄影',
   cataas: 'Cataas 猫咪',
   'mwm-anime': 'MWM 二次元',
@@ -508,7 +509,10 @@ export function createSeededArticleCover(seedInput, options = {}) {
   const configuredSource = styleUrls[style]
   const hasConfiguredSources = Array.isArray(configuredSource)
     && configuredSource.some(source => normalizeString(source))
+  // The content index has no build seed. Leave custom pools unresolved until
+  // the actual page is rendered, rather than inserting a third-party URL.
   const useConfiguredPool = options.fixed === true || options.randomizePool === true
+  if (hasConfiguredSources && !useConfiguredPool && !DEFAULT_SEEDED_COVER_URLS[style]) return ''
   const source = Array.isArray(configuredSource) && (!useConfiguredPool || !hasConfiguredSources)
     ? DEFAULT_SEEDED_COVER_URLS[style]
     : configuredSource || DEFAULT_SEEDED_COVER_URLS[style]

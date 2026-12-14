@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { sitePath } from './helpers.js'
+import { GALLERY_IMAGE, sitePath } from './helpers.js'
 
 const articlePath = sitePath('/article/config-site-and-theme')
 
 test.beforeEach(async ({ page }) => {
-  await page.route('https://tc.alcy.cc/**', (route) => route.fulfill({ status: 521, body: '' }))
+  await page.route(GALLERY_IMAGE, (route) => route.fulfill({ status: 521, body: '' }))
   await page.route('https://giscus.app/client.js', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
@@ -54,7 +54,7 @@ for (const timezoneId of ['Asia/Shanghai', 'America/Los_Angeles']) {
       await page.goto(articlePath)
       await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
       await expect(page.locator('.article-detail-view')).toContainText('2026年5月13日')
-      await expect(page.locator('.article-detail-view')).toContainText('2026年8月28日')
+      await expect(page.locator('.article-detail-view')).toContainText('2026年12月14日')
       expect(errors).toEqual([])
     })
   })
@@ -105,7 +105,7 @@ test('hydrates direct search links without mismatches', async ({ page }) => {
 })
 
 test('uses the same cover for list, static metadata and the hydrated article', async ({ page }) => {
-  await page.route('https://tc.alcy.cc/**', (route) =>
+  await page.route(GALLERY_IMAGE, (route) =>
     route.fulfill({
       contentType: 'image/svg+xml',
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"/>'
@@ -117,11 +117,12 @@ test('uses the same cover for list, static metadata and the hydrated article', a
   const cover = await card.locator('img').getAttribute('src')
   const response = await page.goto(path)
   const html = await response.text()
-  expect(html).toContain(`property="og:image" content="${cover}"`)
-  expect(html).toContain(`name="twitter:image" content="${cover}"`)
+  const sharedImage = new URL(cover, html.match(/<link rel="canonical" href="([^"]+)"/u)[1]).href
+  expect(html).toContain(`property="og:image" content="${sharedImage}"`)
+  expect(html).toContain(`name="twitter:image" content="${sharedImage}"`)
   await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
   await expect(page.locator('.article-detail-page-background-image')).toHaveAttribute('src', cover)
-  await expect(page.locator('[property="og:image"]')).toHaveAttribute('content', cover)
+  await expect(page.locator('[property="og:image"]')).toHaveAttribute('content', sharedImage)
 })
 
 test('supports article anchors, progress and returning to the top', async ({ page }) => {
@@ -149,4 +150,25 @@ test('links the footer and autodiscovery to the generated feed', async ({ page }
   const response = await page.request.get(feed)
   expect(response.ok()).toBe(true)
   expect(await response.text()).toContain('<item>')
+})
+
+test('gallery serves real images and copies working Markdown links', async ({ page }) => {
+  await page.unroute(GALLERY_IMAGE)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.copiedImage = text
+        }
+      }
+    })
+  })
+  await page.goto(sitePath('/images'))
+  const card = page.locator('article').first()
+  const link = await card.locator('a').evaluate((el) => el.href)
+  await expect.poll(() => card.locator('img').evaluate((image) => image.naturalWidth)).toBeGreaterThan(0)
+  await card.getByRole('button', { name: '复制直链' }).click()
+  expect(await page.evaluate(() => window.copiedImage)).toBe(link)
+  await card.getByRole('button', { name: '复制 Markdown' }).click()
+  expect(await page.evaluate(() => window.copiedImage)).toBe(`![](${link})`)
 })

@@ -1,8 +1,8 @@
 ---
 title: 站点、主题与封面配置
-description: 从站点信息到 MWM 自动封面，理清主题和文章封面的配置边界。
+description: 从站点信息到 GitHub 图床，理清主题和文章封面的配置边界。
 date: 2026-05-13
-updated: 2026-08-28
+updated: 2026-12-14
 category: 配置
 cover_display_mode: page-background
 sticky: true
@@ -88,24 +88,26 @@ current_preset = "default"
 
 ## 文章封面
 
-`cover.toml` 是封面的唯一配置入口。当前站点使用 MWM 二次元图源，并在文章列表与详情页显示封面：
+`cover.toml` 是封面的唯一配置入口。当前站点通过 GitHub Pages 托管图片，并在文章列表与详情页显示封面：
 
 ```toml
 enabled = true
 fallback = "seeded"
-seeded_style = "mwm-anime"
+seeded_style = "github"
 fixed = false
 ```
 
-默认会在每次构建发布时打乱 MWM 图片池，并尽量避免同页文章出现重复封面；同一个已发布版本中的服务端 HTML 与客户端会保持一致，不会在接管后换图。希望每篇文章跨版本长期显示同一张图片时，在配置后台打开“固定文章封面”，或修改配置：
+在[图片库](/images/)中点击“在 GitHub 上传”，提交到站点仓库的 `public/images/` 目录。发布成功后，复制 Markdown 即可插入正文。若要参与自动封面分配，请将直链加入 `[source_urls]` 下的 `github` 数组。只上传可公开访问的图片。
+
+默认会在每次构建发布时打乱 GitHub 图片池，并尽量避免同页文章出现重复封面；同一个已发布版本中的服务端 HTML 与客户端会保持一致，不会在接管后换图。希望每篇文章跨版本长期显示同一张图片时，在配置后台打开“固定文章封面”，或修改配置：
 
 ```toml
 fixed = true
 
 [source_urls]
-mwm-anime = [
-  "https://images.example.com/anime-cover-1.webp",
-  "https://images.example.com/anime-cover-2.webp",
+github = [
+  "/images/covers/dawn.webp",
+  "/images/covers/tide.webp",
 ]
 
 [list]
@@ -118,6 +120,7 @@ display_mode = "image"
 
 可选图源：
 
+- `github`：使用仓库内的图片，路径示例为 `/images/covers/dawn.webp`。
 - `mwm-anime`、`paugram-anime`、`dmoe-anime`：二次元随机接口，直接使用时每次请求可能不同。
 - `mwm-scenery`、`paugram-bing`：摄影或风景随机接口，也可以按需开启固定模式。
 - `picsum`、`loremflickr`：原生支持稳定 seed 的摄影图源。
@@ -125,7 +128,7 @@ display_mode = "image"
 
 所有自动封面统一使用 `seeded_style`。`fixed = false` 时随机打乱 `source_urls` 图片池；打开固定模式后，框架按文章标识稳定选择。没有配置图片池时才会直接使用随机接口。站点不存在第二套浏览器本地选择，访客也不会覆盖站点配置。当前图片池直接查看 `blog/config/cover.toml`；可选的 `image_proxy_url` 只应在图片服务已经部署可用后填写。
 
-当前列表封面使用 `loading = "lazy"`，进入视口附近才开始请求；详情页封面使用 `loading = "eager"`，优先加载首屏图片。`placeholder = "gradient"` 只在图片请求期间显示跟随主题的占位背景，不是另一套壁纸或封面。`object_fit` 只控制图片在既定容器内的裁切方式，不改变封面来源。
+当前列表封面使用 `loading = "lazy"`，进入视口附近才开始请求；详情页封面使用 `loading = "eager"`，优先加载首屏图片。当图片加载失败时，列表使用 `placeholder = "gradient"` 指定的渐变背景。`object_fit` 只控制图片在既定容器内的裁切方式，不改变封面来源。
 
 详情页支持三种展示方式：
 

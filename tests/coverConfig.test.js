@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
-import { extname, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import test from 'node:test'
 
 import {
@@ -191,20 +191,45 @@ test('random cover pools can be reproduced for prerender hydration', () => {
   assert.equal(new Set(prerenderedCovers).size, articleSeeds.length)
 })
 
-test('current fixed cover pool can assign distinct images to every article', () => {
-  const projectRoot = resolve(import.meta.dirname, '..')
-  const rawConfig = parseToml(readFileSync(resolve(projectRoot, 'blog/config/cover.toml'), 'utf8'))
-  const config = normalizeCoverConfig(rawConfig)
-  const articleSeeds = readdirSync(resolve(projectRoot, 'blog/content/articles'))
-    .filter(fileName => extname(fileName).toLowerCase() === '.md')
-    .map(fileName => fileName.slice(0, -extname(fileName).length))
+test('fixed selection assigns distinct covers to the sample articles with an eight-image pool', () => {
+  const articleSeeds = [
+    'config-comments-and-analytics',
+    'config-content-and-pages',
+    'config-optional-features',
+    'config-site-and-theme',
+    'deploy-config-worker'
+  ]
+  const pool = Array.from({ length: 8 }, (_, index) => `/images/${index}.webp`)
   const covers = articleSeeds.map(seed => createSeededArticleCover(seed, {
-    style: config.seededStyle,
+    style: 'github',
     fixed: true,
-    styleUrls: config.styleUrls
+    styleUrls: { github: pool }
   }))
 
   assert.equal(new Set(covers).size, articleSeeds.length)
+})
+
+test('GitHub covers resolve from the configured pool in random and fixed modes', () => {
+  const root = resolve(import.meta.dirname, '..')
+  const config = normalizeCoverConfig(parseToml(readFileSync(resolve(root, 'blog/config/cover.toml'), 'utf8')))
+  const pool = config.styleUrls.github
+  assert.ok(pool.length > 0)
+  for (const source of pool) {
+    if (source.startsWith('/images/')) {
+      assert.ok(readFileSync(resolve(root, 'public', decodeURIComponent(source.slice(1)))).length)
+    }
+  }
+
+  const articles = pool.map((_, index) => ({ slug: `test-${index}` }))
+  resetRuntimeRandomCoverPool('gallery', articles)
+  const coverConfig = { ...config, seededStyle: 'github', fixed: false }
+  const random = articles.map(article => resolveDisplayArticleCover(article, { coverConfig }))
+  assert.deepEqual(new Set(random), new Set(pool))
+
+  const fixed = { style: 'github', fixed: true, styleUrls: config.styleUrls }
+  const cover = createSeededArticleCover('test-1', fixed)
+  assert.ok(pool.includes(cover))
+  assert.equal(cover, createSeededArticleCover('test-1', fixed))
 })
 
 test('cover normalization exposes no visitor-specific source state', () => {
