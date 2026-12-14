@@ -125,7 +125,7 @@ const articles = [
     "excerpt": "用单一 provider 配置评论和统计，并按需开启 Markdown 与代码块增强。",
     "readTime": 3,
     "createdAt": "2026-05-13T00:00:00.000Z",
-    "updatedAt": "2026-08-28T00:00:00.000Z",
+    "updatedAt": "2026-12-13T00:00:00.000Z",
     "license": {
       "name": "CC BY-NC-SA 4.0",
       "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"

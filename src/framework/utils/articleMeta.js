@@ -33,6 +33,21 @@ export function normalizeOptionalBoolean(value) {
   return null
 }
 
+// Markdown dates are serialized as UTC midnight by the content index.
+// Use the same calendar on the build host and in every reader's browser.
+export function formatArticleDate(value, style = 'iso') {
+  if (value == null || value === '') return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+
+  const year = date.getUTCFullYear()
+  const month = date.getUTCMonth() + 1
+  const day = date.getUTCDate()
+  if (style === 'short') return `${month}月${day}日`
+  if (style === 'long') return `${year}年${month}月${day}日`
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
 export function shouldShowUpdatedAt(updatedAt, createdAt) {
   const updatedDate = new Date(updatedAt)
   const createdDate = new Date(createdAt)

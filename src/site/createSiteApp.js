@@ -6,9 +6,12 @@ import { createSiteRouter } from './router'
 import { loadAllConfigs } from '@framework/config/configLoader'
 import { installBlogRuntimeContext } from '@framework/runtime/runtimeContext'
 import { useConfigStore } from '@framework/stores/config'
+import contentIndex from '@framework/generated/contentIndex.generated.js'
+import { resetRuntimeRandomCoverPool } from '@framework/utils/articleCover'
 import { createSiteContentAdapter } from './contentAdapter'
 
 export async function createSiteApp(options = {}) {
+  resetRuntimeRandomCoverPool(options.coverPoolSeed, contentIndex.articles)
   const baseUrl = options.baseUrl || import.meta.env.BASE_URL
   const app = options.ssr || options.hydrate ? createSSRApp(App) : createApp(App)
   const pinia = createPinia()

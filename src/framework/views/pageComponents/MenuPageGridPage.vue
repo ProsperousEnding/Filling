@@ -16,6 +16,7 @@
           :style="coverShellStyle"
         >
           <DeferredImage
+            native-lazy
             :src="getItemCover(item)"
             :srcset="getItemCoverSrcset(item) || undefined"
             :alt="item.title"
@@ -24,11 +25,13 @@
             sizes="(min-width: 1280px) 360px, (min-width: 768px) 50vw, 100vw"
             :fetchpriority="itemIndex === 0 ? 'high' : 'low'"
             :style="coverImageStyle"
+            @error="markCoverFailed(item)"
           />
         </div>
         <div
           v-else-if="showCoverPlaceholder"
           class="menu-page-grid-cover-placeholder h-40 md:h-44"
+          :style="coverShellStyle"
           :data-placeholder="coverListConfig.placeholder"
         >
           <svg v-if="coverListConfig.placeholder === 'icon'" xmlns="http://www.w3.org/2000/svg" class="h-9 w-9" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -175,17 +178,14 @@
 <script setup>
 import { computed } from 'vue'
 import DeferredImage from '../../components/core/DeferredImage.vue'
-import { useConfigStore } from '../../stores/config'
-import { createArticleCoverSrcset } from '../../utils/articleCover'
+import { useMenuCovers } from './useMenuCovers.js'
 import {
   getMenuItemActionLabel,
-  getMenuItemCover,
   getMenuItemDetails,
   getMenuItemIconKind,
   getMenuItemPrimaryBadge,
   getMenuItemTags,
   getMenuItemTargetProps,
-  hasMenuItemCover,
   isArticleLikeMenuItem,
   resolveMenuItemTag
 } from './menuPageItemPresentation.js'
@@ -197,39 +197,10 @@ const props = defineProps({
   }
 })
 
-const configStore = useConfigStore()
-const coverResolveOptions = computed(() => ({
-  coverConfig: configStore.coverConfig,
-  style: configStore.coverConfig?.seededStyle
-}))
-
-const coverListConfig = computed(() => {
-  const list = configStore.coverConfig?.list || {}
-
-  return {
-    showCover: list.showCover !== false,
-    loading: list.loading === 'eager' ? 'eager' : 'lazy',
-    aspectRatio: String(list.aspectRatio || '').trim(),
-    objectFit: String(list.objectFit || 'cover').trim() || 'cover',
-    placeholder: ['none', 'gradient', 'icon'].includes(String(list.placeholder || '').trim())
-      ? String(list.placeholder || '').trim()
-      : 'gradient'
-  }
-})
-
-const coverShellStyle = computed(() => (
-  coverListConfig.value.aspectRatio
-    ? { aspectRatio: coverListConfig.value.aspectRatio, height: 'auto' }
-    : {}
-))
-
-const coverImageStyle = computed(() => ({
-  objectFit: coverListConfig.value.objectFit
-}))
-
-const showCoverPlaceholder = computed(() => (
-  coverListConfig.value.showCover && coverListConfig.value.placeholder !== 'none'
-))
+const {
+  coverResolveOptions, coverListConfig, coverShellStyle, coverImageStyle,
+  showCoverPlaceholder, getItemCover, getItemCoverSrcset, showItemCover, markCoverFailed
+} = useMenuCovers()
 
 const containerStyle = computed(() => {
   const columns = Number.parseInt(props.page?.layout?.columns, 10)
@@ -247,26 +218,6 @@ const containerStyle = computed(() => {
 
 function resolveItemTag(item) {
   return resolveMenuItemTag(item)
-}
-
-function hasItemCover(item) {
-  return hasMenuItemCover(item, coverResolveOptions.value)
-}
-
-function showItemCover(item) {
-  return coverListConfig.value.showCover && hasItemCover(item)
-}
-
-function getItemCover(item) {
-  return getMenuItemCover(item, coverResolveOptions.value)
-}
-
-function getItemCoverSrcset(item) {
-  return createArticleCoverSrcset(getItemCover(item), {
-    imageProxyUrl: configStore.coverConfig?.imageProxyUrl,
-    sourceWidth: configStore.coverConfig?.seededWidth,
-    sourceHeight: configStore.coverConfig?.seededHeight
-  })
 }
 
 function usesArticleCard(item) {

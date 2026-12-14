@@ -269,7 +269,8 @@ function createArticleRecord(rawContent, sourcePath, { includeContent = false, d
   const frontmatter = parsed.attributes || {}
   const title = frontmatter.title || fileName
   const body = stripLeadingDuplicateTitleHeading(parsed.body || '', title)
-  const html = renderMarkdown(body, { codeBlockConfig, markdownConfig })
+  const headings = []
+  const html = includeContent ? renderMarkdown(body, { codeBlockConfig, markdownConfig, headings }) : ''
   const plainHtml = renderMarkdown(body, { enhanceCodeBlocks: false, markdownConfig })
   const slug = normalizeArticleLookupId(frontmatter.slug || fileName) || fileName
   const plainText = normalizeTextValue(stripHtmlTags(plainHtml))
@@ -369,6 +370,7 @@ function createArticleRecord(rawContent, sourcePath, { includeContent = false, d
 
   if (includeContent) {
     article.content = html
+    article.headings = headings
   }
 
   return article

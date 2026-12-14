@@ -2,7 +2,7 @@
 title: 评论、统计与内容增强
 description: 用单一 provider 配置评论和统计，并按需开启 Markdown 与代码块增强。
 date: 2026-05-13
-updated: 2026-08-28
+updated: 2026-12-13
 category: 配置
 cover_display_mode: page-background
 weight: 100
@@ -130,6 +130,26 @@ console.log('hello')
 ````
 
 开启 `show_line_numbers` 只会增加视觉行号。点击“复制代码”时，框架只复制每行的代码正文，自动排除行号并保留代码中的空行；因此不需要为了获得干净的复制结果而关闭行号。
+
+## Markdown 效果预览
+
+> [!NOTE] 试试复制代码
+> 点击下方代码块的“复制代码”，再粘贴到编辑器里。两段代码之间的空行会保留，左侧的行号会自动去掉。
+
+```js title="reading-time.js"
+const characters = 1200
+const minutes = Math.ceil(characters / 300)
+
+console.log(`预计阅读 ${minutes} 分钟`)
+```
+
+这篇文章里可以直接对照几种常见的 Markdown 写法。
+
+| 写法 | 显示效果 |
+| --- | --- |
+| `**阅读提示**` | **阅读提示** |
+| `~~旧版配置~~` | ~~旧版配置~~ |
+| `[跳到检查步骤](#section-修改后检查)` | [跳到检查步骤](#section-修改后检查) |
 
 ## 修改后检查
 

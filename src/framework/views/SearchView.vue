@@ -205,6 +205,8 @@ usePageMetadata({
 })
 
 onMounted(() => {
+  // Match the static discovery page until hydration has completed.
+  syncFromRoute()
   loadSuggestedTags().catch(() => {})
   loadDiscoveryArticles().catch(() => {})
 })
@@ -230,7 +232,7 @@ const syncFromRoute = () => {
   }
 }
 
-watch(() => [route.query.keyword, route.query.q, route.query.page], syncFromRoute, { immediate: true })
+watch(() => [route.query.keyword, route.query.q, route.query.page], syncFromRoute)
 
 watch(searchQuery, () => {
   cancelScheduledSearch()

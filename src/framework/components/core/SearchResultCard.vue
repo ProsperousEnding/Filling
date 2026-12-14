@@ -102,6 +102,7 @@
 </template>
 
 <script setup>
+import { formatArticleDate } from '../../utils/articleMeta.js'
 import { Image as ImageIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useElementWidth } from '../../composables/useElementWidth'
@@ -216,7 +217,7 @@ const showCoverPlaceholder = computed(() => (
 const coverImageStyle = computed(() => ({
   objectFit: coverListConfig.value.objectFit
 }))
-const formattedDate = computed(() => formatDate(props.article?.createdAt || props.article?.date))
+const formattedDate = computed(() => formatArticleDate(props.article?.createdAt || props.article?.date, 'long'))
 const visibleTags = computed(() => (
   Array.isArray(props.article?.tags) ? props.article.tags.slice(0, 3) : []
 ))
@@ -238,18 +239,6 @@ const articleSnippet = computed(() => {
 
   return matchedCandidate || candidates[0]
 })
-
-function formatDate(dateString) {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return ''
-
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
-}
 
 function getCategoryLabel(category) {
   return typeof category === 'string' ? category : category?.name || category?.label || ''

@@ -2,8 +2,15 @@
   <footer class="site-footer mt-auto">
     <div class="blog-container site-footer-inner py-8">
       <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div v-if="friendLinks.length > 0" class="site-footer-links flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          <span class="site-footer-label">友情链接</span>
+        <div v-if="rssUrl || friendLinks.length > 0" class="site-footer-links flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <a v-if="rssUrl" :href="rssUrl" type="application/rss+xml" class="site-footer-friend-link inline-flex items-center gap-1.5">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <circle cx="3" cy="13" r="1" fill="currentColor" />
+              <path d="M2.5 7.5a6 6 0 0 1 6 6M2.5 2.5a11 11 0 0 1 11 11" />
+            </svg>
+            RSS 订阅
+          </a>
+          <span v-if="friendLinks.length" class="site-footer-label">友情链接</span>
           <a
             v-for="link in friendLinks"
             :key="link.id"
@@ -39,9 +46,11 @@
 <script setup>
 import { computed } from 'vue'
 import TrustedHtmlBlock from '../core/TrustedHtmlBlock.vue'
+import { useBlogRuntimeContext } from '../../runtime/runtimeContext'
 import { useConfigStore } from '../../stores/config'
 
 // 获取配置store
+const rssUrl = useBlogRuntimeContext().contentAdapter?.rssUrl
 const configStore = useConfigStore()
 const config = configStore
 

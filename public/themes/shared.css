@@ -746,3 +746,25 @@ a {
     gap: 0.45rem;
   }
 }
+
+/* Cover artwork is local, so the cards also work offline. */
+.menu-page-list-item:nth-child(3n + 2),
+.menu-page-card-item:nth-child(3n + 2),
+.menu-page-grid-item:nth-child(3n + 2) {
+  --cover-hue: 181;
+}
+
+.menu-page-list-item:nth-child(3n),
+.menu-page-card-item:nth-child(3n),
+.menu-page-grid-item:nth-child(3n) {
+  --cover-hue: 258;
+}
+
+:root :is(.article-feed-card-fallback, .menu-page-card-cover-placeholder, .menu-page-grid-cover-placeholder)[data-placeholder="gradient"] {
+  --h: var(--cover-hue, 215);
+  background:
+    radial-gradient(circle at 79% 32%, #fff8 0 4%, transparent 4.2%),
+    radial-gradient(ellipse 75% 82% at 90% 117%, hsl(var(--h) 54% 26%) 99.5%, transparent 100%),
+    radial-gradient(ellipse 78% 75% at 8% 106%, hsl(var(--h) 41% 41%) 99.5%, transparent 100%),
+    linear-gradient(110deg, hsl(var(--h) 52% 32%), hsl(calc(var(--h) - 24) 72% 77%));
+}

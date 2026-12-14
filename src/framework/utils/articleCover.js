@@ -42,6 +42,8 @@ export const DEFAULT_SEEDED_COVER_URLS = Object.freeze({
 
 const runtimeRandomCoverPools = new Map()
 let runtimeRandomCoverSeed = ''
+let articlePositions = new Map()
+let indexedArticles
 
 function normalizeString(value) {
   return String(value || '').trim()
@@ -179,7 +181,7 @@ export function getArticleCoverSeed(article = {}) {
     article.slug
     || article.itemId
     || normalizeString(article.id).replace(/^(article|page|page-item):/i, '')
-    || normalizeString(article.key).replace(/^article-/i, '')
+    || normalizeString(article.key).replace(/^article[:-]/i, '')
     || article.sourcePath
     || article.title
   )
@@ -252,7 +254,7 @@ function selectRuntimeRandomCoverSource(sources, seedInput) {
   if (!poolState) {
     poolState = {
       assignments: new Map(),
-      cursor: 0,
+      cursor: articlePositions.size,
       sources: shuffleCoverSources(sources, poolKey)
     }
     runtimeRandomCoverPools.set(poolKey, poolState)
@@ -265,13 +267,18 @@ function selectRuntimeRandomCoverSource(sources, seedInput) {
     return assignedSource
   }
 
-  const source = poolState.sources[poolState.cursor % poolState.sources.length]
+  const index = articlePositions.get(seed) ?? poolState.cursor++
+  const source = poolState.sources[index % poolState.sources.length]
   poolState.assignments.set(seed, source)
-  poolState.cursor += 1
   return source
 }
 
-export function resetRuntimeRandomCoverPool(seed = '') {
+export function resetRuntimeRandomCoverPool(seed = '', articles = []) {
+  // Reserve slots in content-index order, independent of the first page visited.
+  if (indexedArticles !== articles) {
+    indexedArticles = articles
+    articlePositions = new Map(articles.map((article, index) => [getArticleCoverSeed(article), index]))
+  }
   runtimeRandomCoverPools.clear()
   runtimeRandomCoverSeed = normalizeString(seed)
 }

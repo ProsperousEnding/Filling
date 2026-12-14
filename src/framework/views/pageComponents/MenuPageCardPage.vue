@@ -13,14 +13,15 @@
         <div
           v-if="showCoverSurface(item)"
           class="menu-page-card-cover relative overflow-hidden"
-          :class="{ 'menu-page-card-cover-with-image': showItemCover(item) }"
+          :class="{ 'menu-page-card-cover-with-image': showItemCover(item) || coverListConfig.placeholder === 'gradient' }"
         >
           <div
             class="h-44 sm:h-48"
-            :style="showItemCover(item) ? coverShellStyle : undefined"
+            :style="coverShellStyle"
           ></div>
 
           <DeferredImage
+            native-lazy
             v-if="showItemCover(item)"
             :src="getItemCover(item)"
             :srcset="getItemCoverSrcset(item) || undefined"
@@ -30,6 +31,7 @@
             sizes="(min-width: 1280px) 420px, (min-width: 768px) 50vw, 100vw"
             :fetchpriority="itemIndex === 0 ? 'high' : 'low'"
             :style="coverImageStyle"
+            @error="markCoverFailed(item)"
           />
 
           <div
@@ -194,17 +196,14 @@
 <script setup>
 import { computed } from 'vue'
 import DeferredImage from '../../components/core/DeferredImage.vue'
-import { useConfigStore } from '../../stores/config'
-import { createArticleCoverSrcset } from '../../utils/articleCover'
+import { useMenuCovers } from './useMenuCovers.js'
 import {
   getMenuItemActionLabel,
-  getMenuItemCover,
   getMenuItemDetails,
   getMenuItemIconKind,
   getMenuItemPrimaryBadge,
   getMenuItemTags,
   getMenuItemTargetProps,
-  hasMenuItemCover,
   isArticleLikeMenuItem,
   resolveMenuItemTag
 } from './menuPageItemPresentation.js'
@@ -216,39 +215,10 @@ const props = defineProps({
   }
 })
 
-const configStore = useConfigStore()
-const coverResolveOptions = computed(() => ({
-  coverConfig: configStore.coverConfig,
-  style: configStore.coverConfig?.seededStyle
-}))
-
-const coverListConfig = computed(() => {
-  const list = configStore.coverConfig?.list || {}
-
-  return {
-    showCover: list.showCover !== false,
-    loading: list.loading === 'eager' ? 'eager' : 'lazy',
-    aspectRatio: String(list.aspectRatio || '').trim(),
-    objectFit: String(list.objectFit || 'cover').trim() || 'cover',
-    placeholder: ['none', 'gradient', 'icon'].includes(String(list.placeholder || '').trim())
-      ? String(list.placeholder || '').trim()
-      : 'gradient'
-  }
-})
-
-const coverShellStyle = computed(() => (
-  coverListConfig.value.aspectRatio
-    ? { aspectRatio: coverListConfig.value.aspectRatio, height: 'auto' }
-    : {}
-))
-
-const coverImageStyle = computed(() => ({
-  objectFit: coverListConfig.value.objectFit
-}))
-
-const showCoverPlaceholder = computed(() => (
-  coverListConfig.value.showCover && coverListConfig.value.placeholder !== 'none'
-))
+const {
+  coverResolveOptions, coverListConfig, coverShellStyle, coverImageStyle,
+  showCoverPlaceholder, getItemCover, getItemCoverSrcset, showItemCover, markCoverFailed
+} = useMenuCovers()
 
 const containerStyle = computed(() => {
   const columns = Number.parseInt(props.page?.layout?.columns, 10)
@@ -268,28 +238,8 @@ function resolveItemTag(item) {
   return resolveMenuItemTag(item)
 }
 
-function hasItemCover(item) {
-  return hasMenuItemCover(item, coverResolveOptions.value)
-}
-
-function showItemCover(item) {
-  return coverListConfig.value.showCover && hasItemCover(item)
-}
-
 function showCoverSurface(item) {
   return showItemCover(item) || showCoverPlaceholder.value
-}
-
-function getItemCover(item) {
-  return getMenuItemCover(item, coverResolveOptions.value)
-}
-
-function getItemCoverSrcset(item) {
-  return createArticleCoverSrcset(getItemCover(item), {
-    imageProxyUrl: configStore.coverConfig?.imageProxyUrl,
-    sourceWidth: configStore.coverConfig?.seededWidth,
-    sourceHeight: configStore.coverConfig?.seededHeight
-  })
 }
 
 function usesArticleCard(item) {

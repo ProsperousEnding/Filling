@@ -28,6 +28,7 @@ const props = defineProps({
     type: String,
     default: 'lazy'
   },
+  nativeLazy: Boolean,
   rootMargin: {
     type: String,
     default: '96px 0px'
@@ -44,6 +45,7 @@ function isHydratingPrerenderedPage() {
 const imageRef = ref(null)
 const shouldLoad = ref(
   props.loading === 'eager'
+  || props.nativeLazy
   || import.meta.env.SSR
   || isHydratingPrerenderedPage()
 )
@@ -125,8 +127,15 @@ watch(normalizedLoading, (loading) => {
 onMounted(() => {
   startObserving()
 
-  if (imageRef.value?.complete && imageRef.value.naturalWidth > 0) {
-    hasLoaded.value = true
+  // The browser may have finished the request before Vue attached the listeners.
+  const image = imageRef.value
+  if (image?.isConnected && image.complete && image.getAttribute('src')) {
+    if (image.naturalWidth > 0) {
+      hasLoaded.value = true
+    } else if (image.currentSrc || normalizedLoading.value === 'eager') {
+      // Lazy images may still have no selected resource at mount.
+      handleError(new Event('error'))
+    }
   }
 
   emitImageState()

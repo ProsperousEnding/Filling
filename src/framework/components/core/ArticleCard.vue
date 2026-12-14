@@ -45,7 +45,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
-          {{ formatDate(article.publishDate || article.createdAt) }}
+          {{ formatArticleDate(article.publishDate || article.createdAt) }}
         </span>
       </div>
 
@@ -92,6 +92,7 @@
 </template>
 
 <script setup>
+import { formatArticleDate } from '../../utils/articleMeta.js'
 import { computed, ref, watch } from 'vue'
 import DeferredImage from './DeferredImage.vue'
 import { useConfigStore } from '../../stores/config'
@@ -153,14 +154,6 @@ const coverShellStyle = computed(() => (
 const coverImageStyle = computed(() => ({
   objectFit: coverListConfig.value.objectFit
 }))
-
-// 日期格式化
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
 </script>
 
 <style scoped>

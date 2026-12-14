@@ -1,0 +1,149 @@
+import { expect, test } from '@playwright/test'
+import { sitePath } from './helpers.js'
+
+const articlePath = sitePath('/article/config-site-and-theme')
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://tc.alcy.cc/**', (route) => route.fulfill({ status: 521, body: '' }))
+  await page.route('https://giscus.app/client.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: "document.currentScript.insertAdjacentHTML('afterend', '<iframe class=\"giscus-frame\"></iframe>')"
+    })
+  )
+})
+
+test('recovers from cover errors before or after hydration', async ({ page }) => {
+  for (const [path, fallback] of [
+    ['/', '.article-feed-card-fallback'],
+    ['/articles', '.menu-page-card-cover-placeholder']
+  ]) {
+    await page.goto(sitePath(path))
+    await expect(page.locator(fallback).first()).toBeVisible()
+    await expect(page.locator('.theme-content-column a').first().locator('img')).toHaveCount(0)
+  }
+  await page.goto(articlePath)
+  await expect(page.locator('.article-detail-content')).toBeVisible()
+  await expect(
+    page.locator('.article-detail-page-background, .article-detail-cover-placeholder')
+  ).toHaveCount(0)
+})
+
+test('mounts one guestbook widget on direct load and refresh', async ({ page }) => {
+  await page.goto(sitePath('/guestbook'))
+  const widget = page.locator('.article-comment-embed iframe')
+  await expect(widget).toHaveCount(1)
+  await page.reload()
+  await expect(widget).toHaveCount(1)
+  await page.getByRole('button', { name: '切换主题' }).click()
+  await expect(widget).toHaveCount(1)
+})
+
+for (const timezoneId of ['Asia/Shanghai', 'America/Los_Angeles']) {
+  test.describe(timezoneId, () => {
+    test.use({ timezoneId })
+
+    test('keeps publication dates identical to the static page', async ({ page }) => {
+      const errors = []
+      page.on('console', (message) => {
+        if (/hydration/iu.test(message.text())) errors.push(message.text())
+      })
+      await page.goto(sitePath('/'))
+      await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+      await expect(page.locator('.article-feed-card').first()).toContainText('2026-05-13')
+      await page.goto(articlePath)
+      await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+      await expect(page.locator('.article-detail-view')).toContainText('2026年5月13日')
+      await expect(page.locator('.article-detail-view')).toContainText('2026年8月28日')
+      expect(errors).toEqual([])
+    })
+  })
+}
+
+test('opens search at the top and keeps focus while typing', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 })
+  await page.goto(sitePath('/articles'))
+  const container = page.locator('.theme-main')
+  await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+  await container.evaluate((el) => {
+    el.scrollTop = 500
+  })
+  await page.locator('header a[aria-label="搜索"]').click()
+  const input = page.getByRole('textbox', { name: '搜索内容' })
+  await expect(input).toBeInViewport()
+  await expect(container).toHaveJSProperty('scrollTop', 0)
+  await input.fill('Cloudflare')
+  await expect(page.locator('.search-result-list')).toContainText('Cloudflare Worker')
+  await expect(input).toBeFocused()
+  await page.goBack()
+  await expect(container).toHaveJSProperty('scrollTop', 500)
+})
+
+test('all mobile links have an href and support keyboard activation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(sitePath('/'))
+  await page.getByRole('button', { name: '打开导航菜单' }).click()
+  const menu = page.locator('#site-mobile-navigation')
+  await expect(menu.locator('a:not([href])')).toHaveCount(0)
+  const link = menu.getByRole('link', { name: '留言板' })
+  await expect(link).toHaveAttribute('href', sitePath('/guestbook'))
+  await link.press('Enter')
+  await expect(page.locator('.article-comment-embed iframe')).toHaveCount(1)
+})
+
+test('hydrates direct search links without mismatches', async ({ page }) => {
+  const errors = []
+  page.on('console', (message) => {
+    if (/hydration/iu.test(message.text())) errors.push(message.text())
+  })
+  await page.goto(sitePath('/search') + '?keyword=Cloudflare')
+  await expect(page.locator('.search-result-list')).toContainText('Cloudflare Worker')
+  expect(errors).toEqual([])
+})
+
+test('uses the same cover for list, static metadata and the hydrated article', async ({ page }) => {
+  await page.route('https://tc.alcy.cc/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"/>'
+    })
+  )
+  await page.goto(sitePath('/'))
+  const card = page.locator('.article-feed-card').nth(1)
+  const path = await card.getAttribute('href')
+  const cover = await card.locator('img').getAttribute('src')
+  const response = await page.goto(path)
+  const html = await response.text()
+  expect(html).toContain(`property="og:image" content="${cover}"`)
+  expect(html).toContain(`name="twitter:image" content="${cover}"`)
+  await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+  await expect(page.locator('.article-detail-page-background-image')).toHaveAttribute('src', cover)
+  await expect(page.locator('[property="og:image"]')).toHaveAttribute('content', cover)
+})
+
+test('supports article anchors, progress and returning to the top', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(articlePath)
+  await page.locator('.article-toc summary').click()
+  const toc = page.getByRole('navigation', { name: '文章目录' })
+  const link = toc.getByRole('link', { name: '文章封面' })
+  await link.click()
+  const heading = page.getByRole('heading', { name: '文章封面', exact: true })
+  await expect(heading).toBeInViewport()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /^[1-9]\d?$/u)
+  await page.reload()
+  await expect(heading).toBeInViewport()
+  await page.getByRole('button', { name: '返回顶部' }).click()
+  await expect(page.locator('.theme-main')).toHaveJSProperty('scrollTop', 0)
+  await expect(page).toHaveURL((url) => !url.hash)
+})
+
+test('links the footer and autodiscovery to the generated feed', async ({ page }) => {
+  await page.goto(sitePath('/'))
+  const feed = sitePath('/') + 'rss.xml'
+  await expect(page.locator('head link[type="application/rss+xml"]')).toHaveAttribute('href', feed)
+  await expect(page.getByRole('link', { name: 'RSS 订阅' })).toHaveAttribute('href', feed)
+  const response = await page.request.get(feed)
+  expect(response.ok()).toBe(true)
+  expect(await response.text()).toContain('<item>')
+})

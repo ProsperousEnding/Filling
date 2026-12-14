@@ -38,7 +38,7 @@ import {
 } from '../src/framework/utils/pageComponentConfig.js'
 import { normalizeCodeBlockConfig } from '../src/framework/utils/codeBlockConfig.js'
 import { normalizeCoverConfig } from '../src/framework/utils/coverConfig.js'
-import { createSeededArticleCover } from '../src/framework/utils/articleCover.js'
+import { createSeededArticleCover, resetRuntimeRandomCoverPool, resolveDisplayArticleCover } from '../src/framework/utils/articleCover.js'
 import { normalizeAnalyticsConfig } from '../src/framework/utils/analyticsConfig.js'
 import { resolveFeatureMenuConfig } from '../src/framework/utils/featurePageConfig.js'
 import { resolveHomeArticlePageTitle } from '../src/framework/utils/homeArticleSelection.js'
@@ -279,7 +279,7 @@ function buildCollections(entries) {
     })
 
     const date = resolveValidDate(entry.createdAt)
-    const year = date ? date.getFullYear() : null
+    const year = date ? date.getUTCFullYear() : null
 
     if (Number.isFinite(year) && year > 0) {
       const current = archive.get(year) || []
@@ -995,7 +995,7 @@ async function createPageRoutes(context) {
       pageTitle: article.title,
       description: article.description || article.summary || article.excerpt,
       ogType: 'article',
-      imageUrl: article.cover,
+      imageUrl: resolveDisplayArticleCover(article, { coverConfig: context.cover }),
       keywords: [
         article.category?.name || '',
         ...((Array.isArray(article.tags) ? article.tags : []).map(tag => tag?.name || ''))
@@ -1169,6 +1169,7 @@ async function main() {
   const siteUrl = normalizeSiteUrl(configs.site.site_url || configs.site.url)
   const font = normalizeFontConfig(configs.font)
   const coverPoolSeed = randomBytes(12).toString('hex')
+  resetRuntimeRandomCoverPool(coverPoolSeed, contentIndexData.articles)
   const { render: renderVueRoute } = await import(pathToFileURL(SSR_ENTRY_FILE).href)
   const context = {
     template,

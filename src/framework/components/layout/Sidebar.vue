@@ -190,6 +190,7 @@
 </template>
 
 <script setup>
+import { formatArticleDate } from '../../utils/articleMeta.js'
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { BLOG_ROUTE_NAMES } from '../../router/routeManifest'
@@ -405,7 +406,7 @@ const sidebarMenuSections = computed(() => resolveSidebarMenuSections(config.men
   friendLinks: config.friendLinks,
   showCategoryCount: config.showCategoryCount,
   showTagCount: config.showTagCount,
-  formatArticleMeta: (article) => formatDate(article?.createdAt || article?.date)
+  formatArticleMeta: (article) => formatArticleDate(article?.createdAt || article?.date) || '未知日期'
 }))
 const sidebarMenuSectionsBySource = computed(() => groupSidebarMenuSections(sidebarMenuSections.value))
 const visibleSidebarMenuSections = computed(() => (
@@ -461,14 +462,6 @@ function getWebsiteLabel(value) {
   } catch {
     return value.replace(/^https?:\/\//i, '').replace(/\/+$/, '')
   }
-}
-
-function formatDate(dateString) {
-  if (!dateString) return '未知日期'
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return '未知日期'
-
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
 function groupSidebarMenuSections(sections = []) {

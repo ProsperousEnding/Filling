@@ -1,3 +1,4 @@
+import { formatArticleDate } from './articleMeta.js'
 import {
   getArchiveRoute,
   getArticleRoute,
@@ -7,19 +8,6 @@ import {
 
 function normalizeString(value) {
   return String(value || '').trim()
-}
-
-function formatDateLabel(value) {
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return ''
-  }
-
-  const year = String(date.getFullYear())
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }
 
 function pickText(...values) {
@@ -58,7 +46,7 @@ function createArchivePreviewDetails(articles = [], limit = 3) {
   return (Array.isArray(articles) ? articles : [])
     .slice(0, limit)
     .map((article) => {
-      const dateLabel = formatDateLabel(article?.createdAt || article?.date)
+      const dateLabel = formatArticleDate(article?.createdAt || article?.date)
       const title = normalizeString(article?.title)
       return [dateLabel, title].filter(Boolean).join(' · ')
     })
@@ -86,7 +74,7 @@ export function createCollectionPage({
 export function createArticleCollectionItems(articles = []) {
   return (Array.isArray(articles) ? articles : []).map(article => {
     const categoryName = normalizeString(article?.category?.name || article?.category)
-    const dateLabel = formatDateLabel(article?.createdAt || article?.date)
+    const dateLabel = formatArticleDate(article?.createdAt || article?.date)
     const tags = createNamedList(article?.tags)
     const routeTarget = article?.to
       ? article.to
@@ -102,6 +90,8 @@ export function createArticleCollectionItems(articles = []) {
       description: pickText(article?.summary, article?.description, article?.excerpt),
       meta: dateLabel,
       footer: article?.readTime ? `约 ${article.readTime} 分钟阅读` : '',
+      slug: article?.slug,
+      coverSource: article?.coverSource,
       cover: normalizeString(article?.cover || article?.imageUrl),
       category: categoryName ? { label: categoryName } : null,
       tags,
@@ -116,7 +106,7 @@ export function createContentCollectionItems(entries = []) {
   return (Array.isArray(entries) ? entries : []).map(entry => {
     const title = normalizeString(entry?.title)
     const categoryName = normalizeString(entry?.category?.name || entry?.category)
-    const dateLabel = formatDateLabel(entry?.createdAt || entry?.date)
+    const dateLabel = formatArticleDate(entry?.createdAt || entry?.date)
     const sectionTitle = normalizeString(entry?.sectionTitle)
     const tags = createNamedList(entry?.tags)
     const footer = sectionTitle && sectionTitle !== title ? sectionTitle : ''
@@ -129,6 +119,8 @@ export function createContentCollectionItems(entries = []) {
       description: pickText(entry?.excerpt, entry?.description),
       meta: [dateLabel, sectionTitle].filter(Boolean).join(' · '),
       footer,
+      slug: entry?.slug,
+      coverSource: entry?.coverSource,
       cover: normalizeString(entry?.cover || entry?.imageUrl || entry?.image),
       category: categoryName ? { label: categoryName } : null,
       tags,

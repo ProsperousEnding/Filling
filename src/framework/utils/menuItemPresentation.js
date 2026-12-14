@@ -37,6 +37,11 @@ export function getMenuItemComponent(item, groupComponent = 'button') {
   return item.external ? 'a' : RouterLink
 }
 
+export function getMenuItemTargetProps(item) {
+  if (!hasMenuItemTarget(item)) return {}
+  return item.external ? { href: item.href } : { to: item.to }
+}
+
 export function getMenuItemTo(item) {
   return item?.external || !item?.to ? undefined : item.to
 }

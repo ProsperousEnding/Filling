@@ -31,6 +31,26 @@ function createBaseMarkdownRenderer() {
     return markdownValidateLink(normalizedUrl) && !/^(?:javascript|vbscript|data):/i.test(normalizedUrl)
   }
 
+  // Read parsed headings, excluding examples in fenced code and block quotes.
+  markdown.core.ruler.push('article_headings', ({ tokens, env }) => {
+    if (!Array.isArray(env.headings)) return
+    const used = new Set()
+    tokens.forEach((token, index) => {
+      if (token.type !== 'heading_open' || token.level || !['h2', 'h3'].includes(token.tag)) return
+      const title = tokens[index + 1].children
+        .map(child => child.content).join('').trim()
+      if (!title) return
+
+      const slug = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/gu, '')
+      const base = `section-${slug || 'heading'}`
+      let id = base
+      for (let suffix = 2; used.has(id); suffix += 1) id = `${base}-${suffix}`
+      used.add(id)
+      token.attrSet('id', id)
+      env.headings.push({ id, title, level: Number(token.tag.slice(1)) })
+    })
+  })
+
   return markdown
 }
 
@@ -656,7 +676,7 @@ function getPlainRendererCacheKey(markdownConfig = {}) {
   return JSON.stringify(normalizeMarkdownConfig(markdownConfig))
 }
 
-export function renderMarkdown(content = '', { codeBlockConfig = null, markdownConfig = null, enhanceCodeBlocks = true } = {}) {
+export function renderMarkdown(content = '', { codeBlockConfig = null, markdownConfig = null, enhanceCodeBlocks = true, headings = null } = {}) {
   const normalizedContent = String(content || '')
 
   if (!enhanceCodeBlocks) {
@@ -675,5 +695,5 @@ export function renderMarkdown(content = '', { codeBlockConfig = null, markdownC
     rendererCache.set(cacheKey, createConfiguredMarkdownRenderer(codeBlockConfig || {}, markdownConfig || {}))
   }
 
-  return rendererCache.get(cacheKey).render(normalizedContent)
+  return rendererCache.get(cacheKey).render(normalizedContent, { headings })
 }

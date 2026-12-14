@@ -1,12 +1,13 @@
 <template>
     <div class="article-detail-view" :class="articleViewClass">
-        <img
+        <DeferredImage
             v-if="isArticleCoverHeaderBackground"
+            loading="eager"
             :src="articleCover"
             alt=""
             class="article-detail-cover-probe"
             aria-hidden="true"
-            @error="articleCoverLoadFailed = true"
+            @error="failedCover = articleCover"
         />
         <div
             v-if="isArticleCoverPageBackground"
@@ -22,7 +23,7 @@
                 sizes="100vw"
                 fetchpriority="high"
                 @state-change="articleCoverImageState = $event"
-                @error="articleCoverLoadFailed = true"
+                @error="failedCover = articleCover"
             />
         </div>
 
@@ -218,7 +219,7 @@
                             : 'h-auto'
                     "
                     :style="articleCoverImageStyle"
-                    @error="articleCoverLoadFailed = true"
+                    @error="failedCover = articleCover"
                 />
                 <span
                     v-if="coverWatermarkText"
@@ -272,6 +273,11 @@
                     部分内容可能已经过时，请结合当前版本或官方文档核实。
                 </p>
             </section>
+
+            <ArticleReadingTools
+                :key="article.id"
+                :headings="article.headings"
+            />
 
             <!-- 文章内容 -->
             <div
@@ -439,12 +445,14 @@
 <script setup>
 import { ref, computed, onServerPrefetch, watch } from "vue";
 import { useRoute } from "vue-router";
+import ArticleReadingTools from "../components/core/ArticleReadingTools.vue";
 import CommentSection from "../components/core/CommentSection.vue";
 import DeferredImage from "../components/core/DeferredImage.vue";
 import SponsorSection from "../components/core/SponsorSection.vue";
 import { useArticleStore } from "../stores/article";
 import { useConfigStore } from "../stores/config";
 import {
+    formatArticleDate,
     resolveOutdatedNotice,
     shouldShowUpdatedAt,
 } from "../utils/articleMeta";
@@ -481,7 +489,7 @@ const tagPageEnabled = computed(() => Boolean(config.pageRegistry?.tags));
 // 状态
 const article = ref(null);
 const relatedArticles = ref([]);
-const articleCoverLoadFailed = ref(false);
+const failedCover = ref("");
 const relatedCoverFailures = ref(new Set());
 const articleCoverImageState = ref("loaded");
 const loading = ref(false);
@@ -579,9 +587,9 @@ const articleCoverSrcset = computed(() =>
     }),
 );
 
-watch(articleCover, () => {
-    articleCoverLoadFailed.value = false;
-});
+const articleCoverLoadFailed = computed(() =>
+    Boolean(articleCover.value) && failedCover.value === articleCover.value,
+);
 
 watch(relatedArticles, () => {
     relatedCoverFailures.value = new Set();
@@ -621,6 +629,7 @@ const showArticleCoverImage = computed(
 const showArticleCoverPlaceholder = computed(
     () =>
         coverDetailConfig.value.showCover &&
+        articleCoverDisplayMode.value === "image" &&
         (!articleCover.value || articleCoverLoadFailed.value) &&
         coverDetailConfig.value.placeholder !== "none",
 );
@@ -780,7 +789,7 @@ watch(
         }
 
         initialArticleRequest = fetchArticleDetail(String(newId)).then(() => {
-            if (oldId && newId !== oldId) {
+            if (oldId && newId !== oldId && !route.hash) {
                 scrollBlogViewport({ top: 0, behavior: "smooth" });
             }
         });
@@ -848,17 +857,7 @@ async function fetchArticleDetail(id) {
     }
 }
 
-// 格式化日期（容错处理）
-const formatDate = (dateString) => {
-    if (!dateString) return "未知日期";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "未知日期";
-    return date.toLocaleDateString("zh-CN", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-    });
-};
+const formatDate = (value) => formatArticleDate(value, "long") || "未知日期";
 
 function normalizeCoverWatermark(watermark = {}) {
     if (!watermark || typeof watermark !== "object") {
@@ -926,6 +925,10 @@ function normalizeCoverWatermark(watermark = {}) {
 
 .article-detail-meta-item svg {
     flex: 0 0 auto;
+}
+
+.article-detail-content :deep([id^="section-"]) {
+    scroll-margin-top: 1.25rem;
 }
 
 .article-detail-content :deep(iframe),

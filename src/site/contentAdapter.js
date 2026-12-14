@@ -8,6 +8,7 @@ export function createSiteContentAdapter(options = {}) {
   return {
     ...markdownContentService,
     baseUrl: options.baseUrl || '/',
+    rssUrl: `${options.baseUrl || '/'}rss.xml`,
     getConfig: options.getConfig,
     loadMenuPageItemDetail,
     loadMenuPageSource

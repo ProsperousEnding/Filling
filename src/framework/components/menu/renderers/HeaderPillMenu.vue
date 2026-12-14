@@ -12,7 +12,7 @@
       >
         <component
           :is="getItemComponent(item)"
-          v-bind="getItemTargetProps(item)"
+          v-bind="getMenuItemTargetProps(item)"
           class="site-header-nav-link relative px-3 py-1 text-sm"
           :class="{ 'site-header-nav-link-active': isActive(item) }"
           :target="item.external ? '_blank' : undefined"
@@ -42,7 +42,7 @@
             :is="getItemComponent(child)"
             v-for="child in item.children"
             :key="child.key"
-            v-bind="getItemTargetProps(child)"
+            v-bind="getMenuItemTargetProps(child)"
             class="site-header-nav-dropdown-link"
             :class="{ 'site-header-nav-dropdown-link-active': isActive(child) }"
             :target="child.external ? '_blank' : undefined"
@@ -70,6 +70,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import {
   getMenuItemComponent,
+  getMenuItemTargetProps,
   hasMenuItemTarget,
   isMenuItemActive,
   normalizeMenuItems
@@ -92,11 +93,6 @@ const openItemKey = ref('')
 const normalizedItems = computed(() => normalizeMenuItems(props.items))
 
 const hasTarget = hasMenuItemTarget
-function getItemTargetProps(item) {
-  return item.external
-    ? { href: item.href }
-    : { to: item.to }
-}
 
 function getItemComponent(item) {
   return getMenuItemComponent(item)

@@ -87,11 +87,11 @@
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
-                {{ formatDate(article.publishDate || article.createdAt) }}
+                {{ formatArticleDate(article.publishDate || article.createdAt) }}
               </time>
             </div>
             <div class="article-feed-date-row article-feed-date-mobile flex sm:hidden items-center text-xs">
-              <time class="article-feed-date">{{ formatShortDate(article.publishDate || article.createdAt) }}</time>
+              <time class="article-feed-date">{{ formatArticleDate(article.publishDate || article.createdAt, 'short') }}</time>
             </div>
           </div>
 
@@ -109,6 +109,7 @@
 </template>
 
 <script setup>
+import { formatArticleDate } from '../../utils/articleMeta.js'
 import { computed, ref, watch } from 'vue'
 import { useConfigStore } from '../../stores/config'
 import { createArticleCoverSrcset, resolveDisplayArticleCover } from '../../utils/articleCover'
@@ -179,16 +180,4 @@ const articleCardStyle = computed(() => ({
     }
     : {})
 }))
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-const formatShortDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return `${date.getMonth() + 1}月${date.getDate()}日`
-}
 </script>

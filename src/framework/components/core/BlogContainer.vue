@@ -49,7 +49,7 @@
       <CodeBlockEnhancer v-if="shouldEnhanceMarkdown" />
 
       <!-- 主体部分 -->
-      <div class="theme-main flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
+      <div ref="scrollContainer" class="theme-main flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <main id="main-content" class="blog-container theme-main-container py-4" tabindex="-1">
           <div class="theme-layout flex flex-col lg:flex-row gap-8 min-h-0">
             <!-- 主内容区域 -->
@@ -101,6 +101,7 @@ const configStore = useConfigStore()
 const configState = configStore
 const route = useRoute()
 const mobileSidebarDrawer = ref(null)
+const scrollContainer = ref(null)
 const isMobileViewport = ref(false)
 let mobileSidebarReturnFocus = null
 let previousBodyOverflow = ''
@@ -199,15 +200,47 @@ watch(() => props.config, (config) => {
   }
 }, { deep: true, immediate: true })
 
-watch(() => route.fullPath, async (nextPath, previousPath) => {
-  closeMobileSidebar()
+// The blog scrolls inside .theme-main. The browser only restores window scroll.
+const scrollPositions = new Map()
+let historyPosition = globalThis.history?.state?.position
 
-  if (!previousPath || nextPath === previousPath || typeof document === 'undefined') {
-    return
+watch(() => route.fullPath, async (nextPath, previousPath, onCleanup) => {
+  const previousPosition = historyPosition
+  historyPosition = globalThis.history?.state?.position
+  const container = scrollContainer.value
+  if (!container || !previousPath) return
+
+  if (previousPosition != null) {
+    scrollPositions.set(previousPosition, { path: previousPath, top: container.scrollTop })
   }
+  closeMobileSidebar()
+  if (nextPath.split(/[?#]/u)[0] === previousPath.split(/[?#]/u)[0]) return
+
+  const saved = scrollPositions.get(historyPosition)
+  const top = saved?.path === nextPath ? saved.top : 0
+  let cancelled = false
+  let observer
+  onCleanup(() => {
+    cancelled = true
+    observer?.disconnect()
+  })
 
   await nextTick()
-  document.getElementById('main-content')?.focus({ preventScroll: true })
+  if (cancelled || route.hash) return
+  const main = container.querySelector('main')
+  main?.focus({ preventScroll: true })
+  container.scrollTop = top
+
+  // Async list components may still be waiting for their first render.
+  if (main && top > container.scrollTop + 1 && typeof ResizeObserver === 'function') {
+    observer = new ResizeObserver(() => {
+      if (container.scrollHeight - container.clientHeight >= top - 1) {
+        container.scrollTop = top
+        observer.disconnect()
+      }
+    })
+    observer.observe(main)
+  }
 })
 
 watch(showMobileSidebar, async (visible) => {

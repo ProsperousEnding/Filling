@@ -218,7 +218,7 @@ function buildIndices() {
     }
 
     const date = entry.createdAt ? new Date(entry.createdAt) : null
-    const year = date ? date.getFullYear() : undefined
+    const year = date ? date.getUTCFullYear() : undefined
     if (year) {
       if (!archiveIndex.has(year)) {
         archiveIndex.set(year, [])

@@ -23,7 +23,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useConfigStore } from '../../stores/config'
 
@@ -216,7 +216,7 @@ const embedSignature = computed(() => JSON.stringify({
   enabled: commentConfig.value.enabled,
   ready: commentConfig.value.ready,
   provider: commentConfig.value.provider,
-  path: route.fullPath,
+  path: route.path,
   articleKey: String(
     props.article?.id
     || props.article?.slug
@@ -243,10 +243,10 @@ const embedSignature = computed(() => JSON.stringify({
   utterancesCrossorigin: utterancesConfig.value.crossorigin
 }))
 
-watch(embedSignature, async () => {
-  await nextTick()
-  renderEmbed()
-}, { immediate: true })
+// Async page hydration can resolve the embed container after setup.
+watch([embedSignature, containerRef], () => {
+  if (containerRef.value) renderEmbed()
+}, { flush: 'post' })
 
 watch(resolvedTheme, (nextTheme) => {
   updateTheme(nextTheme)

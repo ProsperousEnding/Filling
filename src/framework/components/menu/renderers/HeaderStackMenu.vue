@@ -7,8 +7,7 @@
     >
       <component
         :is="getItemComponent(item)"
-        :to="getItemTo(item)"
-        :href="getItemHref(item)"
+        v-bind="getMenuItemTargetProps(item)"
         class="site-mobile-nav-link px-3 py-2 rounded-lg transition-all"
         :class="{
           'site-mobile-nav-link-group': item.children.length && !hasTarget(item),
@@ -31,8 +30,7 @@
           :is="getItemComponent(child)"
           v-for="child in item.children"
           :key="child.key"
-          :to="getItemTo(child)"
-          :href="getItemHref(child)"
+          v-bind="getMenuItemTargetProps(child)"
           class="site-mobile-nav-child-link px-3 py-2 rounded-lg transition-all"
           :class="{ 'site-mobile-nav-child-link-active': isActive(child) }"
           :target="child.external ? '_blank' : undefined"
@@ -59,8 +57,7 @@ import { computed } from 'vue'
 
 import {
   getMenuItemComponent,
-  getMenuItemHref,
-  getMenuItemTo,
+  getMenuItemTargetProps,
   hasMenuItemTarget,
   isMenuItemActive,
   normalizeMenuItems
@@ -82,8 +79,6 @@ const emit = defineEmits(['select'])
 const normalizedItems = computed(() => normalizeMenuItems(props.items))
 
 const hasTarget = hasMenuItemTarget
-const getItemTo = getMenuItemTo
-const getItemHref = getMenuItemHref
 
 function getItemComponent(item) {
   return getMenuItemComponent(item, 'div')
