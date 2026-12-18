@@ -77,10 +77,29 @@
       p {
         margin: 6px 0 24px;
       }
+      .filters {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) repeat(2, minmax(150px, 1fr));
+        gap: 10px;
+        margin: 24px 0;
+      }
+      input,
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        padding: 9px 11px;
+      }
       main {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
         gap: 22px;
+      }
+      article[data-hidden="true"] {
+        display: none;
       }
       article {
         background: var(--surface);
@@ -100,6 +119,41 @@
         margin: 13px 16px;
         font-weight: 600;
         overflow-wrap: anywhere;
+      }
+      .source {
+        display: grid;
+        gap: 3px;
+        margin: 0 16px 14px;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .source > span {
+        overflow-wrap: anywhere;
+      }
+      .source small {
+        color: var(--sub);
+        overflow-wrap: anywhere;
+      }
+      .source-link {
+        color: var(--blue);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .license {
+        width: fit-content;
+        border-radius: 999px;
+        padding: 2px 8px;
+        background: var(--line);
+        color: var(--ink);
+        font-size: 12px;
+      }
+      .license-unverified {
+        background: #fff0c2;
+        color: #765300;
+      }
+      .license-unknown {
+        background: #e8ebf0;
+        color: #4f5c70;
       }
       .actions {
         margin: 0 16px 16px;
@@ -132,6 +186,32 @@
         padding: 10px 24px;
         border-radius: 24px;
       }
+      .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 28px;
+      }
+      .pagination button {
+        flex: 0 0 auto;
+        min-width: 90px;
+      }
+      .pagination button:disabled {
+        cursor: not-allowed;
+        opacity: .45;
+      }
+      .empty {
+        grid-column: 1 / -1;
+        padding: 40px 16px;
+        text-align: center;
+        color: var(--sub);
+      }
+      @media (max-width: 720px) {
+        .filters {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
   </head>
   <body>
@@ -153,11 +233,130 @@
       >
     </div>
     <p>点击图片查看原图。仓库成员提交图片后，发布完成即可复制链接。这里的图片公开可见。</p>
-    <main><!-- images --></main>
+    <div class="filters" aria-label="图片筛选">
+      <label>
+        <span class="sr-only">搜索图片</span>
+        <input data-gallery-search type="search" placeholder="搜索文件名、来源或图片标识" autocomplete="off" />
+      </label>
+      <label>
+        <span class="sr-only">筛选来源</span>
+        <select data-gallery-source>
+          <option value="">全部来源</option>
+          <!-- source-options -->
+        </select>
+      </label>
+      <label>
+        <span class="sr-only">筛选授权状态</span>
+        <select data-gallery-license>
+          <option value="">全部授权状态</option>
+          <!-- license-options -->
+        </select>
+      </label>
+    </div>
+    <main data-page-size="24"><!-- images --></main>
+    <div class="pagination" data-gallery-pagination hidden>
+      <button type="button" data-gallery-previous>上一页</button>
+      <output data-gallery-page aria-live="polite"></output>
+      <button type="button" data-gallery-next>下一页</button>
+    </div>
     <div id="message" role="status"></div>
     <script>
+      const galleryData = <!-- gallery-data -->
+      const main = document.querySelector('main')
+      const search = document.querySelector('[data-gallery-search]')
+      const source = document.querySelector('[data-gallery-source]')
+      const license = document.querySelector('[data-gallery-license]')
+      const pagination = document.querySelector('[data-gallery-pagination]')
+      const previous = document.querySelector('[data-gallery-previous]')
+      const next = document.querySelector('[data-gallery-next]')
+      const pageOutput = document.querySelector('[data-gallery-page]')
+      const pageSize = Number(main.dataset.pageSize) || 24
+      let page = 1
       let timer
-      document.querySelector('main').addEventListener('click', async (event) => {
+
+      function escapeHtml(value) {
+        return String(value || '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;')
+      }
+
+      function renderCard(item) {
+        const source = item.sourceUrl
+          ? `<a class="source-link" href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.sourceName)}</a>`
+          : `<span>${escapeHtml(item.sourceName)}</span>`
+        return `<article>
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.label)}" loading="lazy"></a>
+          <strong>${escapeHtml(item.label)}</strong>
+          <div class="source" data-source="${escapeHtml(item.sourceName)}" data-license="${escapeHtml(item.licenseStatus)}">
+            <span>来源 ${source}</span>
+            ${item.sourceId ? `<span>标识 ${escapeHtml(item.sourceId)}</span>` : ''}
+            <span class="license license-${escapeHtml(item.licenseStatus)}">${escapeHtml(item.licenseStatus)}</span>
+            <small>${escapeHtml(item.licenseNote)}</small>
+          </div>
+          <div class="actions">
+            <button type="button" data-format="url">复制直链</button>
+            <button type="button" data-format="markdown">复制 Markdown</button>
+          </div>
+        </article>`
+      }
+
+      function readState() {
+        const params = new URLSearchParams(window.location.search)
+        search.value = params.get('q') || ''
+        source.value = params.get('source') || ''
+        license.value = params.get('license') || ''
+        page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1)
+      }
+
+      function writeState() {
+        const params = new URLSearchParams()
+        if (search.value.trim()) params.set('q', search.value.trim())
+        if (source.value) params.set('source', source.value)
+        if (license.value) params.set('license', license.value)
+        if (page > 1) params.set('page', String(page))
+        const query = params.toString()
+        history.replaceState(null, '', query ? `${window.location.pathname}?${query}` : window.location.pathname)
+      }
+
+      function render() {
+        const query = search.value.trim().toLocaleLowerCase()
+        const filtered = galleryData.filter((item) => {
+          const text = `${item.label} ${item.sourceName} ${item.sourceId} ${item.licenseStatus} ${item.licenseNote}`.toLocaleLowerCase()
+          return (!query || text.includes(query))
+            && (!source.value || item.sourceName === source.value)
+            && (!license.value || item.licenseStatus === license.value)
+        })
+        const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
+        page = Math.min(page, pages)
+        const visible = filtered.slice((page - 1) * pageSize, page * pageSize)
+        main.innerHTML = visible.map(renderCard).join('')
+        if (!filtered.length) {
+          main.innerHTML = '<p class="empty">没有符合条件的图片。</p>'
+        }
+        pagination.hidden = pages <= 1 && filtered.length <= pageSize
+        previous.disabled = page <= 1
+        next.disabled = page >= pages
+        pageOutput.textContent = filtered.length ? `第 ${page} / ${pages} 页，共 ${filtered.length} 张` : '没有结果'
+        writeState()
+      }
+
+      function update() {
+        page = 1
+        render()
+      }
+
+      readState()
+      render()
+      search.addEventListener('input', update)
+      source.addEventListener('change', update)
+      license.addEventListener('change', update)
+      previous.addEventListener('click', () => { page -= 1; render(); window.scrollTo({ top: 0, behavior: 'smooth' }) })
+      next.addEventListener('click', () => { page += 1; render(); window.scrollTo({ top: 0, behavior: 'smooth' }) })
+
+      main.addEventListener('click', async (event) => {
         const button = event.target.closest('button')
         if (!button) return
         const url = button.closest('article').querySelector('a').href

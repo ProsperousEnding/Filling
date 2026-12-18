@@ -97,7 +97,7 @@ seeded_style = "github"
 fixed = false
 ```
 
-在[图片库](/images/)中点击“在 GitHub 上传”，提交到站点仓库的 `public/images/` 目录。发布成功后，复制 Markdown 即可插入正文。若要参与自动封面分配，请将直链加入 `[source_urls]` 下的 `github` 数组。只上传可公开访问的图片。
+在[图片库](/images/)中点击“在 GitHub 上传”，提交到站点仓库的 `public/images/` 目录。发布成功后，使用图片库的搜索、来源筛选和授权状态筛选找到目标图片，再复制直链或 Markdown。若要参与自动封面分配，请将直链加入 `[source_urls]` 下的 `github` 数组。只上传可公开访问且已确认来源的图片。
 
 默认会在每次构建发布时打乱 GitHub 图片池，并尽量避免同页文章出现重复封面；同一个已发布版本中的服务端 HTML 与客户端会保持一致，不会在接管后换图。希望每篇文章跨版本长期显示同一张图片时，在配置后台打开“固定文章封面”，或修改配置：
 
@@ -126,7 +126,7 @@ display_mode = "image"
 - `picsum`、`loremflickr`：原生支持稳定 seed 的摄影图源。
 - `cataas`：猫咪图片。
 
-所有自动封面统一使用 `seeded_style`。`fixed = false` 时随机打乱 `source_urls` 图片池；打开固定模式后，框架按文章标识稳定选择。没有配置图片池时才会直接使用随机接口。站点不存在第二套浏览器本地选择，访客也不会覆盖站点配置。当前图片池直接查看 `blog/config/cover.toml`；可选的 `image_proxy_url` 只应在图片服务已经部署可用后填写。
+所有自动封面统一使用 `seeded_style`。`fixed = false` 时随机打乱 `source_urls` 图片池；打开固定模式后，框架按文章标识稳定选择。没有配置图片池时才会直接使用随机接口。站点不存在第二套浏览器本地选择，访客也不会覆盖站点配置。当前图片池直接查看 `blog/config/cover.toml`；当前 Filling 线上不使用 `image_proxy_url`。
 
 当前列表封面使用 `loading = "lazy"`，进入视口附近才开始请求；详情页封面使用 `loading = "eager"`，优先加载首屏图片。当图片加载失败时，列表使用 `placeholder = "gradient"` 指定的渐变背景。`object_fit` 只控制图片在既定容器内的裁切方式，不改变封面来源。
 

@@ -104,6 +104,20 @@ test('hydrates direct search links without mismatches', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('renders static and unknown 404 routes without hydration mismatches', async ({ page }) => {
+  const errors = []
+  page.on('console', (message) => {
+    if (/hydration/iu.test(message.text())) errors.push(message.text())
+  })
+
+  for (const path of ['/404', '/route-that-does-not-exist']) {
+    await page.goto(sitePath(path))
+    await expect(page.getByRole('heading', { name: '页面未找到' })).toBeVisible()
+  }
+
+  expect(errors).toEqual([])
+})
+
 test('uses the same cover for list, static metadata and the hydrated article', async ({ page }) => {
   await page.route(GALLERY_IMAGE, (route) =>
     route.fulfill({

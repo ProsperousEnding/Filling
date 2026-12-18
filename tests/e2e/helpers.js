@@ -28,8 +28,6 @@ export async function installCoverFixture(page, fixture) {
 
   await page.route(GALLERY_IMAGE, fulfillCover)
   await page.route('**/image/cover**', fulfillCover)
-  await page.route('https://t.alcy.cc/**', fulfillCover)
-  await page.route('https://tc.alcy.cc/**', fulfillCover)
 
   return () => requestCount
 }

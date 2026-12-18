@@ -47,7 +47,7 @@
     "worker:check": "wrangler deploy --config worker/wrangler.jsonc --dry-run --outdir dist-worker",
     "worker:deploy": "wrangler deploy --config worker/wrangler.jsonc",
     "lint": "eslint .",
-    "check": "pnpm lint && pnpm audit:prod && pnpm test && pnpm test:e2e && pnpm build && pnpm test:site && pnpm test:bundle && pnpm build:lib && pnpm test:package && pnpm worker:check",
+    "check": "pnpm lint && pnpm audit && pnpm audit:prod && pnpm test && pnpm test:e2e && pnpm build && pnpm test:site && pnpm test:bundle && pnpm build:lib && pnpm test:package && pnpm worker:check",
     "prepack": "pnpm test && pnpm build:lib && pnpm test:package"
   },
   "dependencies": {
@@ -67,26 +67,41 @@
     "@tailwindcss/typography": "^0.5.10",
     "@vitejs/plugin-vue": "^6.0.5",
     "@vue/compiler-sfc": "^3.5.42",
-    "@vue/test-utils": "^2.4.11",
+    "@vue/test-utils": "^2.6.0",
     "autoprefixer": "^10.4.17",
     "eslint": "^9.39.5",
     "eslint-plugin-vue": "^10.10.0",
     "globals": "^16.5.0",
-    "happy-dom": "^20.11.2",
-    "markdown-it": "^14.1.0",
+    "happy-dom": "^21.0.4",
+    "markdown-it": "^14.3.4",
     "pinia": "^2.1.7",
     "postcss": "^8.5.26",
     "tailwindcss": "^3.4.1",
-    "vite": "7.1.5",
-    "vitest": "^4.1.11",
+    "vite": "7.3.8",
+    "vitest": "^4.1.12",
     "vue": "^3.5.42",
     "vue-router": "^4.3.0",
-    "wrangler": "^4.124.0"
+    "wrangler": "^4.176.0"
   },
   "pnpm": {
     "overrides": {
+      "baseline-browser-mapping": "2.11.45",
+      "brace-expansion@1": "1.1.21",
+      "brace-expansion@5": "5.1.6",
+      "browserslist": "4.29.6",
+      "cross-spawn@7": "7.1.2",
+      "glob@13": "14.0.6",
       "js-yaml@3": "3.15.2",
-      "nanoid@3": "3.3.18"
+      "js-yaml@4": "4.3.3",
+      "minimatch": "11.0.10",
+      "nanoid@3": "3.3.18",
+      "picomatch@2": "2.3.2",
+      "picomatch@4": "4.0.7",
+      "postcss-selector-parser@6": "6.1.6",
+      "postcss-selector-parser@7": "7.1.6",
+      "semver": "7.8.6",
+      "source-map-js": "1.2.4",
+      "ws": "8.23.3"
     }
   }
 }

@@ -56,7 +56,7 @@ github = [
 - `picsum`、`loremflickr`：原生支持稳定 seed 的摄影图源。
 - `cataas`：猫咪图片。
 
-`source_urls` 的值既可以是一个 URL 模板，也可以是 URL 数组。随机模式按构建打乱数组，固定模式按文章 seed 稳定选择；没有配置图片池时才直接使用对应远程图源。这个开关是全站配置，不使用访客的浏览器本地状态。当前站点的 GitHub 图片池见 [`cover.toml`](./cover.toml)。`image_proxy_url` 是可选的图片优化服务地址，只应在对应服务已经部署可用后填写。
+`source_urls` 的值既可以是一个 URL 模板，也可以是 URL 数组。随机模式按构建打乱数组，固定模式按文章 seed 稳定选择；没有配置图片池时才直接使用对应远程图源。这个开关是全站配置，不使用访客的浏览器本地状态。当前站点的 GitHub 图片池见 [`cover.toml`](./cover.toml)。`image_proxy_url` 是可选的图片优化服务地址，只应在对应服务已经部署可用后填写。当前 Filling 线上不使用此字段。
 
 单篇文章仍可通过 frontmatter 的 `cover` 指定图片，或通过 `cover_display_mode` 选择 `image`、`header-background`、`page-background`。
 
@@ -64,7 +64,7 @@ github = [
 
 `public/images/covers/mwm/` 收录了 [MWM 图片整合包](https://www.guangyapan.com/s/1975091105900052532_aeWoX2MH80b6bDT7) 中 `次元壁纸/pc` 目录的 672 份图片。合并内容完全相同的文件后，共有 666 张 WebP 封面。文件编号沿用整合包的顺序，最先发布的 8 张保留原有文件名。
 
-[来源对照表](../../docs/mwm-sources.csv) 记录了每个文件对应的封面和 [MWM 接口](https://t.alcy.cc/docs) 图片标识。封面按 40∶21 的比例裁切，最长边为 1600 像素。本站从 GitHub Pages 加载封面，图片版权归各自作者所有。
+[来源对照表](../../docs/mwm-sources.csv) 记录了每个文件对应的封面和历史 MWM 图片标识。完整的来源和授权状态见 [图片来源与授权清单](../../docs/image-provenance.csv)。封面按 40∶21 的比例裁切，最长边为 1600 像素。本站从 GitHub Pages 加载封面，MWM 图片的授权状态目前仍待逐项确认。
 
 ## 可选配置
 

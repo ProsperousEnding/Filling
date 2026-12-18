@@ -2,6 +2,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -29,7 +30,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: lts/*
+          node-version: 24.x
           cache: pnpm
 
       - name: Configure GitHub Pages
@@ -93,12 +94,12 @@ jobs:
       - name: Install browser for end-to-end tests
         run: pnpm exec playwright install --with-deps chromium webkit
 
-      - name: Run tests and production dependency audit
+      - name: Run tests and dependency audits
         env:
           PLAYWRIGHT_BASE_PATH: ${{ steps.pages_env.outputs.base_path }}
           VITE_BASE_PATH: ${{ steps.pages_env.outputs.base_path }}
           VITE_SITE_URL: ${{ steps.pages_env.outputs.site_url }}
-        run: pnpm lint && pnpm audit:prod && pnpm test && pnpm test:e2e
+        run: pnpm lint && pnpm audit && pnpm audit:prod && pnpm test && pnpm test:e2e
 
       - name: Upload end-to-end failure artifacts
         if: failure()
@@ -157,7 +158,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: lts/*
+          node-version: 24.x
           cache: pnpm
 
       - name: Install dependencies
@@ -172,8 +173,5 @@ jobs:
       - name: Verify Worker routes
         run: |
           curl --fail --retry 3 --retry-delay 2 https://filling-config-api.initzo.com/health
-          curl --fail --location --retry 3 --retry-delay 2 --output /dev/null \
-            --get \
-            --data-urlencode "url=https://tc.alcy.cc/tc/20260429/66bb5763f4048e34959a028b3963bac2.webp" \
-            --data-urlencode "width=800" \
-            https://filling-config-api.initzo.com/image/cover
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            https://filling-config-api.initzo.com/image/cover)" = "404"

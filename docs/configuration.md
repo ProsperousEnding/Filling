@@ -182,7 +182,7 @@ github = [
 ]
 ```
 
-开启固定模式后，框架按文章 seed 固定选择池中的图片；关闭时则在构建发布时随机分配。没有为当前图源配置图片池时，框架才直接使用远程接口。该选择属于站点配置，不接受访客浏览器覆盖。`image_proxy_url` 是可选优化地址，只应在图片服务已部署可用后填写。详情页封面可进一步配置 `[detail].display_mode = "image" | "header-background" | "page-background"`。
+开启固定模式后，框架按文章 seed 固定选择池中的图片；关闭时则在构建发布时随机分配。没有为当前图源配置图片池时，框架才直接使用远程接口。该选择属于站点配置，不接受访客浏览器覆盖。`image_proxy_url` 是可选优化地址，只应在你自行部署并验证过图片服务后填写。当前 Filling 线上不使用此字段。详情页封面可进一步配置 `[detail].display_mode = "image" | "header-background" | "page-background"`。
 
 ## 评论
 

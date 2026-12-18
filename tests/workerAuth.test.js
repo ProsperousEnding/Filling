@@ -166,3 +166,16 @@ test('Worker health and CORS responses disclose no configured values', async () 
   )
   assert.equal(preflightResponse.status, 403)
 })
+
+test('Worker no longer exposes the retired remote cover proxy', async () => {
+  const response = await worker.fetch(
+    new Request('https://filling-config-api.initzo.com/image/cover'),
+    TEST_WORKER_ENV
+  )
+
+  assert.equal(response.status, 404)
+  assert.deepEqual(await response.json(), {
+    error: 'route-not-found',
+    message: '接口不存在。'
+  })
+})

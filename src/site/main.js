@@ -18,10 +18,26 @@ function redirectToCanonicalDirectoryUrl() {
   return true
 }
 
+function canHydratePrerenderedRoot(root) {
+  if (!root) return false
+
+  const canonical = document.head.querySelector('link[rel="canonical"]')
+  if (!canonical?.href) return true
+
+  try {
+    const current = new URL(window.location.href)
+    const canonicalUrl = new URL(canonical.href, current.origin)
+    return current.pathname === canonicalUrl.pathname
+  } catch {
+    return true
+  }
+}
+
 async function bootstrap() {
   if (redirectToCanonicalDirectoryUrl()) return
 
-  const prerenderedRoot = document.querySelector('#app[data-vue-prerendered="true"]')
+  const staticRoot = document.querySelector('#app[data-vue-prerendered="true"]')
+  const prerenderedRoot = canHydratePrerenderedRoot(staticRoot) ? staticRoot : null
   const prerenderState = globalThis.__FILLING_PRERENDER_STATE__ || {}
 
   const { app } = await createSiteApp({

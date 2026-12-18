@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import siteConfig from '../src/framework/generated/siteConfig.generated.js'
 import { resolveThemePresetAssetPath } from '../src/framework/utils/themeAsset.js'
+import { readImageProvenance } from './image-provenance.mjs'
 
 const rootDir = fileURLToPath(new URL('..', import.meta.url))
 const distDir = path.join(rootDir, 'dist')
@@ -84,5 +85,15 @@ const notFoundHtml = await readFile(path.join(distDir, '404.html'), 'utf8')
 assert.equal(notFoundHtml.includes('页面未找到'), true)
 assert.equal(notFoundHtml.includes('data-vue-prerendered="true"'), true)
 assert.equal(notFoundHtml.includes('data-static-preview="true"'), false)
+
+const galleryHtml = await readFile(path.join(distDir, 'images', 'index.html'), 'utf8')
+const provenance = await readImageProvenance(path.join(rootDir, 'docs', 'image-provenance.csv'))
+assert.equal(galleryHtml.includes('data-gallery-search'), true)
+assert.equal(galleryHtml.includes('data-gallery-source'), true)
+assert.equal(galleryHtml.includes('data-gallery-license'), true)
+assert.equal(galleryHtml.includes('data-page-size="24"'), true)
+assert.equal(galleryHtml.includes('const galleryData = ['), true)
+assert.equal((galleryHtml.match(/"label":"/gu) || []).length, provenance.size)
+assert.equal((galleryHtml.match(/<article\b/gu) || []).length, 1)
 
 console.log('Static site routes, metadata, and deployment files verified.')

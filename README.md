@@ -90,7 +90,7 @@ Filling 同时提供可直接部署的博客站点和可复用的前端框架层
 git clone https://github.com/ProsperousEnding/Filling.git
 cd Filling
 pnpm install
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium webkit
 pnpm dev
 ```
 

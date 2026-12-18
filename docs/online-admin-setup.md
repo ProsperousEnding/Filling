@@ -37,7 +37,6 @@ filling-config-api.initzo.com
 | --- | --- | --- |
 | `ADMIN_GITHUB_USER_ID` | `90754592` | 管理员不可变 GitHub 数字 ID |
 | `ADMIN_ORIGIN` | `https://filling.initzo.com` | 允许访问 API 的管理端来源，不加末尾 `/` |
-| `GITHUB_APP_ID` | GitHub App 的 App ID | App 标识，可用于诊断 |
 | `GITHUB_BRANCH` | `main` | 仓库默认分支，不能写成 `main4` |
 | `GITHUB_CALLBACK_URL` | `https://filling-config-api.initzo.com/auth/github/callback` | 必须与 GitHub App Callback URL 完全一致 |
 | `GITHUB_CLIENT_ID` | GitHub App 的 Client ID | OAuth 公开客户端标识 |
@@ -45,22 +44,19 @@ filling-config-api.initzo.com
 | `GITHUB_OWNER` | `ProsperousEnding` | 仓库所有者 |
 | `GITHUB_REPO` | `Filling` | 仓库名称 |
 
-修改变量后需要保存并部署，使绑定进入当前 Worker 版本。
+修改变量后需要保存并部署，使新配置进入当前 Worker 版本。
 
 ### 部署 Worker 代码
 
-项目根目录已经提供 `worker/wrangler.jsonc`，其中 Worker 名称和自定义域名均为 `filling-config-api`，并通过以下配置声明封面转换绑定：
+项目根目录已经提供 `worker/wrangler.jsonc`，其中 Worker 名称和自定义域名均为 `filling-config-api`：
 
 ```json
-"images": {
-  "binding": "IMAGES"
-},
 "cache": {
   "enabled": true
 }
 ```
 
-这个绑定由 Wrangler 在部署时创建，不需要先在 Dashboard 中建立图片库，也不要求侧边栏出现 `Images` 菜单。首次部署执行：
+当前站点封面全部从 GitHub Pages 的本地图片池读取，不依赖 Worker 远程图片代理。首次部署执行：
 
 ```bash
 pnpm install
@@ -77,26 +73,7 @@ curl https://filling-config-api.initzo.com/health
 
 正常响应应包含 `"ok":true` 和 `"configured":true`，不会返回任何变量或密钥的真实值。
 
-随后检查封面接口。将 `url` 换成真实存在的 MWM 封面地址：
-
-```bash
-curl --fail-with-body --output /dev/null \
-  --write-out "%{http_code} %{content_type}\n" \
-  --get \
-  --data-urlencode "url=https://tc.alcy.cc/tc/20260429/66bb5763f4048e34959a028b3963bac2.webp" \
-  --data-urlencode "width=800" \
-  https://filling-config-api.initzo.com/image/cover
-```
-
-正常转换会返回 WebP。图床不可用时，Worker 返回 SVG 备用图，响应头含 `X-Filling-Cover: fallback`，缓存 60 秒。在上面的命令中加上 `--dump-header -` 可检查响应头。
-
-接口确认可用后，才在 `blog/config/cover.toml` 顶层配置：
-
-```toml
-image_proxy_url = "https://filling-config-api.initzo.com/image/cover"
-```
-
-修改后重新构建并发布站点。若接口仍返回 `404`，说明线上 Worker 代码尚未更新；若返回 `307` 跳转到原图，则检查部署版本的 `IMAGES` binding。
+当前站点封面全部从 GitHub Pages 的本地图片池读取，不依赖 Worker 远程图片代理。不要在 `blog/config/cover.toml` 中填写 `image_proxy_url`，也不要把 MWM 远程地址作为线上封面来源。
 
 ### 自动部署 Worker
 
@@ -108,7 +85,7 @@ Pages 工作流会先执行 `pnpm worker:check`。需要在默认分支通过检
 | Actions Variable | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Account ID |
 | Actions Secret | `CLOUDFLARE_API_TOKEN` | 具有 Worker 部署权限的 API Token |
 
-`DEPLOY_WORKER` 未设为 `true` 时，部署任务会明确跳过，不影响普通 fork 或只发布 Pages 的仓库。任务发布 `worker/wrangler.jsonc` 后会继续检查 `/health` 和 `/image/cover`，避免代码已合并但线上仍停留在旧版本。
+`DEPLOY_WORKER` 未设为 `true` 时，部署任务会明确跳过，不影响普通 fork 或只发布 Pages 的仓库。任务发布 `worker/wrangler.jsonc` 后会继续检查 `/health`，并确认已经移除旧的 `/image/cover` 代理路由。
 
 ### Secret
 
@@ -202,8 +179,8 @@ Worker API 遵守以下约束：
 ## 完成检查
 
 - [ ] `https://filling-config-api.initzo.com` 可以访问 Worker。
-- [ ] `/health` 返回 `ok: true` 和 `configured: true`。
-- [ ] `/image/cover` 可以返回图片，且 Worker 部署中存在 `IMAGES` binding。
+- [ ] `/health` 返回 `configured: true`。
+- [ ] `/image/cover` 返回 404，站点图片请求全部指向 GitHub Pages。
 - [ ] GitHub App Callback URL 与 `GITHUB_CALLBACK_URL` 完全一致。
 - [ ] `GITHUB_BRANCH` 为 `main`。
 - [ ] GitHub App 只安装到 `ProsperousEnding/Filling`。

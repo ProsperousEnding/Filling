@@ -54,6 +54,7 @@ import { resolveThemePresetAssetPath } from '../src/framework/utils/themeAsset.j
 import contentIndexData from '../src/framework/generated/contentIndex.generated.js'
 import { readFirstTomlConfig } from './read-toml-config.mjs'
 import { resolveStaticRouteOutputFile } from './static-route-output.mjs'
+import { readImageProvenance, validateImageProvenance } from './image-provenance.mjs'
 
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url))
 const DIST_DIR = path.join(ROOT_DIR, 'dist')
@@ -799,22 +800,39 @@ async function writeImageGallery() {
     .sort()
   if (!paths.length || files.some(file => file.name === 'index.html' && file.parentPath === directory)) return
 
+  const provenancePath = path.join(ROOT_DIR, 'docs', 'image-provenance.csv')
+  const provenance = await readImageProvenance(provenancePath)
+  const imagePaths = paths.map(file => `/${path.posix.join('images', file)}`)
+  validateImageProvenance(imagePaths, provenance)
+
   const template = await readFile(new URL('./image-gallery.html', import.meta.url), 'utf8')
-  const cards = paths.map(file => {
+  const galleryData = paths.map(file => {
     const url = file.split('/').map(part => encodeURIComponent(part)
       .replaceAll('(', '%28').replaceAll(')', '%29')).join('/')
-    const label = escapeHtml(file)
-    return `<article>
-      <a href="./${url}" target="_blank" rel="noopener"><img src="./${url}" alt="${label}" loading="lazy"></a>
-      <strong>${label}</strong>
-      <div class="actions">
-        <button type="button" data-format="url">复制直链</button>
-        <button type="button" data-format="markdown">复制 Markdown</button>
-      </div>
-    </article>`
+    const record = provenance.get(`/images/${file}`)
+    return {
+      label: file,
+      url: `./${url}`,
+      sourceName: record.sourceName,
+      sourceUrl: record.sourceUrl,
+      sourceId: record.sourceId,
+      licenseStatus: record.licenseStatus,
+      licenseNote: record.licenseNote
+    }
   })
+  const sources = Array.from(new Set(Array.from(provenance.values()).map(record => record.sourceName)))
+    .sort((left, right) => left.localeCompare(right, 'zh-CN'))
+    .map(source => `<option value="${escapeAttribute(source)}">${escapeHtml(source)}</option>`)
+    .join('')
+  const licenses = Array.from(new Set(Array.from(provenance.values()).map(record => record.licenseStatus)))
+    .sort()
+    .map(status => `<option value="${escapeAttribute(status)}">${escapeHtml(status)}</option>`)
+    .join('')
+  const serializedData = JSON.stringify(galleryData).replaceAll('<', '\\u003c')
   const html = template.replace('<!-- count -->', String(paths.length))
-    .replace('<!-- images -->', () => cards.join('\n'))
+    .replace('<!-- source-options -->', sources)
+    .replace('<!-- license-options -->', licenses)
+    .replace('<!-- gallery-data -->', serializedData)
   await writeFile(path.join(directory, 'index.html'), html, 'utf8')
 }
 
