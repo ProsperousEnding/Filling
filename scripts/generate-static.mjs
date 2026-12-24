@@ -1210,6 +1210,9 @@ async function main() {
   const codeBlock = normalizeCodeBlockConfig(configs.code_block)
   const markdown = normalizeMarkdownConfig(configs.markdown)
   const cover = normalizeCoverConfig(configs.cover)
+  globalThis.__FILLING_PICDOCK_COVERS__ = Array.isArray(configs.cover?.source_urls?.picdock)
+    ? configs.cover.source_urls.picdock
+    : []
   const articles = await loadArticles(defaultLicense, codeBlock, markdown, cover)
   const contentEntries = loadContentEntries()
   configureBlogRoutePatterns(configs?.site?.routing)
