@@ -117,6 +117,7 @@ export function createContentCollectionItems(entries = []) {
       iconKind: normalizeString(entry?.iconKind || entry?.kind || 'entry'),
       title,
       description: pickText(entry?.excerpt, entry?.description),
+      date: dateLabel,
       meta: [dateLabel, sectionTitle].filter(Boolean).join(' · '),
       footer,
       slug: entry?.slug,
@@ -131,6 +132,16 @@ export function createContentCollectionItems(entries = []) {
   })
 }
 
+function createTaxonomyPreviews(entries) {
+  return (Array.isArray(entries) ? entries : [])
+    .filter(entry => entry?.to && entry?.title)
+    .map(entry => ({
+      title: normalizeString(entry.title),
+      to: entry.to,
+      date: formatArticleDate(entry.createdAt || entry.date)
+    }))
+}
+
 export function createCategoryCollectionItems(categories = []) {
   return (Array.isArray(categories) ? categories : []).map(category => {
     const name = normalizeString(category?.name)
@@ -141,7 +152,8 @@ export function createCategoryCollectionItems(categories = []) {
       kind: 'category',
       iconKind: 'category',
       title: name,
-      description: pickText(category?.description, `查看 ${name} 分类下的全部内容`),
+      description: normalizeString(category?.description),
+      previews: createTaxonomyPreviews(category?.previews),
       meta: `${count} 项内容`,
       footer: '查看分类',
       to: getCategoryRoute(category)
@@ -158,7 +170,10 @@ export function createTagCollectionItems(tags = []) {
       key: `tag-${normalizeString(tag?.id || name)}`,
       kind: 'tag',
       iconKind: 'tag',
+      name,
       title: `#${name}`,
+      count,
+      previews: createTaxonomyPreviews(tag?.previews),
       description: pickText(tag?.description, `查看 ${name} 标签下的全部内容`),
       meta: `${count} 项内容`,
       footer: '查看标签',
@@ -185,6 +200,7 @@ export function createArchiveOverviewItems(groups = []) {
         description: `${count} 项内容`,
         meta: '查看归档',
         footer: '按年份浏览',
+        previews: createContentCollectionItems(Array.isArray(group.articles) ? group.articles.slice(0, 5) : []),
         details: createArchivePreviewDetails(group?.articles),
         to: getArchiveRoute(year)
       }

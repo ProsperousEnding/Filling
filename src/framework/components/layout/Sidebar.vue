@@ -21,11 +21,11 @@
         </div>
       </div>
 
-      <template v-for="componentKey in activeSidebarComponents" :key="componentKey">
-        <section
-          v-if="componentKey === 'profile' && config.showProfileInSidebar && hasProfileContent"
-          class="sidebar-profile-panel"
-        >
+      <section
+        v-if="isSidebarComponentVisible('profile') && config.showProfileInSidebar && hasProfileContent"
+        class="sidebar-identity-region sidebar-profile-panel"
+        aria-label="个人资料"
+      >
           <div class="sidebar-profile-card">
             <div
               class="sidebar-profile-stack"
@@ -103,12 +103,13 @@
               </div>
             </div>
           </div>
-        </section>
+      </section>
 
-        <section
-          v-else-if="componentKey === 'announcement' && hasSidebarAnnouncement"
-          class="sidebar-announcement-panel"
-        >
+      <section
+        v-if="isSidebarComponentVisible('announcement') && hasSidebarAnnouncement"
+        class="sidebar-notice-region sidebar-announcement-panel"
+        aria-label="公告"
+      >
           <div class="sidebar-announcement-card" :data-variant="sidebarAnnouncement.variant">
             <div class="sidebar-announcement-copy">
               <span class="sidebar-announcement-badge">{{ sidebarAnnouncementBadge }}</span>
@@ -135,42 +136,34 @@
               {{ sidebarAnnouncement.linkText }}
             </component>
           </div>
-        </section>
+      </section>
 
-        <template v-else-if="isSidebarMenuComponent(componentKey)">
-          <div
-            v-if="isLoading && !hasVisibleSidebarMenuContent && isFirstSidebarMenuComponent(componentKey)"
-            class="sidebar-loading-state"
-          >
+      <section
+        v-if="isSidebarComponentVisible('latest-articles')"
+        class="sidebar-primary-region"
+        aria-label="最新文章"
+      >
+        <nav class="sidebar-primary-navigation" aria-label="最新文章导航">
+          <div v-if="shouldShowSidebarLoading" class="sidebar-loading-state">
             <div class="loading-spinner"></div>
           </div>
 
           <div
-            v-else-if="shouldShowSidebarDataError(componentKey)"
+            v-else-if="shouldShowSidebarDataError('latest-articles')"
             class="sidebar-error-state"
             role="alert"
           >
-            <p class="sidebar-error-title">{{ getSidebarDataErrorMessage(componentKey) }}</p>
+            <p class="sidebar-error-title">{{ getSidebarDataErrorMessage('latest-articles') }}</p>
             <button type="button" class="sidebar-retry-button" @click="retrySidebarData">
               重新加载
             </button>
           </div>
 
-          <div
-            v-else-if="shouldShowEmptySidebarMenuState && isFirstSidebarMenuComponent(componentKey)"
-            class="sidebar-empty-state"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto mb-3 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-            </svg>
-            <p class="sidebar-empty-title">暂无侧边栏内容</p>
-            <p class="sidebar-empty-copy">添加分类、标签或文章后会显示在这里。</p>
-          </div>
-
-          <template v-else-if="getSidebarMenuSections(componentKey).length > 0">
+          <template v-else>
             <SidebarSection
-              v-for="section in getSidebarMenuSections(componentKey)"
-              :key="`${componentKey}-${section.key}`"
+              v-for="section in latestArticlesSections"
+              :key="`latest-articles-${section.key}`"
+              :source="section.source"
               :title="section.title"
               :items="section.items"
               :view-all-to="getSidebarSectionViewAllTo(section)"
@@ -183,8 +176,75 @@
               />
             </SidebarSection>
           </template>
+        </nav>
+      </section>
+
+      <section
+        v-if="discoveryComponentKeys.length > 0"
+        class="sidebar-discovery-region"
+        aria-label="内容发现"
+      >
+        <template v-for="componentKey in discoveryComponentKeys" :key="componentKey">
+          <div
+            v-if="shouldShowSidebarDataError(componentKey)"
+            class="sidebar-error-state"
+            role="alert"
+          >
+            <p class="sidebar-error-title">{{ getSidebarDataErrorMessage(componentKey) }}</p>
+            <button type="button" class="sidebar-retry-button" @click="retrySidebarData">
+              重新加载
+            </button>
+          </div>
+
+          <SidebarSection
+            v-for="section in getSidebarMenuSections(componentKey)"
+            :key="`${componentKey}-${section.key}`"
+            :source="section.source"
+            :title="section.title"
+            :items="section.items"
+            :view-all-to="getSidebarSectionViewAllTo(section)"
+            :view-all-label="getSidebarSectionViewAllLabel(section)"
+            show-item-count
+          >
+            <MenuRenderer
+              :renderer="section.renderer"
+              :renderer-props="section.rendererProps"
+            />
+          </SidebarSection>
         </template>
-      </template>
+      </section>
+
+      <section
+        v-if="extraComponentKeys.length > 0"
+        class="sidebar-secondary-region"
+        aria-label="其他链接"
+      >
+        <template v-for="componentKey in extraComponentKeys" :key="componentKey">
+          <SidebarSection
+            v-for="section in getSidebarMenuSections(componentKey)"
+            :key="`${componentKey}-${section.key}`"
+            :source="section.source"
+            :title="section.title"
+            :items="section.items"
+            :view-all-to="getSidebarSectionViewAllTo(section)"
+            :view-all-label="getSidebarSectionViewAllLabel(section)"
+            show-item-count
+          >
+            <MenuRenderer
+              :renderer="section.renderer"
+              :renderer-props="section.rendererProps"
+            />
+          </SidebarSection>
+        </template>
+      </section>
+
+      <div v-if="shouldShowEmptySidebarMenuState" class="sidebar-empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto mb-3 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2 2H6a2 2 0 00-2 2v-5m16 0h-2.586a2 2 0 01-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+        </svg>
+        <p class="sidebar-empty-title">暂无侧边栏内容</p>
+        <p class="sidebar-empty-copy">添加分类、标签或文章后会显示在这里。</p>
+      </div>
     </div>
   </aside>
 </template>
@@ -359,6 +419,18 @@ const activeSidebarComponents = computed(() => resolveSidebarComponents(config.s
   mobile: props.mobile,
   article: isArticleDetailPage.value
 }))
+const isSidebarComponentVisible = (componentKey) => activeSidebarComponents.value.includes(componentKey)
+const latestArticlesSections = computed(() => (
+  isSidebarComponentVisible('latest-articles')
+    ? getSidebarMenuSections('latest-articles')
+    : []
+))
+const discoveryComponentKeys = computed(() => activeSidebarComponents.value.filter(componentKey => (
+  componentKey === 'categories' || componentKey === 'tags'
+)))
+const extraComponentKeys = computed(() => activeSidebarComponents.value.filter(componentKey => (
+  componentKey === 'friend-links' || componentKey === 'custom'
+)))
 const needsCategories = computed(() => (
   activeSidebarComponents.value.includes('categories')
   && Boolean(config.pageRegistry?.categories)
@@ -425,6 +497,10 @@ const shouldShowEmptySidebarMenuState = computed(() => (
   && !isLoading.value
   && !hasVisibleSidebarMenuContent.value
 ))
+const shouldShowSidebarLoading = computed(() => (
+  isLoading.value
+  && !hasVisibleSidebarMenuContent.value
+))
 
 function closeSidebar() {
   if (props.mobile) {
@@ -480,10 +556,6 @@ function groupSidebarMenuSections(sections = []) {
   })
 }
 
-function isSidebarMenuComponent(componentKey) {
-  return SIDEBAR_MENU_COMPONENT_KEY_SET.has(componentKey)
-}
-
 function getSidebarMenuSections(componentKey) {
   return sidebarMenuSectionsBySource.value[componentKey] || []
 }
@@ -504,14 +576,6 @@ function getSidebarSectionViewAllLabel(section) {
   if (section?.source === 'categories') return '全部分类'
   if (section?.source === 'tags') return '全部标签'
   return '查看全部'
-}
-
-function isFirstSidebarMenuComponent(componentKey) {
-  if (!isSidebarMenuComponent(componentKey)) {
-    return false
-  }
-
-  return activeSidebarComponents.value.find(key => SIDEBAR_MENU_COMPONENT_KEY_SET.has(key)) === componentKey
 }
 
 function shouldShowSidebarDataError(componentKey) {

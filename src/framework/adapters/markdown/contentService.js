@@ -231,10 +231,19 @@ function buildIndices() {
 buildArticleIndices()
 buildIndices()
 
-const categoryList = Array.from(categoryIndex.values())
-  .sort((a, b) => b.count - a.count || String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'))
-const tagList = Array.from(tagIndex.values())
-  .sort((a, b) => b.count - a.count || String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'))
+function buildTaxonomyList(index, entriesIndex) {
+  return Array.from(index.values())
+    .sort((a, b) => b.count - a.count || String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'))
+    .map(item => ({
+      ...item,
+      previews: entriesIndex.get(item.id).slice(0, 4).map(({ title, to, createdAt }) => ({
+        title, to, createdAt
+      }))
+    }))
+}
+
+const categoryList = buildTaxonomyList(categoryIndex, categoryEntriesIndex)
+const tagList = buildTaxonomyList(tagIndex, tagEntriesIndex)
 const archiveList = Array.from(archiveIndex.entries())
   .map(([year, entries]) => ({ year, count: entries.length, articles: entries }))
   .sort((a, b) => b.year - a.year)

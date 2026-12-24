@@ -6,43 +6,43 @@
         {{ searchPerformed || trimmedQuery ? '搜索结果' : '搜索' }}
       </h1>
       <!-- 搜索框 -->
-      <div class="mb-6">
-        <div class="search-bar-wrap">
-          <div class="search-bar" role="search">
-            <svg xmlns="http://www.w3.org/2000/svg" class="search-leading-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+      <div class="search-bar-wrap">
+        <div class="search-bar" role="search">
+          <svg xmlns="http://www.w3.org/2000/svg" class="search-leading-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            ref="searchInput"
+            v-model="searchQuery"
+            type="text"
+            placeholder="搜索内容..."
+            aria-label="搜索内容"
+            class="search-input"
+            @keyup.enter="submitSearch"
+            @keydown.esc.stop="!$event.isComposing && clearSearch()"
+          />
+          <button
+            v-if="searchQuery"
+            type="button"
+            @click="clearSearch"
+            class="search-clear-btn"
+            aria-label="清除搜索"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            @click="submitSearch"
+            :disabled="!trimmedQuery"
+            class="search-submit-btn"
+            aria-label="搜索"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <input
-              v-model="searchQuery"
-              type="text"
-              placeholder="搜索内容..."
-              aria-label="搜索内容"
-              class="search-input"
-              @keyup.enter="submitSearch"
-            />
-            <button
-              v-if="searchQuery"
-              type="button"
-              @click="clearSearch"
-              class="search-clear-btn"
-              aria-label="清除搜索"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              @click="submitSearch"
-              :disabled="!trimmedQuery"
-              class="search-submit-btn"
-              aria-label="搜索"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </button>
-          </div>
+          </button>
         </div>
       </div>
       <!-- 搜索状态 -->
@@ -110,7 +110,7 @@
     <!-- 默认发现内容 -->
     <div v-else class="search-discovery">
       <section class="search-discovery-section" aria-labelledby="search-latest-title">
-        <h2 id="search-latest-title" class="theme-section-title text-xl font-semibold mb-5">
+        <h2 id="search-latest-title" class="theme-section-title text-lg font-semibold mt-0 mb-4">
           最新内容
         </h2>
 
@@ -174,6 +174,7 @@ const articleStore = useArticleStore()
 const configStore = useConfigStore()
 
 // 状态
+const searchInput = ref(null)
 const searchQuery = ref('')
 const trimmedQuery = computed(() => searchQuery.value.trim())
 const displayQuery = ref('')
@@ -392,6 +393,7 @@ async function loadDiscoveryArticles() {
 const clearSearch = () => {
   cancelScheduledSearch()
   searchQuery.value = ''
+  searchInput.value?.focus({ preventScroll: true })
 }
 
 // 页码变更
@@ -439,23 +441,22 @@ onBeforeUnmount(() => {
   gap: 0.45rem;
   min-height: 3rem;
   padding: 0.32rem 0.48rem 0.32rem 0.72rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(147, 197, 253, 0.9);
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  border-radius: var(--theme-radius-panel);
+  border: 1px solid var(--theme-border-strong);
+  background: var(--theme-panel-strong);
+  transition: border-color var(--theme-motion-fast) ease, box-shadow var(--theme-motion-fast) ease;
 }
 
 .search-bar:focus-within {
-  border-color: rgb(59 130 246);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  border-color: var(--theme-link);
+  box-shadow: var(--theme-shadow-focus);
 }
 
 .search-leading-icon {
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
-  color: rgb(148 163 184);
+  color: var(--theme-text-soft);
 }
 
 .search-input {
@@ -467,14 +468,14 @@ onBeforeUnmount(() => {
   box-shadow: none !important;
   outline: none !important;
   appearance: none;
-  color: rgb(15 23 42);
-  font-size: 0.95rem;
+  color: var(--theme-body-color) !important;
+  font-size: 1rem;
   line-height: 1.35;
   padding: 0.16rem 0.1rem !important;
 }
 
 .search-input::placeholder {
-  color: rgb(156 163 175);
+  color: var(--theme-text-soft);
 }
 
 .search-clear-btn,
@@ -488,7 +489,7 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 0 !important;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--theme-radius-control);
   box-shadow: none !important;
   overflow: visible;
   transform: none;
@@ -502,71 +503,39 @@ onBeforeUnmount(() => {
 
 .search-clear-btn {
   background: transparent;
-  color: rgb(148 163 184);
+  color: var(--theme-text-soft);
 }
 
 .search-clear-btn:hover {
-  background: rgb(241 245 249);
-  color: rgb(71 85 105);
-  transform: none;
+  background: var(--theme-chip-hover);
+  color: var(--theme-heading-color);
 }
 
 .search-submit-btn {
-  background: rgb(59 130 246);
-  color: #fff;
+  background: var(--theme-link);
+  color: var(--theme-popover-background);
 }
 
-.search-submit-btn:hover {
-  background: rgb(37 99 235);
-  transform: none;
+.search-submit-btn:enabled:hover {
+  background: var(--theme-link-hover);
 }
 
 .search-submit-btn:focus-visible,
 .search-clear-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.24);
+  outline: 2px solid var(--theme-link);
+  outline-offset: 2px;
 }
 
 .search-submit-btn:disabled {
-  opacity: 0.45;
+  color: var(--theme-text-soft);
+  background: var(--theme-chip-surface);
   cursor: not-allowed;
 }
 
-.search-submit-btn:disabled:hover {
-  background: rgb(59 130 246);
-}
-
 .search-icon {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 1rem;
+  height: 1rem;
   pointer-events: none;
-}
-
-:global(.dark .search-bar) {
-  border-color: rgba(96, 165, 250, 0.55);
-  background: rgba(31, 41, 55, 0.84);
-}
-
-:global(.dark .search-bar:focus-within) {
-  border-color: rgba(96, 165, 250, 0.9);
-  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
-}
-
-:global(.dark .search-input) {
-  color: rgb(243 244 246);
-}
-
-:global(.dark .search-input::placeholder) {
-  color: rgb(156 163 175);
-}
-
-:global(.dark .search-clear-btn) {
-  color: rgb(156 163 175);
-}
-
-:global(.dark .search-clear-btn:hover) {
-  background: rgb(55 65 81);
-  color: rgb(229 231 235);
 }
 
 @media (max-width: 640px) {

@@ -1,5 +1,5 @@
 <template>
-  <nav class="site-mobile-nav-list flex flex-col space-y-2">
+  <nav class="site-mobile-nav-list" aria-label="主导航">
     <div
       v-for="item in normalizedItems"
       :key="item.key"
@@ -8,7 +8,7 @@
       <component
         :is="getItemComponent(item)"
         v-bind="getMenuItemTargetProps(item)"
-        class="site-mobile-nav-link px-3 py-2 rounded-lg transition-all"
+        class="site-mobile-nav-link"
         :class="{
           'site-mobile-nav-link-group': item.children.length && !hasTarget(item),
           'site-mobile-nav-link-active': isActive(item)
@@ -23,6 +23,8 @@
       >
         <span v-if="item.icon" class="site-mobile-nav-icon">{{ item.icon }}</span>
         <span class="site-mobile-nav-label">{{ item.label }}</span>
+        <Check v-if="hasTarget(item) && isActive(item)" :size="16" aria-hidden="true" />
+        <ArrowUpRight v-else-if="item.external" :size="16" aria-hidden="true" />
       </component>
 
       <div v-if="item.children.length" class="site-mobile-nav-children">
@@ -31,7 +33,7 @@
           v-for="child in item.children"
           :key="child.key"
           v-bind="getMenuItemTargetProps(child)"
-          class="site-mobile-nav-child-link px-3 py-2 rounded-lg transition-all"
+          class="site-mobile-nav-child-link"
           :class="{ 'site-mobile-nav-child-link-active': isActive(child) }"
           :target="child.external ? '_blank' : undefined"
           :rel="child.external ? 'noreferrer' : undefined"
@@ -54,6 +56,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { ArrowUpRight, Check } from '@lucide/vue'
 
 import {
   getMenuItemComponent,
@@ -96,106 +99,67 @@ function handleSelect(item) {
 </script>
 
 <style scoped>
-.site-mobile-nav-link {
+.site-mobile-nav-list,
+.site-mobile-nav-children {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.site-mobile-nav-link,
+.site-mobile-nav-child-link {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  cursor: pointer;
-  color: rgb(71 85 105);
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  font: inherit;
-  text-align: left;
+  padding: 0.5rem 0.75rem;
   width: 100%;
-}
-
-.site-mobile-nav-link:hover,
-.site-mobile-nav-link-active {
-  color: rgb(37 99 235);
-  background: rgba(239, 246, 255, 0.96);
+  min-height: 2.75rem;
+  border-radius: var(--theme-radius-item);
+  color: var(--theme-body-color);
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
 }
 
 .site-mobile-nav-link-group {
-  cursor: default;
-  font-weight: 700;
+  color: var(--theme-text-soft);
+  font-size: 0.8125rem;
 }
 
 .site-mobile-nav-children {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  margin-top: 0.45rem;
   padding-left: 0.75rem;
 }
 
-.site-mobile-nav-child-link {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  color: rgb(71 85 105);
-  background: rgba(248, 250, 252, 0.72);
-  border: 1px solid rgba(226, 232, 240, 0.72);
-  font: inherit;
-  text-align: left;
-  width: 100%;
+@media (hover: hover) {
+  .site-mobile-nav-link:not(.site-mobile-nav-link-group):hover,
+  .site-mobile-nav-child-link:hover {
+    background: var(--theme-chip-hover);
+  }
 }
 
-.site-mobile-nav-child-link:hover,
-.site-mobile-nav-child-link-active {
-  color: rgb(37 99 235);
-  background: rgba(239, 246, 255, 0.96);
+.site-mobile-nav-link-active,
+.site-mobile-nav-child-link-active,
+.site-mobile-nav-link:not(.site-mobile-nav-link-group):active,
+.site-mobile-nav-child-link:active {
+  color: var(--theme-link);
+  background: var(--theme-accent-softer);
 }
 
-.site-mobile-nav-icon {
-  line-height: 1.35;
-}
-
-.site-mobile-nav-label {
-  flex: 1 1 auto;
+.site-mobile-nav-label,
+.site-mobile-nav-child-text {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .site-mobile-nav-child-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  overflow-wrap: anywhere;
+  display: grid;
+  gap: 0.125rem;
 }
 
 .site-mobile-nav-description {
-  color: rgb(100 116 139);
-  font-size: 0.75rem;
-  line-height: 1.35;
-}
-
-:global(.dark .site-mobile-nav-link) {
-  color: rgb(203 213 225);
-  background: rgba(15, 23, 42, 0.72);
-  border-color: rgba(71, 85, 105, 0.85);
-}
-
-:global(.dark .site-mobile-nav-link:hover),
-:global(.dark .site-mobile-nav-link-active) {
-  color: rgb(191 219 254);
-  background: rgba(30, 41, 59, 0.96);
-}
-
-:global(.dark .site-mobile-nav-child-link) {
-  color: rgb(203 213 225);
-  background: rgba(15, 23, 42, 0.5);
-  border-color: rgba(71, 85, 105, 0.72);
-}
-
-:global(.dark .site-mobile-nav-child-link:hover),
-:global(.dark .site-mobile-nav-child-link-active) {
-  color: rgb(191 219 254);
-  background: rgba(30, 41, 59, 0.96);
-}
-
-:global(.dark .site-mobile-nav-description) {
-  color: rgb(148 163 184);
+  color: var(--theme-text-soft);
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 </style>

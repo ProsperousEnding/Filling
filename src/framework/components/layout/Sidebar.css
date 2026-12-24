@@ -12,27 +12,15 @@
   --sidebar-inner-highlight: var(--theme-sidebar-highlight, var(--theme-control-highlight));
   --sidebar-border: var(--theme-sidebar-border, var(--theme-border));
   --sidebar-contact-shadow: var(--theme-sidebar-contact-shadow, rgba(15, 23, 42, 0.04));
-  border-radius: var(--theme-sidebar-radius, 1rem);
-  padding: 1.2rem 1.125rem;
-  border-color: var(--sidebar-border);
-  background: var(--theme-sidebar-surface, var(--theme-panel-background));
-  box-shadow:
-    inset 0 1px 0 var(--sidebar-inner-highlight),
-    0 1px 2px var(--sidebar-contact-shadow);
-  backdrop-filter:
-    blur(var(--theme-sidebar-blur, 24px))
-    saturate(var(--theme-sidebar-saturation, 1.12));
-  -webkit-backdrop-filter:
-    blur(var(--theme-sidebar-blur, 24px))
-    saturate(var(--theme-sidebar-saturation, 1.12));
-}
-
-@supports (font: -apple-system-body) {
-  .sidebar-container-desktop {
-    background: color-mix(in srgb, var(--theme-panel-strong) 82%, transparent);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+  border: 0;
+  border-radius: var(--theme-sidebar-radius, 0);
+  padding: 0.8rem 0.55rem 1.5rem 1rem;
+  background: var(--theme-sidebar-surface, color-mix(in srgb, var(--theme-panel-strong) 28%, transparent));
+  background-image: var(--glass-sheen);
+  box-shadow: inset 1px 1px 1px var(--sidebar-inner-highlight), 0 5px 16px var(--sidebar-contact-shadow);
+  backdrop-filter: blur(var(--theme-sidebar-blur, 24px)) saturate(var(--theme-sidebar-saturation, 1.04));
+  -webkit-backdrop-filter: blur(var(--theme-sidebar-blur, 24px)) saturate(var(--theme-sidebar-saturation, 1.04));
+  min-height: calc(100vh - 4rem);
 }
 
 .sidebar-container-mobile {
@@ -61,12 +49,45 @@
   gap: 0;
 }
 
+.sidebar-container-desktop .sidebar-identity-region {
+  margin-bottom: 1.65rem;
+}
+
+.sidebar-container-desktop .sidebar-identity-region .sidebar-profile-card {
+  padding: 0.85rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--sidebar-border) 26%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--theme-panel-strong) 32%, transparent);
+}
+
+.sidebar-container-desktop .sidebar-notice-region {
+  margin: 0 0 1.5rem;
+}
+
+.sidebar-container-desktop .sidebar-primary-region,
+.sidebar-container-desktop .sidebar-discovery-region,
+.sidebar-container-desktop .sidebar-secondary-region {
+  min-width: 0;
+}
+
+.sidebar-container-desktop .sidebar-discovery-region {
+  margin-top: 1.65rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-border) 26%, transparent);
+}
+
+.sidebar-container-desktop .sidebar-secondary-region {
+  margin-top: 1.65rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-border) 26%, transparent);
+}
+
 .sidebar-container-desktop .sidebar-profile-panel {
-  padding-bottom: 1.1rem;
+  padding: 0.1rem 0.2rem 1.7rem 0.35rem;
 }
 
 .sidebar-container-desktop .sidebar-announcement-panel {
-  margin-bottom: 1rem;
+  margin: 0 0.35rem 1.5rem;
 }
 
 .sidebar-container-desktop :deep(.sidebar-section) {
@@ -74,7 +95,189 @@
 }
 
 .sidebar-container-desktop :deep(.sidebar-section + .sidebar-section) {
-  margin-top: 1.1rem;
+  margin-top: 1.65rem;
+}
+
+.sidebar-container-desktop .sidebar-profile-card {
+  padding: 0.85rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--sidebar-border) 26%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--theme-panel-strong) 32%, transparent);
+}
+
+.sidebar-container-desktop .sidebar-profile-stack {
+  display: grid;
+  grid-template-columns: 2.55rem minmax(0, 1fr);
+  grid-template-areas:
+    'avatar copy'
+    'bio bio'
+    'links links';
+  align-items: center;
+  gap: 0.4rem 0.62rem;
+  text-align: left;
+}
+
+.sidebar-container-desktop .sidebar-profile-avatar-frame {
+  width: 2.45rem;
+  height: 2.45rem;
+}
+
+.sidebar-container-desktop .sidebar-profile-copy {
+  max-width: none;
+  align-items: flex-start;
+}
+
+.sidebar-container-desktop .sidebar-profile-name {
+  font-size: 0.9375rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.sidebar-container-desktop .sidebar-profile-handle {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.25;
+}
+
+.sidebar-container-desktop .sidebar-profile-tagline,
+.sidebar-container-desktop .sidebar-profile-bio {
+  font-size: 0.69rem;
+  line-height: 1.48;
+}
+
+.sidebar-container-desktop .sidebar-profile-tagline {
+  line-height: 1rem;
+  -webkit-line-clamp: 1;
+}
+
+.sidebar-container-desktop .sidebar-profile-bio {
+  max-width: none;
+  margin-top: 0.08rem;
+  font-size: 0.69rem;
+  line-height: 1.48;
+  -webkit-line-clamp: 2;
+}
+
+.sidebar-container-desktop .sidebar-profile-links-row {
+  justify-content: flex-start;
+  max-width: none;
+  gap: 0.25rem 0.45rem;
+  margin-top: 0.08rem;
+}
+
+.sidebar-container-desktop .sidebar-profile-meta {
+  justify-content: flex-start;
+}
+
+.sidebar-container-desktop .sidebar-profile-social-link {
+  min-height: 1.45rem;
+  padding: 0.08rem 0.35rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--theme-text-soft);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.sidebar-container-desktop .sidebar-profile-social-link:hover {
+  border-color: transparent;
+  background: var(--theme-accent-softer);
+  color: var(--theme-link);
+}
+
+.sidebar-container-desktop .sidebar-profile-meta-item {
+  min-height: 1.45rem;
+  padding: 0.08rem 0.35rem;
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+}
+
+.sidebar-container-desktop :deep(.sidebar-section-header) {
+  min-height: 1rem;
+  margin: 0 0 0.48rem 0.05rem;
+}
+
+.sidebar-container-desktop :deep(.sidebar-section-title) {
+  color: var(--theme-heading-color);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0;
+}
+
+.sidebar-container-desktop :deep(.sidebar-section-count),
+.sidebar-container-desktop :deep(.sidebar-nav-badge),
+.sidebar-container-desktop :deep(.sidebar-nav-submeta) {
+  color: color-mix(in srgb, var(--theme-text-soft) 80%, var(--theme-text-faint));
+}
+
+.sidebar-container-desktop :deep(.sidebar-section-count),
+.sidebar-container-desktop :deep(.sidebar-nav-badge),
+.sidebar-container-desktop :deep(.sidebar-nav-date) {
+  font-family: system-ui, sans-serif;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-date) {
+  line-height: 1.375;
+}
+
+/* 保留原来 14px 字号下的行高，避免改变文章和分类的行距。 */
+.sidebar-container-desktop :deep(.sidebar-nav-title) {
+  font-size: 0.8125rem;
+  line-height: calc(18.9 / 13);
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-item:not(.sidebar-nav-item-tag) .sidebar-nav-label) {
+  font-size: 0.8125rem;
+  line-height: calc(21 / 13);
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-title),
+.sidebar-container-desktop :deep(.sidebar-nav-label),
+.sidebar-container-desktop :deep(.sidebar-tag-count) {
+  font-weight: var(--font-weight-regular);
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-item:not(:hover, :focus-visible, .sidebar-nav-item-active)) {
+  color: color-mix(in srgb, var(--theme-heading-color) var(--sidebar-heading-mix, 44%), var(--theme-text-soft));
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-item-article) {
+  --sidebar-heading-mix: 58%;
+}
+
+.sidebar-container-desktop :deep(.sidebar-tag-count) {
+  opacity: 0.76;
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-item:not(.sidebar-nav-item-tag)) {
+  margin-inline: -0.3rem;
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-item) {
+  padding: 0.38rem 0.48rem;
+  border-radius: 0.52rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-list-tags) {
+  column-gap: 0.25rem;
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-item-tag) {
+  padding-inline: 0.3125rem;
+}
+
+.sidebar-container-desktop :deep(.sidebar-nav-item:hover),
+.sidebar-container-desktop :deep(.sidebar-nav-item:focus-visible),
+.sidebar-container-desktop :deep(.sidebar-nav-item-active) {
+  background: var(--theme-accent-soft);
+  box-shadow: none;
 }
 
 .sidebar-mobile-actions {
@@ -207,13 +410,11 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: 0.1rem;
+  padding: 0;
   border-radius: 9999px;
   background: var(--theme-sidebar-avatar-surface, var(--theme-panel-muted));
-  border: 1px solid var(--theme-sidebar-avatar-border, var(--theme-avatar-ring));
-  box-shadow:
-    inset 0 1px 0 var(--sidebar-inner-highlight, var(--theme-control-highlight)),
-    0 2px 5px var(--sidebar-contact-shadow, rgba(15, 23, 42, 0.08));
+  border: 1px solid color-mix(in srgb, var(--theme-sidebar-avatar-border, var(--theme-avatar-ring)) 55%, transparent);
+  box-shadow: 0 2px 6px var(--sidebar-contact-shadow, rgba(15, 23, 42, 0.08));
   flex-shrink: 0;
 }
 

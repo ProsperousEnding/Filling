@@ -1,58 +1,57 @@
 <template>
-  <section class="taxonomy-index" :class="taxonomyClass">
-    <div v-if="page.items.length > 0 && !isTagPage" class="taxonomy-panel">
-      <RouterLink
-        v-for="(item, index) in normalizedItems"
-        :key="item.key"
-        :to="item.to"
-        class="taxonomy-row"
-        :style="{ '--taxonomy-delay': `${Math.min(index, 10) * 22}ms` }"
-      >
-        <span class="taxonomy-row-icon" aria-hidden="true">
-          <svg v-if="isTagPage" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-          </svg>
-          <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
-          </svg>
-        </span>
+  <div v-if="!page.items.length" class="theme-empty-state py-8 text-center">
+    <p class="theme-empty-text">{{ page.emptyText || '这个页面还没有内容。' }}</p>
+  </div>
 
-        <span class="taxonomy-row-main">
-          <span class="taxonomy-row-title">{{ item.title }}</span>
-          <span v-if="item.description" class="taxonomy-row-description">{{ item.description }}</span>
-        </span>
-
-        <span class="taxonomy-row-meta">
-          <span class="taxonomy-row-count">{{ item.count }} 项</span>
-          <svg xmlns="http://www.w3.org/2000/svg" class="taxonomy-row-arrow" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-          </svg>
-        </span>
+  <div v-else-if="page.key === 'tags'" class="taxonomy-index">
+    <nav class="taxonomy-tag-cloud" aria-label="全部标签">
+      <RouterLink v-for="tag in page.items" :key="tag.key" :to="tag.to" class="taxonomy-tag-pill">
+        <span class="taxonomy-tag-name"><span class="taxonomy-hash">#</span>{{ tag.name }}</span>
+        <span v-if="tag.count != null" class="taxonomy-tag-count">{{ tag.count }}</span>
       </RouterLink>
-    </div>
+    </nav>
 
-    <div v-else-if="page.items.length > 0" class="taxonomy-tag-cloud">
-      <RouterLink
-        v-for="(item, index) in normalizedItems"
-        :key="item.key"
-        :to="item.to"
-        class="taxonomy-tag-pill"
-        :style="{ '--taxonomy-delay': `${Math.min(index, 18) * 18}ms`, '--taxonomy-weight': item.weight }"
-      >
-        <span class="taxonomy-tag-name">{{ item.title }}</span>
-        <span class="taxonomy-tag-count">{{ item.count }}</span>
+    <section v-if="tagEntries.length" class="taxonomy-panel">
+      <h2 class="taxonomy-heading">
+        <Files :size="19" aria-hidden="true" />
+        相关内容
+      </h2>
+      <div v-for="entry in tagEntries" :key="entry.to" class="taxonomy-entry">
+        <RouterLink :to="entry.to" class="taxonomy-post">
+          <span>{{ entry.title }}</span>
+          <time v-if="entry.date" :datetime="entry.date">{{ entry.date }}</time>
+        </RouterLink>
+        <div class="taxonomy-entry-tags">
+          <RouterLink v-for="tag in entry.tags" :key="tag.key" :to="tag.to">{{ tag.title }}</RouterLink>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div v-else class="taxonomy-index">
+    <section v-for="item in page.items" :key="item.key" class="taxonomy-panel">
+      <h2>
+        <RouterLink :to="item.to" class="taxonomy-heading taxonomy-row">
+          <Folder :size="21" aria-hidden="true" />
+          <span class="taxonomy-name">{{ item.title }}</span>
+          <span class="taxonomy-meta">{{ item.meta }}</span>
+          <ChevronRight :size="16" aria-hidden="true" />
+        </RouterLink>
+      </h2>
+      <p v-if="item.description" class="taxonomy-description">{{ item.description }}</p>
+      <RouterLink v-for="entry in item.previews" :key="entry.to" :to="entry.to" class="taxonomy-post">
+        <FileText :size="16" aria-hidden="true" />
+        <span>{{ entry.title }}</span>
+        <time v-if="entry.date" :datetime="entry.date">{{ entry.date }}</time>
       </RouterLink>
-    </div>
-
-    <div v-else class="theme-empty-state py-8 text-center">
-      <p class="theme-empty-text">{{ page.emptyText || '这个页面还没有内容。' }}</p>
-    </div>
-  </section>
+    </section>
+  </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { ChevronRight, Files, FileText, Folder } from '@lucide/vue'
 
 const props = defineProps({
   page: {
@@ -61,325 +60,194 @@ const props = defineProps({
   }
 })
 
-const isTagPage = computed(() => props.page?.key === 'tags')
-const taxonomyClass = computed(() => (isTagPage.value ? 'taxonomy-index-tags' : 'taxonomy-index-categories'))
-
-const normalizedItems = computed(() => (
-  props.page.items
-    .map((item, index) => {
-      const title = String(item?.title || '').trim()
-      const count = Number.parseInt(String(item?.meta || '').match(/\d+/)?.[0] || '0', 10)
-
-      return {
-        key: item?.key || `${props.page.key}-${index}`,
-        title,
-        description: String(item?.description || '').trim(),
-        count: Number.isFinite(count) ? count : 0,
-        to: item?.to || '/',
-        weight: 0
+// A single post can appear in several tag previews.
+const tagEntries = computed(() => {
+  const entries = new Map()
+  for (const tag of props.page.items) {
+    for (const preview of tag.previews || []) {
+      if (!entries.has(preview.to)) {
+        entries.set(preview.to, { ...preview, tags: [] })
       }
-    })
-    .filter(item => item.title)
-    .map((item, _, list) => {
-      const maxCount = Math.max(...list.map(entry => entry.count), 1)
-      const normalizedWeight = maxCount > 0 ? item.count / maxCount : 0
+      entries.get(preview.to).tags.push(tag)
+    }
+  }
 
-      return {
-        ...item,
-        weight: (0.78 + normalizedWeight * 0.42).toFixed(2)
-      }
-    })
-))
+  return [...entries.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6)
+})
 </script>
 
 <style scoped>
 .taxonomy-index {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
 }
 
 .taxonomy-panel {
-  overflow: hidden;
+  background: var(--theme-card-surface, var(--theme-panel-background));
   border: 1px solid var(--theme-border);
   border-radius: var(--theme-radius-panel);
-  background: var(--theme-panel-background);
-  box-shadow: var(--theme-shadow-xs);
-  backdrop-filter: blur(18px) saturate(1.04);
-  -webkit-backdrop-filter: blur(18px) saturate(1.04);
+  padding: 0.5rem;
 }
 
-.taxonomy-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3.75rem;
-  padding: 0.625rem 0.75rem;
-  color: inherit;
-  text-decoration: none;
-  animation: taxonomy-row-enter var(--theme-motion-slow) ease both;
-  animation-delay: var(--taxonomy-delay);
-  transition: background-color var(--theme-motion-fast) ease;
+.taxonomy-panel h2,
+.taxonomy-description {
+  margin: 0;
+  line-height: 1.5;
 }
 
-.taxonomy-row + .taxonomy-row {
-  border-top: 1px solid rgba(226, 232, 240, 0.72);
-}
-
-.taxonomy-row:hover {
-  background: rgba(248, 250, 252, 0.78);
-}
-
-.taxonomy-row-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid rgba(203, 213, 225, 0.78);
-  border-radius: var(--theme-radius-control);
-  background: rgba(248, 250, 252, 0.76);
-  color: rgb(71 85 105);
-  flex-shrink: 0;
-}
-
-.taxonomy-row-icon svg {
-  width: 0.9375rem;
-  height: 0.9375rem;
-}
-
-.taxonomy-row-main {
-  min-width: 0;
-}
-
-.taxonomy-row-title {
-  display: block;
-  color: rgb(15 23 42);
-  font-size: 0.875rem;
-  line-height: 1.32;
-  font-weight: 700;
-  letter-spacing: 0;
-  overflow-wrap: anywhere;
-}
-
-.taxonomy-index-tags .taxonomy-row-title {
-  color: rgb(37 99 235);
-}
-
-.taxonomy-row-description {
-  display: -webkit-box;
-  margin-top: 0.2rem;
-  overflow: hidden;
-  color: rgb(100 116 139);
-  font-size: 0.75rem;
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-}
-
-.taxonomy-row-meta {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.375rem;
-  color: rgb(148 163 184);
-}
-
-.taxonomy-row-count {
-  display: inline-flex;
-  min-height: 1.25rem;
-  align-items: center;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: rgb(100 116 139);
-  font-size: 0.6875rem;
-  line-height: 1.1;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.taxonomy-row-arrow {
-  width: 0.98rem;
-  height: 0.98rem;
-  color: rgb(148 163 184);
-}
-
-.taxonomy-tag-cloud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.875rem;
-  border: 1px solid var(--theme-border);
-  border-radius: var(--theme-radius-panel);
-  background: var(--theme-panel-background);
-  box-shadow: var(--theme-shadow-xs);
-  backdrop-filter: blur(18px) saturate(1.04);
-  -webkit-backdrop-filter: blur(18px) saturate(1.04);
-}
-
+.taxonomy-heading,
+.taxonomy-post,
 .taxonomy-tag-pill {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.42rem;
-  min-height: 1.75rem;
-  padding: 0.28rem 0.5rem;
-  border: 1px solid rgba(226, 232, 240, 0.92);
-  border-radius: 0.4375rem;
-  background: rgba(248, 250, 252, 0.86);
-  color: rgb(37 99 235);
-  font-size: calc(0.75rem * var(--taxonomy-weight));
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-decoration: none;
-  animation: taxonomy-row-enter var(--theme-motion-slow) ease both;
-  animation-delay: var(--taxonomy-delay);
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  gap: 0.625rem;
 }
 
-.taxonomy-tag-pill:hover {
-  border-color: rgba(147, 197, 253, 0.9);
-  background: rgba(239, 246, 255, 0.94);
-  color: rgb(29 78 216);
-  transform: translateY(-1px);
+.taxonomy-heading {
+  min-height: 3rem;
+  padding: 0.625rem 0.875rem;
+  color: var(--theme-heading-color);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
 
+.taxonomy-heading svg,
+.taxonomy-post svg {
+  flex: none;
+  color: var(--theme-text-soft);
+}
+
+.taxonomy-heading svg:first-child {
+  color: var(--theme-link);
+}
+
+.taxonomy-name,
+.taxonomy-post span,
 .taxonomy-tag-name {
   overflow-wrap: anywhere;
 }
 
+.taxonomy-description {
+  padding: 0 0.875rem 0.625rem;
+  font-size: var(--font-size-sm);
+  color: var(--theme-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.taxonomy-post {
+  min-height: 2.875rem;
+  padding: 0.625rem 0.875rem;
+  color: var(--theme-body-color);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.taxonomy-meta,
+.taxonomy-post time,
 .taxonomy-tag-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: auto;
-  height: auto;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: rgb(100 116 139);
-  font-size: 0.68rem;
-  line-height: 1;
-  font-weight: 600;
+  flex: none;
+  color: var(--theme-text-soft);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes taxonomy-row-enter {
-  from {
-    opacity: 0;
-    transform: translateY(0.28rem);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.taxonomy-meta,
+.taxonomy-post time {
+  margin-left: auto;
 }
 
-:global(.dark .taxonomy-panel) {
-  border-color: rgba(51, 65, 85, 0.82);
-  background: rgba(15, 23, 42, 0.72);
-  box-shadow: var(--theme-shadow-xs);
+.taxonomy-tag-cloud {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+  gap: 0.625rem;
 }
 
-:global(.dark .taxonomy-tag-cloud) {
-  border-color: rgba(51, 65, 85, 0.82);
-  background: rgba(15, 23, 42, 0.72);
-  box-shadow: var(--theme-shadow-xs);
+.taxonomy-tag-pill {
+  min-height: 2.5rem;
+  justify-content: space-between;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--theme-body-color);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  background: var(--theme-card-surface, var(--theme-panel-background));
 }
 
-:global(.dark .taxonomy-tag-pill) {
-  border-color: rgba(51, 65, 85, 0.9);
-  background: rgba(30, 41, 59, 0.82);
-  color: rgb(191 219 254);
+.taxonomy-hash {
+  margin-right: 0.25rem;
+  color: var(--theme-text-soft);
+  font-weight: var(--font-weight-regular);
 }
 
-:global(.dark .taxonomy-tag-pill:hover) {
-  border-color: rgba(96, 165, 250, 0.62);
-  background: rgba(30, 64, 175, 0.24);
-  color: rgb(219 234 254);
+.taxonomy-entry {
+  padding: 0.25rem 0 0.625rem;
 }
 
-:global(.dark .taxonomy-tag-count) {
-  background: transparent;
-  color: rgb(203 213 225);
+.taxonomy-entry .taxonomy-post {
+  min-height: 2.25rem;
+  padding-block: 0.375rem;
 }
 
-:global(.dark .taxonomy-row + .taxonomy-row) {
-  border-top-color: rgba(51, 65, 85, 0.72);
+.taxonomy-entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 0.875rem;
+  column-gap: 0.875rem;
+  row-gap: 0;
+  color: var(--theme-text-soft);
+  font-size: var(--font-size-xs);
+  line-height: 2;
+  overflow-wrap: anywhere;
 }
 
-:global(.dark .taxonomy-row:hover) {
-  background: rgba(30, 41, 59, 0.72);
+.taxonomy-entry-tags a {
+  color: inherit;
+  font-weight: var(--font-weight-regular);
 }
 
-:global(.dark .taxonomy-row-icon) {
-  background: rgba(30, 41, 59, 0.76);
-  border-color: rgba(71, 85, 105, 0.76);
-  color: rgb(203 213 225);
+.taxonomy-index a {
+  text-decoration: none;
+  border-radius: var(--theme-radius-item);
+  transition: color var(--theme-motion-fast), background-color var(--theme-motion-fast);
 }
 
-:global(.dark .taxonomy-row-description),
-:global(.dark .taxonomy-row-meta),
-:global(.dark .taxonomy-row-arrow) {
-  color: rgb(148 163 184);
+.taxonomy-index a:is(:hover, :focus-visible) {
+  color: var(--theme-link);
 }
 
-:global(.dark .taxonomy-row-title) {
-  color: rgb(248 250 252);
+.taxonomy-index :is(.taxonomy-post, .taxonomy-row, .taxonomy-tag-pill):is(:hover, :focus-visible) {
+  background: var(--theme-accent-softer);
 }
 
-:global(.dark .taxonomy-index-tags .taxonomy-row-title) {
-  color: rgb(191 219 254);
-}
-
-:global(.dark .taxonomy-row-count) {
-  background: transparent;
-  color: rgb(203 213 225);
+.taxonomy-index a:focus-visible {
+  outline: 2px solid var(--theme-link);
+  outline-offset: 1px;
 }
 
 @media (max-width: 520px) {
-  .taxonomy-index {
-    gap: 0.7rem;
-  }
-
-  .taxonomy-panel {
-    border-radius: 1rem;
+  .taxonomy-heading,
+  .taxonomy-post,
+  .taxonomy-entry-tags {
+    padding-inline: 0.5rem;
   }
 
   .taxonomy-tag-cloud {
     gap: 0.5rem;
-    padding: 0.88rem;
-    border-radius: 1.12rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
   }
 
   .taxonomy-tag-pill {
-    min-height: 2rem;
-    padding: 0.34rem 0.64rem;
-    font-size: 0.78rem;
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+    gap: 0.25rem;
+    min-height: 2.75rem;
   }
 
-  .taxonomy-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.7rem;
-    min-height: 4.25rem;
-    padding: 0.78rem 0.82rem;
-  }
-
-  .taxonomy-row-icon {
-    width: 2.08rem;
-    height: 2.08rem;
-  }
-
-  .taxonomy-row-meta {
-    grid-column: auto;
-    justify-content: flex-end;
-    margin-top: 0;
-  }
-
-  .taxonomy-row-arrow {
+  .taxonomy-post svg {
     display: none;
   }
 }

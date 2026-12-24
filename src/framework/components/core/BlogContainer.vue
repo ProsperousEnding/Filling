@@ -5,6 +5,7 @@
     :data-sidebar-position="configState.sidebarPosition"
     :data-sidebar-visible="configState.sidebarVisible ? 'true' : 'false'"
   >
+    <GlassRefraction />
     <Transition name="sidebar-overlay">
       <button
         v-if="showMobileSidebar"
@@ -59,7 +60,7 @@
             
             <!-- 侧边栏 -->
             <div 
-              class="theme-sidebar-column hidden lg:sticky lg:top-4 lg:self-start lg:block lg:w-72 order-1"
+              class="theme-sidebar-column hidden lg:sticky lg:top-0 lg:h-full lg:self-stretch lg:block lg:w-72 order-1"
               :class="[isSidebarLeft ? 'lg:order-1' : 'lg:order-2']"
               v-if="showDesktopSidebar"
             >
@@ -80,6 +81,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { useRoute } from 'vue-router'
 import AnalyticsScripts from './AnalyticsScripts.vue'
 import FontAssets from './FontAssets.vue'
+import GlassRefraction from './GlassRefraction.vue'
 import Header from '../layout/Header.vue'
 import AnnouncementBar from '../layout/AnnouncementBar.vue'
 import Footer from '../layout/Footer.vue'
@@ -307,6 +309,58 @@ onBeforeUnmount(() => {
 .theme-shell {
   height: 100vh;
   height: 100dvh;
+  --bar-height: 3.375rem;
+}
+
+/* WebKit accepts a URL but does not displace the backdrop. */
+@supports (backdrop-filter: url(#filling-glass-edge)) and (not (font: -apple-system-body)) {
+  .theme-shell {
+    --glass-lens: url(#filling-glass-edge);
+  }
+}
+
+/* Keep the scroll layer behind the clear bar on every sticky, blurred page.
+   The page content keeps its top offset, while the scroll container itself
+   starts below the bar so that it can pass behind the glass while scrolling. */
+.theme-app:not(:has(> .announcement-shell)) > .site-header-has-blur.sticky ~ .theme-main {
+  --overlap: calc(var(--bar-height) + 1px);
+  margin-top: calc(-1 * var(--overlap));
+  scroll-padding-top: var(--overlap);
+}
+
+/* Only images and content that cross the clear bar need the view-timeline fade. */
+@supports (animation-timeline: view()) and (animation-range: exit-crossing) {
+  /* overflow:hidden would make the card the timeline's scroll container. */
+  .theme-main :deep(:is(.article-feed-card, .article-card-shell, .menu-page-card-cover, .menu-page-grid-cover, .article-card-cover)) {
+    overflow: clip;
+    position: relative;
+  }
+
+  .site-header-has-blur.sticky ~ .theme-main :deep(:is(.theme-page-header, .article-feed-card-content, .article-feed-card-overlay, .article-card-body, .menu-page-card-meta-row)),
+  .site-header-has-blur.sticky ~ .theme-main :deep(:is(.article-feed-card, .menu-page-card-cover, .menu-page-grid-cover, .article-card-cover)::before) {
+    animation: slide-under-bar auto linear forwards;
+    animation-timeline: view(block var(--overlap, 0px) 0px);
+    animation-range: exit-crossing;
+  }
+
+}
+
+@keyframes slide-under-bar {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(100% 0 0); }
+}
+
+.theme-main-container {
+  margin-top: var(--overlap, 0px);
+}
+
+.theme-sidebar-column {
+  top: var(--overlap, 0px);
+}
+
+/* Route changes move focus here for keyboard navigation, not to a control. */
+.theme-main-container:focus {
+  outline: none;
 }
 
 .theme-skip-link {
@@ -319,13 +373,13 @@ onBeforeUnmount(() => {
   border-radius: 0.5rem;
   color: var(--theme-heading-color, #0f172a);
   background: var(--theme-panel-background, rgba(255, 255, 255, 0.96));
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
   transform: translateY(calc(-100% - 1rem));
 }
 
 .theme-skip-link:focus-visible {
-  outline: 2px solid var(--color-primary, #2563eb);
+  outline: 2px solid var(--theme-link, #2563eb);
   outline-offset: 2px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
   transform: translateY(0);
 }
 

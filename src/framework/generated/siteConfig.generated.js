@@ -120,7 +120,7 @@ const siteConfig = {
       "object_fit": "cover",
       "placeholder": "gradient",
       "page_background": {
-        "content_style": "transparent"
+        "content_style": "glass"
       }
     }
   },

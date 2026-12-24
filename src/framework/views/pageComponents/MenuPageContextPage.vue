@@ -2,7 +2,7 @@
   <div class="menu-page-context">
     <div
       v-if="page.contentHtml"
-      class="menu-page-context-copy article-content prose prose-lg dark:prose-invert max-w-none"
+      class="article-content prose prose-lg dark:prose-invert max-w-none"
       v-html="page.contentHtml"
     ></div>
 
@@ -58,3 +58,10 @@ defineProps({
   }
 })
 </script>
+
+<style scoped>
+.menu-page-context .article-content :deep(a:focus-visible) {
+  outline: 2px solid var(--theme-link);
+  outline-offset: 2px;
+}
+</style>

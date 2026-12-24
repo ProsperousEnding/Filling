@@ -1,7 +1,10 @@
 <template>
-  <header :class="headerClass" @keydown.esc="handleHeaderEscape">
+  <header :class="headerClass">
     <div class="blog-container site-header-bar">
-      <div class="flex items-center justify-between gap-3">
+      <div
+        class="flex items-center justify-between gap-3"
+        :class="{ 'site-header-row-centered': showDesktopMenu }"
+      >
         <div v-if="showBrandGroup" class="site-brand-group flex min-w-0 items-center gap-2">
           <div
             v-if="showLeadingVisual"
@@ -26,7 +29,7 @@
             <router-link
               v-if="leadingVisual.title"
               :to="homePath"
-              class="site-header-leading-title inline-flex items-center no-underline transition-opacity hover:opacity-80 focus-visible:opacity-80"
+              class="site-header-leading-title block truncate no-underline transition-opacity hover:opacity-80 focus-visible:opacity-80"
               :style="leadingVisualTitleStyle"
             >
               {{ leadingVisual.title }}
@@ -79,6 +82,7 @@
             type="button"
             class="site-header-action inline-flex items-center justify-center"
             aria-label="切换主题"
+            :title="config.theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
             @click="toggleTheme"
           >
             <svg xmlns="http://www.w3.org/2000/svg" class="site-header-theme-icon-light h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -111,9 +115,8 @@
             aria-controls="site-mobile-navigation"
             @click="toggleMobileMenu"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+            <X v-if="mobileMenuOpen" aria-hidden="true" />
+            <Menu v-else aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -121,8 +124,9 @@
 
     <div
       v-if="showMobileMenuPanel"
+      ref="mobileMenuPanel"
       id="site-mobile-navigation"
-      :class="mobileNavClass"
+      class="site-mobile-nav lg:hidden"
     >
       <div class="blog-container py-3">
         <MenuRenderer
@@ -153,8 +157,10 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { Menu, X } from '@lucide/vue'
 import { useConfigStore } from '../../stores/config'
 import MenuRenderer from '../menu/MenuRenderer.vue'
+import { useHeaderDisclosure } from '../menu/useHeaderDisclosure'
 import {
   getPrimaryMenuPagePath,
   resolveHeaderMenuGroups,
@@ -167,6 +173,7 @@ import { useBlogBaseUrl } from '../../runtime/runtimeContext'
 const route = useRoute()
 const mobileMenuOpen = ref(false)
 const mobileMenuTrigger = ref(null)
+const mobileMenuPanel = ref(null)
 const configStore = useConfigStore()
 const config = configStore
 const baseUrl = useBlogBaseUrl()
@@ -258,17 +265,11 @@ const showMobileMenuPanel = computed(() => (
 const headerClass = computed(() => [
   'site-header',
   'z-50',
-  'transition-all',
-  'duration-300',
-  navbar.value.blur ? 'site-header-has-blur backdrop-blur-md' : '',
-  navbar.value.sticky ? 'sticky top-0' : ''
-])
-const mobileNavClass = computed(() => [
-  'site-mobile-nav',
-  'lg:hidden',
-  'transition-all',
-  'duration-300',
-  navbar.value.blur ? 'site-mobile-nav-has-blur backdrop-blur-md' : ''
+  navbar.value.blur ? 'site-header-has-blur' : '',
+  navbar.value.blur && navbar.value.sticky && route.name !== BLOG_ROUTE_NAMES.articleDetail
+    ? 'site-header-over-feed'
+    : '',
+  navbar.value.sticky ? 'sticky top-0' : 'relative'
 ])
 
 const toggleTheme = () => {
@@ -280,6 +281,8 @@ const toggleSidebarDrawer = () => {
 }
 
 const openSidebarFromMenu = () => {
+  // The drawer should return focus to a control that survives the menu closing.
+  mobileMenuTrigger.value?.focus({ preventScroll: true })
   mobileMenuOpen.value = false
   configStore.openMobileSidebar()
 }
@@ -293,14 +296,15 @@ const toggleMobileMenu = () => {
   mobileMenuOpen.value = !mobileMenuOpen.value
 }
 
-function handleHeaderEscape() {
-  if (!mobileMenuOpen.value) {
-    return
+useHeaderDisclosure(
+  mobileMenuOpen,
+  target => mobileMenuTrigger.value?.contains(target) || mobileMenuPanel.value?.contains(target),
+  () => { mobileMenuOpen.value = false },
+  () => {
+    mobileMenuOpen.value = false
+    nextTick(() => mobileMenuTrigger.value?.focus())
   }
-
-  mobileMenuOpen.value = false
-  nextTick(() => mobileMenuTrigger.value?.focus())
-}
+)
 
 function resolveHeaderAssetUrl(value) {
   const rawValue = String(value || '').trim()
@@ -340,28 +344,39 @@ watch(showMobileMenuToggle, (visible) => {
 </script>
 
 <style scoped>
-header {
-  box-shadow: none;
-}
-
 .site-header-bar {
-  min-height: 3.375rem;
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+  display: grid;
+  align-items: center;
+  min-height: var(--bar-height, 3.375rem);
+  padding-block: 0.375rem;
 }
 
 .site-mobile-nav {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
   max-height: calc(100dvh - 4.25rem);
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: var(--theme-popover-background);
+  border: 1px solid var(--theme-header-border);
+  border-inline: none;
+  border-radius: 0 0 var(--theme-radius-panel) var(--theme-radius-panel);
+  box-shadow: var(--theme-shadow-md);
+  animation: nav-in var(--theme-motion-fast) ease-out;
 }
 
-.site-brand-copy {
-  min-width: 0;
+@keyframes nav-in {
+  from { opacity: 0; transform: translateY(-0.25rem); }
+}
+
+.site-brand-description {
+  margin: 0;
 }
 
 .site-header-leading {
   flex-shrink: 0;
+  max-width: 100%;
   gap: 0.5rem;
 }
 
@@ -372,9 +387,9 @@ header {
 }
 
 .site-header-leading-title {
+  color: var(--theme-heading-color);
   font-weight: 600;
   letter-spacing: 0;
-  color: rgb(15 23 42 / 0.88);
   white-space: nowrap;
 }
 
@@ -388,26 +403,18 @@ header {
   height: 0.625rem;
   border-radius: 9999px;
   background: var(--site-header-dot-color);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform var(--theme-motion-normal) ease, filter var(--theme-motion-normal) ease, opacity var(--theme-motion-normal) ease;
-}
-
-.site-header-dot:hover {
-  filter: brightness(0.94);
-  transform: translateY(-0.5px);
 }
 
 .site-header-action {
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
   border-radius: var(--theme-radius-control);
-  transition: color var(--theme-motion-fast) ease, background-color var(--theme-motion-fast) ease;
 }
 
 .site-header-action svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .site-header-theme-icon-dark {
@@ -423,9 +430,7 @@ header {
 }
 
 .site-mobile-nav-tools {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(226, 232, 240, 0.85);
+  margin-top: 0.5rem;
 }
 
 .site-mobile-nav-tool {
@@ -433,145 +438,150 @@ header {
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.55rem 0.75rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: rgb(71 85 105);
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  transition: color 0.18s ease, background-color 0.18s ease;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--theme-radius-item);
+  background: var(--theme-chip-surface);
+  color: var(--theme-text-soft);
+  font-size: 0.9375rem;
 }
 
-.site-mobile-nav-tool:hover {
-  color: rgb(37 99 235);
-  background: rgba(239, 246, 255, 0.92);
+.site-mobile-nav-tool:is(:hover, :active) {
+  color: var(--theme-link);
+  background: var(--theme-accent-soft);
 }
 
 .site-mobile-nav-tool-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
-:global(.dark .site-mobile-nav-tools) {
-  border-top-color: rgba(71, 85, 105, 0.78);
-}
-
-:global(.dark .site-mobile-nav-tool) {
-  color: rgb(203 213 225);
-}
-
-:global(.dark .site-mobile-nav-tool:hover) {
-  color: rgb(191 219 254);
-  background: rgba(30, 41, 59, 0.92);
-}
-
-:global(.dark .site-header-leading-title) {
-  color: rgb(241 245 249 / 0.88);
-}
-
-@media (max-width: 640px) {
-  .site-header-bar {
-    padding-top: 0.55rem;
-    padding-bottom: 0.55rem;
-  }
-
-  .site-header-bar > div {
-    gap: 0.45rem;
+@media (min-width: 1024px) {
+  .site-header-row-centered {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) minmax(0, max-content) minmax(7rem, 1fr);
+    grid-template-areas: 'brand navigation actions';
+    gap: 1.75rem;
   }
 
   .site-brand-group {
-    flex: 1 1 auto;
-    gap: 0.38rem;
-    min-width: 0;
+    grid-area: brand;
+    gap: 0.875rem;
   }
 
   .site-header-leading {
-    gap: 0.46rem;
-    margin-right: 0 !important;
+    gap: 0.65rem;
+  }
+
+  .site-header-menu-groups {
+    grid-area: navigation;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .site-header-actions {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  .site-brand-description {
+    font-size: 0.78125rem;
+    font-weight: 400;
+    opacity: 0.78;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1220px) {
+  .site-header-row-centered .site-brand-link + .site-brand-description,
+  .site-header-row-centered .site-header-leading + .site-brand-copy .site-brand-description {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .site-header-action {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .site-header-actions {
+    margin-left: auto;
+    gap: 0.125rem;
+  }
+
+  .site-mobile-nav > .blog-container {
+    padding-block: 0.5rem 0.75rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .site-brand-group {
+    gap: 0.375rem;
+  }
+
+  .site-header-leading {
     min-width: 0;
   }
 
-  .site-header-dots {
-    gap: 0.32rem;
-  }
-
   .site-header-dot {
-    width: 0.78rem;
-    height: 0.78rem;
+    width: 0.75rem;
+    height: 0.75rem;
   }
 
   .site-header-leading-title {
     max-width: 4.4rem;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.86rem !important;
-  }
-
-  .site-brand-copy {
-    display: none;
-  }
-
-  .site-header-actions {
-    flex: 0 0 auto;
-    gap: 0.35rem !important;
-    margin-left: auto;
-    padding-left: 0.25rem;
-  }
-
-  .site-header-actions :deep(.site-header-action),
-  .site-header-action {
-    width: 2.05rem;
-    height: 2.05rem;
-    padding: 0 !important;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .site-header-action svg {
-    width: 1.05rem;
-    height: 1.05rem;
-  }
-
-}
-
-@media (max-width: 380px) {
-  .site-header-actions {
-    gap: 0.25rem !important;
-  }
-
-  .site-header-action {
-    width: 1.92rem;
-    height: 1.92rem;
-  }
-
-  .site-header-leading-title {
-    max-width: 3.4rem;
+    font-size: 0.875rem !important;
   }
 }
 
-@supports (backdrop-filter: blur(12px)) {
-  .site-header-has-blur {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-
-  .site-mobile-nav-has-blur {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
+/* Keep the navigation surface fully transparent. The controls stay sharp
+   because the refraction belongs to the pseudo-element below the content. */
+.site-header-has-blur::before,
+.site-header-has-blur::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
 }
 
-@supports (font: -apple-system-body) {
-  .site-header-has-blur,
-  .site-mobile-nav-has-blur {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+.site-header-has-blur::before {
+  inset: -4px 0 -5px;
+  clip-path: inset(4px 0 round 0 0 1rem 1rem);
+  background: transparent;
+  -webkit-backdrop-filter: var(--glass-lens, none);
+  backdrop-filter: var(--glass-lens, none);
+}
+
+/* The rim remains visible in engines without SVG backdrop displacement. */
+.site-header-has-blur::after {
+  inset: 0 0 -1px;
+  border-radius: 0 0 1rem 1rem;
+  box-shadow: inset 0 1px #fff4, inset 0 -1px #fff3, inset 0 -3px 4px #fff1, 0 1px 3px #0001;
+}
+
+.site-header-has-blur .site-mobile-nav,
+.site-header-has-blur :deep(.site-header-nav-dropdown) {
+  background: transparent;
+  border-color: var(--theme-header-border);
+  box-shadow: var(--glass-rim), var(--theme-shadow-md);
+  -webkit-backdrop-filter: var(--glass-lens, none);
+  backdrop-filter: var(--glass-lens, none);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .site-header-over-feed .site-brand-description {
+    opacity: 1;
+  }
+
+  .site-header-has-blur :is(.site-brand-group, .site-header-action),
+  .site-header-has-blur :deep(.site-header-nav-link) {
+    --theme-text-soft: var(--theme-heading-color);
+  }
+
+  .site-header-has-blur :deep(.site-header-nav-dropdown-description) {
+    color: color-mix(in srgb, var(--theme-text-soft), var(--theme-heading-color) 45%);
   }
 }
 </style>

@@ -33,6 +33,14 @@
   --color-dark-text-secondary: 156, 163, 175;
   --color-border-color: 229, 231, 235;
   --color-dark-border-color: 55, 65, 81;
+
+  /* Shared reflections; the background remains the active theme's own tint. */
+  --glass-sheen: linear-gradient(145deg, rgb(255 255 255 / 13%), transparent 8rem),
+    linear-gradient(325deg, rgb(255 255 255 / 7%), transparent 6rem);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 40%),
+    inset 1px 0 1px rgb(255 255 255 / 16%),
+    inset 0 -1px 1px rgb(255 255 255 / 18%),
+    inset 0 -4px 10px rgb(15 23 42 / 7%);
   
   /* 强调色调 - 苹果系统色彩 */
   --color-red: #ff3b30;
@@ -128,6 +136,15 @@
   --z-index-modal: 1400;
   --z-index-popover: 1500;
   --z-index-tooltip: 1600;
+}
+
+.dark {
+  --glass-sheen: linear-gradient(145deg, rgb(255 255 255 / 7%), transparent 8rem),
+    linear-gradient(325deg, rgb(255 255 255 / 4%), transparent 6rem);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 22%),
+    inset 1px 0 1px rgb(255 255 255 / 9%),
+    inset 0 -1px 1px rgb(255 255 255 / 10%),
+    inset 0 -4px 10px rgb(2 6 23 / 12%);
 }
 
 /* 亮色模式（默认） */
@@ -639,7 +656,7 @@ button:active {
   transform: translateY(1px);
 }
 
-button:focus {
+button:focus:not(:where(.site-header *)) {
   outline: none;
   box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
 }
@@ -812,12 +829,12 @@ label {
   color: var(--color-gray-100);
 }
 
-:root.dark button {
+:root.dark button:not(:where(.site-header *, .search-bar *)) {
   background-color: rgba(142, 142, 147, 0.15);
   color: var(--color-gray-300);
 }
 
-:root.dark button:hover {
+:root.dark button:not(:where(.site-header *, .search-bar *)):hover {
   background-color: rgba(142, 142, 147, 0.25);
 }
 

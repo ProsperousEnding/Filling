@@ -1,5 +1,8 @@
 <template>
-  <div class="sidebar-section">
+  <div
+    class="sidebar-section"
+    :class="source ? `sidebar-section-source-${source}` : ''"
+  >
     <div class="sidebar-section-header">
       <h4 class="sidebar-section-title">{{ title }}</h4>
       <span
@@ -50,6 +53,10 @@ defineProps({
   viewAllLabel: {
     type: String,
     default: '查看全部'
+  },
+  source: {
+    type: String,
+    default: ''
   }
 })
 </script>

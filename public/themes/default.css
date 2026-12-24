@@ -4,7 +4,7 @@
   --color-primary: 37, 99, 235;
   --color-primary-dark: #1d4ed8;
   --color-secondary: 71, 85, 105;
-  --color-background: 246, 248, 251;
+  --color-background: 245, 245, 247;
   --color-dark-background: 9, 16, 29;
   --color-content-bg: 255, 255, 255, 0.86;
   --color-dark-content-bg: 10, 20, 37, 0.82;
@@ -14,13 +14,7 @@
   --color-dark-text-secondary: 148, 163, 184;
   --color-border-color: 226, 232, 240;
   --color-dark-border-color: 51, 65, 85;
-  --theme-body-background: linear-gradient(
-    145deg,
-    #eef4fa 0%,
-    #f8fafc 42%,
-    #f1f4f8 72%,
-    #e9eff5 100%
-  );
+  --theme-body-background: rgb(var(--color-background));
   --theme-body-color: #0f172a;
   --theme-heading-color: #0f172a;
   --theme-text-soft: #516074;
@@ -59,13 +53,9 @@
 }
 
 :root.dark {
-  --theme-body-background: linear-gradient(
-    145deg,
-    #18202b 0%,
-    #111923 42%,
-    #0d151f 72%,
-    #090f17 100%
-  );
+  --theme-body-background:
+    radial-gradient(ellipse at 22% 0%, #282c32, transparent 63%),
+    linear-gradient(125deg, #1b1e23, #12161d 72%, #191d23);
   --theme-body-color: #e2e8f0;
   --theme-heading-color: #f8fbff;
   --theme-text-soft: #94a3b8;

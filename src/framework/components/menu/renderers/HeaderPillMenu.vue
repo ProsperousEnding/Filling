@@ -1,34 +1,31 @@
 <template>
-  <nav ref="navElement" class="site-header-nav hidden min-w-0 items-center lg:flex" @keydown.esc="handleEscape">
-    <div class="site-header-nav-shell px-1 py-1 flex items-center">
+  <nav ref="navElement" class="site-header-nav hidden min-w-0 items-center lg:flex" aria-label="主导航">
+    <div class="site-header-nav-shell flex items-center">
       <div
         v-for="(item, index) in normalizedItems"
         :key="item.key"
         class="site-header-nav-item relative"
         :class="{ 'site-header-nav-item-open': openItemKey === item.key }"
         @pointerenter="handleItemPointerEnter($event, item)"
-        @pointerleave="handleItemPointerLeave"
-        @focusout="handleItemFocusOut($event, item)"
+        @pointerleave="handleItemPointerLeave($event, item)"
       >
         <component
           :is="getItemComponent(item)"
           v-bind="getMenuItemTargetProps(item)"
-          class="site-header-nav-link relative px-3 py-1 text-sm"
+          class="site-header-nav-link"
           :class="{ 'site-header-nav-link-active': isActive(item) }"
           :target="item.external ? '_blank' : undefined"
           :rel="item.external ? 'noreferrer' : undefined"
           :type="hasTarget(item) ? undefined : 'button'"
           :aria-expanded="item.children.length ? openItemKey === item.key : undefined"
           :aria-controls="item.children.length ? getDropdownId(item, index) : undefined"
-          :title="item.label"
-          tabindex="0"
-          @focus="handleTriggerFocus($event, item)"
+          :title="item.children.length ? undefined : item.label"
           @click="handleTriggerClick($event, item)"
           @keydown="handleTriggerKeydown($event, item)"
         >
           <span v-if="item.icon" class="site-header-nav-icon">{{ item.icon }}</span>
           <span class="site-header-nav-label">{{ item.label }}</span>
-          <span v-if="item.children.length" class="site-header-nav-caret" aria-hidden="true">v</span>
+          <ChevronDown v-if="item.children.length" class="site-header-nav-caret" :size="13" aria-hidden="true" />
         </component>
 
         <div
@@ -37,6 +34,9 @@
           class="site-header-nav-dropdown"
           :aria-label="item.label"
           :aria-hidden="openItemKey !== item.key"
+          :inert="openItemKey !== item.key || undefined"
+          @focusin="openMenu(item, true)"
+          @keydown="handleDropdownKeydown"
         >
           <component
             :is="getItemComponent(child)"
@@ -48,12 +48,15 @@
             :target="child.external ? '_blank' : undefined"
             :rel="child.external ? 'noreferrer' : undefined"
             :type="hasTarget(child) ? undefined : 'button'"
-            tabindex="0"
             @click="closeMenu"
           >
             <span v-if="child.icon" class="site-header-nav-dropdown-icon">{{ child.icon }}</span>
             <span class="site-header-nav-dropdown-text">
-              <span class="site-header-nav-dropdown-label">{{ child.label }}</span>
+              <span class="site-header-nav-dropdown-label">
+                {{ child.label }}
+                <Check v-if="isActive(child)" :size="15" aria-hidden="true" />
+                <ArrowUpRight v-else-if="child.external" :size="15" aria-hidden="true" />
+              </span>
               <span v-if="child.description || child.meta" class="site-header-nav-dropdown-description">
                 {{ child.description || child.meta }}
               </span>
@@ -66,8 +69,10 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { ArrowUpRight, Check, ChevronDown } from '@lucide/vue'
 
+import { useHeaderDisclosure } from '../useHeaderDisclosure'
 import {
   getMenuItemComponent,
   getMenuItemTargetProps,
@@ -106,142 +111,126 @@ function getDropdownId(item, index) {
   return `site-header-menu-${String(item.key || index).replace(/[^a-z0-9_-]/gi, '-')}`
 }
 
-function openMenu(item) {
-  if (item.children.length > 0) {
-    openItemKey.value = item.key
-  }
+// Hover previews a menu. A click pins it, even when pointerenter fired first.
+let pinned = false
+let dismissTimer
+
+function openMenu(item, pin) {
+  clearTimeout(dismissTimer)
+  openItemKey.value = item.key
+  pinned = pin
 }
 
 function closeMenu() {
+  clearTimeout(dismissTimer)
   openItemKey.value = ''
+  pinned = false
 }
 
 function handleTriggerClick(event, item) {
-  if (item.children.length > 0 && !hasTarget(item)) {
-    event.preventDefault()
-
-    if (event.detail === 0 && openItemKey.value === item.key) {
-      focusFirstChild(event, item)
-      return
-    }
-
-    openItemKey.value = openItemKey.value === item.key ? '' : item.key
+  if (!item.children.length || hasTarget(item)) {
+    closeMenu()
     return
   }
 
-  closeMenu()
-}
-
-function handleTriggerFocus(event, item) {
-  if (event.currentTarget.matches(':focus-visible')) {
-    openMenu(item)
+  if (pinned && openItemKey.value === item.key) {
+    closeMenu()
+  } else if (event.detail === 0) {
+    focusChild(event.currentTarget, item, 0)
+  } else {
+    openMenu(item, true)
   }
 }
 
 function handleTriggerKeydown(event, item) {
-  if (event.key !== 'ArrowDown') {
-    return
-  }
+  if (!item.children.length || !['ArrowDown', 'ArrowUp'].includes(event.key)) return
 
   event.preventDefault()
-  focusFirstChild(event, item)
+  focusChild(event.currentTarget, item, event.key === 'ArrowDown' ? 0 : -1)
 }
 
-function focusFirstChild(event, item) {
-  if (item.children.length === 0) {
-    return
-  }
-
-  const trigger = event.currentTarget
-  openMenu(item)
+function focusChild(trigger, item, index) {
+  openMenu(item, true)
   nextTick(() => {
-    trigger
-      ?.closest('.site-header-nav-item')
-      ?.querySelector('.site-header-nav-dropdown-link')
-      ?.focus()
+    const links = trigger.closest('.site-header-nav-item').querySelectorAll('.site-header-nav-dropdown-link')
+    Array.from(links).at(index)?.focus()
   })
 }
 
-function handleEscape(event) {
-  if (!openItemKey.value) {
-    return
-  }
+function handleDropdownKeydown(event) {
+  const { key } = event
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return
 
-  const trigger = event.target
-    ?.closest('.site-header-nav-item')
-    ?.querySelector('.site-header-nav-link')
-
-  trigger?.focus()
-  closeMenu()
+  event.preventDefault()
+  const links = Array.from(event.currentTarget.querySelectorAll('.site-header-nav-dropdown-link'))
+  const current = links.indexOf(event.target)
+  const step = key === 'ArrowDown' ? 1 : -1
+  let next = (current + step + links.length) % links.length
+  if (key === 'Home') next = 0
+  if (key === 'End') next = links.length - 1
+  links[next].focus()
 }
 
 function handleItemPointerEnter(event, item) {
-  if (event.pointerType !== 'touch') {
-    openMenu(item)
-  }
+  if (event.pointerType === 'touch' || pinned || !item.children.length) return
+  openMenu(item, false)
 }
 
-function handleItemPointerLeave(event) {
-  if (event.pointerType === 'touch') {
-    return
-  }
+function handleItemPointerLeave(event, item) {
+  if (event.pointerType === 'touch' || pinned || openItemKey.value !== item.key) return
 
-  if (!event.currentTarget.contains(document.activeElement)) {
-    closeMenu()
-  }
+  // Allow a diagonal path to the wider dropdown, not just straight down.
+  dismissTimer = setTimeout(closeMenu, 160)
 }
 
-function handleItemFocusOut(event, item) {
-  if (
-    openItemKey.value === item.key
-    && !event.currentTarget.contains(event.relatedTarget)
-  ) {
-    closeMenu()
-  }
+function openEntry() {
+  return navElement.value?.querySelector('.site-header-nav-item-open')
 }
 
-function handleDocumentPointerDown(event) {
-  if (!navElement.value?.contains(event.target)) {
-    closeMenu()
+function handleEscape() {
+  const entry = openEntry()
+  if (pinned || entry?.contains(document.activeElement)) {
+    entry?.querySelector('.site-header-nav-link')?.focus()
   }
+  closeMenu()
 }
 
-onMounted(() => {
-  document.addEventListener('pointerdown', handleDocumentPointerDown)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', handleDocumentPointerDown)
-})
+useHeaderDisclosure(openItemKey, target => openEntry()?.contains(target), closeMenu, handleEscape)
+watch(() => props.activePath, closeMenu)
+onBeforeUnmount(closeMenu)
 </script>
 
 <style scoped>
 .site-header-nav-shell {
   min-width: 0;
   max-width: 100%;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  border-radius: var(--theme-radius-item);
-  padding: 0.1875rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.58);
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.site-header-nav-item {
+  display: flex;
+  --menu-gap: 0.875rem;
 }
 
 .site-header-nav-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
   justify-content: center;
   cursor: pointer;
-  color: rgb(71 85 105);
+  color: var(--theme-text-soft);
   white-space: nowrap;
-  border: 0;
-  min-height: 1.625rem;
-  padding: 0.2rem 0.65rem;
-  border-radius: 0.4375rem;
+  min-height: 2.125rem;
+  padding: 0.2rem 0.875rem;
+  border-radius: var(--theme-radius-item);
   background: transparent;
   font: inherit;
-  font-size: 0.8125rem;
-  line-height: 1.15;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .site-header-nav-label {
@@ -251,48 +240,71 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 
-.site-header-nav-link:hover {
-  color: rgb(37 99 235);
-  background: rgba(239, 246, 255, 0.92);
+.site-header-nav-link-active {
+  color: var(--theme-heading-color);
+  font-weight: 600;
 }
 
-.site-header-nav-link-active {
-  color: rgb(15 23 42);
-  background: rgb(255 255 255);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+.site-header-nav-link-active::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1.125rem;
+  height: 2px;
+  border-radius: 1rem;
+  background: var(--theme-link);
+  pointer-events: none;
+}
+
+.site-header-nav-item-open .site-header-nav-link:not(.site-header-nav-link-active) {
+  background: var(--theme-chip-surface);
+  color: var(--theme-heading-color);
+}
+
+.site-header-nav-link:active {
+  background: var(--theme-accent-soft);
+  color: var(--theme-link);
 }
 
 .site-header-nav-caret {
-  font-size: 0.75rem;
-  line-height: 1;
-  opacity: 0.72;
+  transition: transform var(--theme-motion-normal) ease;
 }
 
-.site-header-nav-icon,
-.site-header-nav-dropdown-icon {
-  line-height: 1;
+.site-header-nav-item-open .site-header-nav-caret {
+  transform: rotate(180deg);
+}
+
+/* Cover the space between the trigger and the scrollable panel. */
+.site-header-nav-item-open::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  height: var(--menu-gap);
 }
 
 .site-header-nav-dropdown {
   position: absolute;
-  top: calc(100% + 0.5rem);
+  top: calc(100% + var(--menu-gap));
   left: 50%;
   z-index: 40;
-  min-width: 14rem;
-  max-width: min(18rem, calc(100vw - 2rem));
-  max-height: min(70vh, 32rem);
+  width: 18.25rem;
+  max-width: calc(100vw - 2rem);
+  max-height: min(32rem, calc(100dvh - 5rem));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0.35rem;
-  border-radius: 0.875rem;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
-  transform: translate(-50%, 0.35rem);
+  padding: 0.375rem;
+  border-radius: var(--theme-radius-panel);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-popover-background);
+  box-shadow: var(--theme-shadow-sm);
+  transform: translate(-50%, -0.25rem);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
+  transition: opacity var(--theme-motion-fast) ease, transform var(--theme-motion-fast) ease;
 }
 
 .site-header-nav-item-open .site-header-nav-dropdown {
@@ -300,110 +312,75 @@ onBeforeUnmount(() => {
   visibility: visible;
   pointer-events: auto;
   transform: translate(-50%, 0);
-  transition-delay: 0s;
 }
 
 .site-header-nav-item:last-child .site-header-nav-dropdown {
   right: 0;
   left: auto;
-  transform: translate(0, 0.35rem);
+  transform: translateY(-0.25rem);
 }
 
 .site-header-nav-item:last-child.site-header-nav-item-open .site-header-nav-dropdown {
-  transform: translate(0, 0);
+  transform: none;
 }
 
 .site-header-nav-dropdown-link {
   display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
+  align-items: center;
+  gap: 0.5rem;
   width: 100%;
-  padding: 0.65rem 0.7rem;
-  border: 0;
-  border-radius: 0.65rem;
+  min-height: 2.375rem;
+  padding: 0.5rem 0.6875rem;
+  border-radius: var(--theme-radius-item);
   background: transparent;
-  color: rgb(51 65 85);
+  color: var(--theme-body-color);
   cursor: pointer;
   font: inherit;
   text-align: left;
-  text-decoration: none;
-  transition: background 0.16s ease, color 0.16s ease;
-}
-
-.site-header-nav-dropdown-link:hover,
-.site-header-nav-dropdown-link-active {
-  color: rgb(37 99 235);
-  background: rgba(239, 246, 255, 0.92);
 }
 
 .site-header-nav-dropdown-text {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  flex: 1;
+  display: grid;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
 }
 
 .site-header-nav-dropdown-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
   font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.25;
+  font-weight: 550;
+  line-height: 1.45;
 }
 
 .site-header-nav-dropdown-description {
-  color: rgb(100 116 139);
+  text-wrap: balance;
+  color: var(--theme-text-soft);
   font-size: 0.75rem;
-  line-height: 1.35;
-  white-space: normal;
+  line-height: 1.5;
+}
+
+.site-header-nav-dropdown-link-active,
+.site-header-nav-dropdown-link:active {
+  color: var(--theme-link);
+  background: var(--theme-accent-softer);
+}
+
+@media (hover: hover) {
+  .site-header-nav-link:not(.site-header-nav-link-active, [aria-expanded='true']):hover,
+  .site-header-nav-dropdown-link:hover {
+    color: var(--theme-heading-color);
+    background: var(--theme-chip-hover);
+  }
 }
 
 @media (max-width: 1199px) {
-  .site-header-nav-link {
-    padding-inline: 0.65rem;
-  }
-
   .site-header-nav-label {
     max-width: 4.5rem;
   }
-}
-
-:global(.dark .site-header-nav-shell) {
-  background: rgba(15, 23, 42, 0.68);
-  border-color: rgba(71, 85, 105, 0.85);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-:global(.dark .site-header-nav-link) {
-  color: rgb(203 213 225);
-}
-
-:global(.dark .site-header-nav-link:hover) {
-  color: rgb(191 219 254);
-  background: rgba(30, 41, 59, 0.92);
-}
-
-:global(.dark .site-header-nav-link-active) {
-  color: rgb(255 255 255);
-  background: rgba(59, 130, 246, 0.22);
-  box-shadow: none;
-}
-
-:global(.dark .site-header-nav-dropdown) {
-  background: rgba(15, 23, 42, 0.96);
-  border-color: rgba(71, 85, 105, 0.9);
-  box-shadow: 0 18px 45px rgba(2, 6, 23, 0.42);
-}
-
-:global(.dark .site-header-nav-dropdown-link) {
-  color: rgb(203 213 225);
-}
-
-:global(.dark .site-header-nav-dropdown-link:hover),
-:global(.dark .site-header-nav-dropdown-link-active) {
-  color: rgb(191 219 254);
-  background: rgba(30, 41, 59, 0.92);
-}
-
-:global(.dark .site-header-nav-dropdown-description) {
-  color: rgb(148 163 184);
 }
 </style>

@@ -15,6 +15,7 @@
             aria-hidden="true"
         >
             <DeferredImage
+                ref="articleCoverBackgroundImage"
                 :src="articleCover"
                 :srcset="articleCoverSrcset || undefined"
                 alt=""
@@ -22,7 +23,8 @@
                 :loading="articleCoverLoading"
                 sizes="100vw"
                 fetchpriority="high"
-                @state-change="articleCoverImageState = $event"
+                @load="handleArticleCoverLoad"
+                @state-change="handleArticleCoverStateChange"
                 @error="failedCover = articleCover"
             />
         </div>
@@ -280,10 +282,12 @@
             />
 
             <!-- 文章内容 -->
-            <div
-                class="article-detail-content article-content prose prose-lg dark:prose-invert max-w-none mb-8"
-                v-html="article.content"
-            ></div>
+            <div class="article-reading-pane mb-8">
+                <div
+                    class="article-detail-content article-content prose prose-lg dark:prose-invert max-w-none"
+                    v-html="article.content"
+                ></div>
+            </div>
 
             <!-- 文章标签 -->
             <div
@@ -443,7 +447,15 @@
 </template>
 
 <script setup>
-import { ref, computed, onServerPrefetch, watch } from "vue";
+import {
+    ref,
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    onServerPrefetch,
+    watch,
+} from "vue";
 import { useRoute } from "vue-router";
 import ArticleReadingTools from "../components/core/ArticleReadingTools.vue";
 import CommentSection from "../components/core/CommentSection.vue";
@@ -492,8 +504,16 @@ const relatedArticles = ref([]);
 const failedCover = ref("");
 const relatedCoverFailures = ref(new Set());
 const articleCoverImageState = ref("loaded");
+const articleCoverBackgroundImage = ref(null);
+const articleCoverNaturalWidth = ref(0);
+const articleCoverNaturalHeight = ref(0);
+const articleCoverViewportWidth = ref(0);
+const articleCoverViewportHeight = ref(0);
+const articleCoverDevicePixelRatio = ref(1);
 const loading = ref(false);
 const hasResolved = ref(false);
+const ARTICLE_PAGE_BACKGROUND_QUALITY_HEADROOM = 1.2;
+let articleCoverQualityResizeHandler;
 let activeRequestId = 0;
 let initialArticleRequest = Promise.resolve();
 const displayUpdatedAt = computed(() => {
@@ -591,6 +611,86 @@ const articleCoverLoadFailed = computed(() =>
     Boolean(articleCover.value) && failedCover.value === articleCover.value,
 );
 
+const isArticleCoverHighQuality = computed(
+    () => {
+        if (
+            !articleCoverViewportWidth.value ||
+            !articleCoverViewportHeight.value
+        ) {
+            return false;
+        }
+
+        const requiredWidth =
+            articleCoverViewportWidth.value *
+            articleCoverDevicePixelRatio.value *
+            ARTICLE_PAGE_BACKGROUND_QUALITY_HEADROOM;
+        const requiredHeight =
+            articleCoverViewportHeight.value *
+            articleCoverDevicePixelRatio.value *
+            ARTICLE_PAGE_BACKGROUND_QUALITY_HEADROOM;
+
+        return (
+            articleCoverNaturalWidth.value >= requiredWidth &&
+            articleCoverNaturalHeight.value >= requiredHeight
+        );
+    },
+);
+
+function syncArticleCoverQualityViewport() {
+    if (typeof window === "undefined") return;
+
+    articleCoverViewportWidth.value = window.innerWidth;
+    articleCoverViewportHeight.value = window.innerHeight;
+    articleCoverDevicePixelRatio.value = Math.max(
+        1,
+        Number(window.devicePixelRatio) || 1,
+    );
+}
+
+function readArticleCoverNaturalWidth() {
+    const image = articleCoverBackgroundImage.value?.$el ||
+        articleCoverBackgroundImage.value;
+
+    if (image?.naturalWidth > 0) {
+        articleCoverNaturalWidth.value = image.naturalWidth;
+        articleCoverNaturalHeight.value = image.naturalHeight;
+    }
+}
+
+function handleArticleCoverLoad(event) {
+    articleCoverNaturalWidth.value = Number(event?.target?.naturalWidth || 0);
+    articleCoverNaturalHeight.value = Number(
+        event?.target?.naturalHeight || 0,
+    );
+}
+
+function handleArticleCoverStateChange(state) {
+    articleCoverImageState.value = state;
+
+    if (state === "loaded") {
+        nextTick(readArticleCoverNaturalWidth);
+    }
+}
+
+watch(articleCover, () => {
+    articleCoverNaturalWidth.value = 0;
+    articleCoverNaturalHeight.value = 0;
+});
+
+onMounted(() => {
+    syncArticleCoverQualityViewport();
+    articleCoverQualityResizeHandler = syncArticleCoverQualityViewport;
+    window.addEventListener("resize", articleCoverQualityResizeHandler, {
+        passive: true,
+    });
+});
+
+onBeforeUnmount(() => {
+    if (!articleCoverQualityResizeHandler) return;
+
+    window.removeEventListener("resize", articleCoverQualityResizeHandler);
+});
+
 watch(relatedArticles, () => {
     relatedCoverFailures.value = new Set();
 });
@@ -675,6 +775,8 @@ const articleViewClass = computed(() => ({
     "article-detail-view-page-background-glass":
         isArticleCoverPageBackground.value &&
         coverDetailConfig.value.pageBackground.contentStyle === "glass",
+    "article-detail-view-page-background-high-quality":
+        isArticleCoverPageBackground.value && isArticleCoverHighQuality.value,
     "article-detail-view-page-background-pending":
         isArticleCoverPageBackground.value &&
         articleCoverImageState.value !== "loaded",
@@ -972,8 +1074,19 @@ function normalizeCoverWatermark(watermark = {}) {
     inset: 0;
     z-index: 0;
     overflow: hidden;
-    background: var(--theme-cover-loading-background);
+    background: transparent;
     pointer-events: none;
+}
+
+/* Keep white navigation ink over full-page covers out of the themed popovers. */
+:global(.theme-app:has(.article-detail-page-background) > .site-header-has-blur :is(.site-brand-group, .site-header-nav-link, .site-header-action)) {
+    --theme-heading-color: var(--theme-on-image, #fff);
+    --theme-text-soft: var(--theme-on-image, #fff);
+    --theme-link: var(--theme-on-image, #fff);
+    --theme-link-hover: var(--theme-on-image, #fff);
+    --theme-chip-hover: rgb(255 255 255 / 16%);
+    --theme-chip-surface: rgb(255 255 255 / 18%);
+    --theme-accent-soft: rgb(255 255 255 / 20%);
 }
 
 .article-detail-page-background-image {
@@ -987,29 +1100,41 @@ function normalizeCoverWatermark(watermark = {}) {
     object-position: center;
 }
 
+/* Full-resolution covers can keep their complete aspect ratio while the page scrolls. */
+.article-detail-view-page-background-high-quality .article-detail-page-background {
+    position: absolute;
+    inset: calc(-1 * var(--overlap, 0px)) auto 0 50%;
+    width: 100vw;
+    min-height: calc(100% + var(--overlap, 0px));
+    transform: translateX(-50%);
+}
+
+.article-detail-view-page-background-high-quality
+    .article-detail-page-background-image {
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    transform: translateX(-50%);
+    object-fit: contain;
+    object-position: center top;
+}
+
 .article-detail-page-background::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 1;
-    background:
-        linear-gradient(
-            180deg,
-            rgba(15, 23, 42, 0.5) 0%,
-            rgba(15, 23, 42, 0.36) 18rem,
-            rgba(15, 23, 42, 0.3) 34rem,
-            rgba(15, 23, 42, 0.34) 100%
-        ),
-        radial-gradient(
-            circle at 18% 8%,
-            rgba(255, 255, 255, 0.08),
-            transparent 30%
-        );
+    background: transparent;
 }
 
 .article-detail-view-page-background-pending
     .article-detail-page-background::after {
-    background: var(--theme-cover-loading-overlay);
+    background: transparent;
 }
 
 .article-detail-view-with-page-background .article-detail-shell {
@@ -1045,10 +1170,14 @@ function normalizeCoverWatermark(watermark = {}) {
     color: inherit !important;
 }
 
+.article-detail-view-with-page-background .article-reading-pane {
+    border-radius: 1.5rem;
+}
+
 .article-detail-view-with-page-background .article-detail-content {
     padding: clamp(1.25rem, 3vw, 2.25rem);
     border: 1px solid transparent;
-    border-radius: 1.5rem;
+    border-radius: inherit;
     background: transparent;
     box-shadow: none;
     color: var(
@@ -1065,26 +1194,71 @@ function normalizeCoverWatermark(watermark = {}) {
 
 .article-detail-view-page-background-transparent .article-detail-content {
     border-color: rgba(255, 255, 255, 0.1);
-    background: transparent;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.1),
-        0 10px 42px rgba(2, 6, 23, 0.04);
 }
 
-.article-detail-view-page-background-glass .article-detail-content {
-    border-color: rgba(255, 255, 255, 0.18);
-    background:
-        linear-gradient(
-            135deg,
-            rgba(255, 255, 255, 0.14),
-            rgba(255, 255, 255, 0.04)
-        ),
-        rgba(255, 255, 255, 0.02);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.22),
-        0 24px 90px rgba(15, 23, 42, 0.16);
-    backdrop-filter: blur(24px) saturate(1.18) brightness(0.96);
-    -webkit-backdrop-filter: blur(24px) saturate(1.18) brightness(0.96);
+.article-detail-view-page-background-glass {
+    --article-page-background-body-color: var(--theme-on-image, #fff);
+    --article-page-background-code-color: var(--theme-on-image, #fff);
+    --article-page-background-text-shadow: 0 1px 3px rgb(2 6 23 / 55%);
+    --article-page-background-heading-shadow: 0 2px 6px rgb(2 6 23 / 46%);
+    --article-glass-tint: rgb(8 18 36 / 10%);
+    --article-glass-surface: var(--glass-sheen), var(--article-glass-tint);
+    --article-glass-border: rgb(255 255 255 / 12%) rgb(255 255 255 / 9%)
+        rgb(2 6 23 / 12%) rgb(255 255 255 / 12%);
+    --article-glass-shadow: var(--glass-rim), 0 6px 24px rgb(2 6 23 / 9%);
+    --article-glass-filter: blur(1.5px) saturate(1.16);
+}
+
+/* Restrict displacement to two narrow strips, even on very long articles. */
+.article-detail-view-page-background-glass .article-reading-pane {
+    position: relative;
+    isolation: isolate;
+}
+
+.article-detail-view-page-background-glass .article-reading-pane::before,
+.article-detail-view-page-background-glass .article-reading-pane::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    height: 36px;
+    border-radius: inherit;
+    pointer-events: none;
+    backdrop-filter: var(--glass-lens, none);
+    mask-image: linear-gradient(var(--edge-direction), black 32%, transparent 52%);
+}
+
+.article-detail-view-page-background-glass .article-reading-pane::before {
+    top: 0;
+    --edge-direction: to bottom;
+}
+
+.article-detail-view-page-background-glass .article-reading-pane::after {
+    bottom: 0;
+    --edge-direction: to top;
+}
+
+.article-detail-view-page-background-glass .article-detail-content,
+.article-detail-view-page-background-glass :deep(.article-toc) {
+    color: var(--article-page-background-body-color);
+    text-shadow: var(--article-page-background-text-shadow);
+    border-color: var(--article-glass-border);
+    background: var(--article-glass-surface);
+    box-shadow: var(--article-glass-shadow);
+    -webkit-backdrop-filter: var(--article-glass-filter);
+    backdrop-filter: var(--article-glass-filter);
+}
+
+.article-detail-view-page-background-glass :deep(.article-toc a) {
+    color: inherit;
+}
+
+.article-detail-view-page-background-glass :deep(.article-toc) {
+    backdrop-filter: blur(1px) var(--glass-lens,) saturate(1.22);
+}
+
+.article-detail-view-page-background-glass .article-detail-content :deep(li::marker) {
+    color: var(--theme-on-image-muted);
 }
 
 .article-detail-view-with-page-background .article-detail-content :deep(h1),
@@ -1223,7 +1397,7 @@ function normalizeCoverWatermark(watermark = {}) {
     .article-detail-content
     :deep(code:not(pre code)) {
     border: 1px solid rgba(147, 197, 253, 0.24);
-    background: rgba(255, 255, 255, 0.1) !important;
+    background: var(--article-glass-tint, rgba(255, 255, 255, 0.1)) !important;
     color: var(
         --article-page-background-code-color,
         rgba(219, 234, 254, 0.98)
@@ -1238,14 +1412,13 @@ function normalizeCoverWatermark(watermark = {}) {
 .article-detail-view-with-page-background .article-detail-related,
 .article-detail-view-with-page-background :deep(.article-sponsor-section),
 .article-detail-view-with-page-background :deep(.article-comment-section) {
-    border-color: rgba(255, 255, 255, 0.18) !important;
-    background: rgba(255, 255, 255, 0.1) !important;
+    --section-filter: var(--article-glass-filter, blur(18px) saturate(1.12) brightness(0.92));
+    border-color: var(--article-glass-border, rgba(255, 255, 255, 0.18)) !important;
+    background: var(--article-glass-surface, rgba(255, 255, 255, 0.1)) !important;
     color: rgba(255, 255, 255, 0.88) !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.18),
-        0 18px 54px rgba(2, 6, 23, 0.12) !important;
-    backdrop-filter: blur(18px) saturate(1.12) brightness(0.92);
-    -webkit-backdrop-filter: blur(18px) saturate(1.12) brightness(0.92);
+    box-shadow: var(--article-glass-shadow, 0 18px 54px rgba(2, 6, 23, 0.12)) !important;
+    -webkit-backdrop-filter: var(--section-filter);
+    backdrop-filter: var(--section-filter);
 }
 
 .article-detail-view-with-page-background .article-detail-license *,
@@ -1280,47 +1453,15 @@ function normalizeCoverWatermark(watermark = {}) {
 }
 
 :global(.dark .article-detail-page-background)::after {
-    background:
-        linear-gradient(
-            180deg,
-            rgba(2, 6, 23, 0.58) 0%,
-            rgba(2, 6, 23, 0.44) 18rem,
-            rgba(2, 6, 23, 0.38) 34rem,
-            rgba(2, 6, 23, 0.46) 100%
-        ),
-        radial-gradient(
-            circle at 18% 8%,
-            rgba(255, 255, 255, 0.06),
-            transparent 30%
-        );
-}
-
-:global(.dark .article-detail-view-with-page-background .article-detail-content) {
     background: transparent;
-    border-color: transparent;
-    box-shadow: none;
 }
 
 :global(.dark .article-detail-view-page-background-transparent .article-detail-content) {
     border-color: rgba(226, 232, 240, 0.08);
-    background: transparent;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        0 10px 42px rgba(0, 0, 0, 0.08);
 }
 
-:global(.dark .article-detail-view-page-background-glass .article-detail-content) {
-    border-color: rgba(226, 232, 240, 0.12);
-    background:
-        linear-gradient(
-            135deg,
-            rgba(15, 23, 42, 0.16),
-            rgba(15, 23, 42, 0.04)
-        ),
-        rgba(15, 23, 42, 0.02);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 24px 90px rgba(0, 0, 0, 0.22);
+:global(.dark .article-detail-view-page-background-glass) {
+    --article-glass-tint: rgb(2 6 23 / 16%);
 }
 
 :global(.dark .article-detail-view-with-page-background .article-detail-content table) {
@@ -1366,10 +1507,9 @@ function normalizeCoverWatermark(watermark = {}) {
     color: rgba(219, 234, 254, 0.98) !important;
 }
 
-:global(.dark .article-detail-view-with-page-background .article-detail-content)
-    :deep(code:not(pre code)) {
+:global(.dark .article-detail-view-with-page-background .article-detail-content code:not(pre code)) {
     border-color: rgba(147, 197, 253, 0.22);
-    background: rgba(255, 255, 255, 0.08) !important;
+    background: var(--article-glass-tint, rgba(255, 255, 255, 0.08)) !important;
 }
 
 .article-detail-header-with-background {
@@ -1391,18 +1531,7 @@ function normalizeCoverWatermark(watermark = {}) {
     position: absolute;
     inset: 0;
     z-index: 0;
-    background:
-        linear-gradient(
-            180deg,
-            rgba(15, 23, 42, 0.24) 0%,
-            rgba(15, 23, 42, 0.58) 46%,
-            rgba(15, 23, 42, 0.9) 100%
-        ),
-        radial-gradient(
-            circle at 16% 18%,
-            rgba(255, 255, 255, 0.16),
-            transparent 34%
-        );
+    background: transparent;
     pointer-events: none;
 }
 
@@ -1457,12 +1586,7 @@ function normalizeCoverWatermark(watermark = {}) {
     }
 
     .article-detail-page-background::after {
-        background: linear-gradient(
-            180deg,
-            rgba(15, 23, 42, 0.62) 0%,
-            rgba(15, 23, 42, 0.52) 18rem,
-            rgba(15, 23, 42, 0.48) 100%
-        );
+        background: transparent;
     }
 
     .article-detail-view-with-page-background {
@@ -1475,14 +1599,12 @@ function normalizeCoverWatermark(watermark = {}) {
         padding-top: 2.75rem;
     }
 
-    .article-detail-view-with-page-background .article-detail-content {
-        padding: 1rem;
+    .article-detail-view-with-page-background .article-reading-pane {
         border-radius: 1rem;
     }
 
-    .article-detail-view-page-background-glass .article-detail-content {
-        backdrop-filter: blur(14px) saturate(1.1);
-        -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    .article-detail-view-with-page-background .article-detail-content {
+        padding: 1rem;
     }
 
     .article-detail-header-with-background {
@@ -1864,17 +1986,15 @@ function normalizeCoverWatermark(watermark = {}) {
     .article-detail-view-with-page-background
         .article-detail-content
         :deep(table),
-    .article-detail-view-with-page-background .article-detail-license,
-    .article-detail-view-with-page-background .article-detail-related,
-    .article-detail-view-with-page-background
+    .article-detail-view-page-background-transparent .article-detail-license,
+    .article-detail-view-page-background-transparent .article-detail-related,
+    .article-detail-view-page-background-transparent
         :deep(.article-sponsor-section),
-    .article-detail-view-with-page-background
+    .article-detail-view-page-background-transparent
         :deep(.article-comment-section),
-    .article-detail-view-page-background-glass .article-detail-content,
     .article-detail-cover-watermark {
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
     }
-
 }
 </style>

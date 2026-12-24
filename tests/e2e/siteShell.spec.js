@@ -40,6 +40,48 @@ test.describe('prerendered pages', () => {
     await expect(page.locator('#app[data-vue-prerendered="true"] .article-detail-shell')).toBeVisible()
     await expect(page.locator('.article-content')).not.toBeEmpty()
   })
+
+  test('links the index pages to content without JavaScript', async ({ page }) => {
+    const main = page.locator('.theme-content-column')
+    for (const [path, selector] of [['category', '.taxonomy-row'], ['tag', '.taxonomy-tag-pill']]) {
+      await page.goto(sitePath(path))
+      await expect(main.locator(selector).first()).toHaveAttribute('href', /\S+/u)
+      await expect(main.locator('.taxonomy-post').first()).toHaveAttribute('href', /\/article\//u)
+    }
+
+    await page.goto(sitePath('archive'))
+    const year = main.locator('.archive-year-link').first()
+    const count = Number.parseInt(await year.locator('.archive-year-count').innerText(), 10)
+    await year.click()
+    await expect(main.locator('.archive-year-link')).toHaveCount(0)
+    await expect(main.locator('.archive-article-row')).toHaveCount(count)
+  })
+})
+
+test('places mobile archive dates above the entries and centers dots on the axis', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(sitePath('archive'))
+  await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+
+  for (const view of ['overview', 'year']) {
+    if (view === 'year') {
+      await page.locator('.archive-year-link').first().click()
+      await expect(page.locator('.archive-year-link')).toHaveCount(0)
+    }
+    const day = page.locator('.archive-day').first()
+    await expect(day).toBeVisible()
+    const layout = await day.evaluate(el => {
+      const axis = el.closest('.archive-timeline')
+      const line = getComputedStyle(axis, '::before')
+      const x = axis.getBoundingClientRect().left + parseFloat(line.left) + parseFloat(line.width) / 2
+      const dot = el.querySelector('.archive-day-dot').getBoundingClientRect()
+      const date = el.querySelector('.archive-day-date').getBoundingClientRect()
+      const entry = el.querySelector('.archive-article-row').getBoundingClientRect()
+      return { offset: Math.abs(x - dot.left - dot.width / 2), gap: entry.top - date.bottom }
+    })
+    expect(layout.offset).toBeLessThan(0.5)
+    expect(layout.gap).toBeGreaterThanOrEqual(0)
+  }
 })
 
 test('keeps the same prerendered article list visible while hydration starts', async ({ page }) => {
@@ -79,6 +121,81 @@ test('hydrates the prerendered homepage in place', async ({ page }) => {
   await expect(page.locator('[data-static-preview="true"]')).toHaveCount(0)
   await expect(page.locator('.article-feed-card')).toHaveCount(5)
   expect(hydrationMessages).toEqual([])
+})
+
+test('keeps the transparent navigation surface while content scrolls behind it', async ({ page, browserName }) => {
+  await installCoverFixture(page, COVER_FIXTURE)
+  await page.goto(sitePath('/'))
+  await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+
+  const bar = page.locator('.site-header')
+  const main = page.locator('.theme-main')
+  const first = page.locator('.article-feed-card').first()
+  const glass = () => bar.evaluate(async el => {
+    await new Promise(resolve => requestAnimationFrame(resolve))
+    const pane = getComputedStyle(el, '::before')
+    const rim = getComputedStyle(el, '::after')
+    return {
+      filter: pane.backdropFilter || pane.webkitBackdropFilter,
+      color: pane.backgroundColor,
+      image: pane.backgroundImage,
+      rim: rim.boxShadow,
+      fill: rim.backgroundColor
+    }
+  })
+  const start = await glass()
+  expect(start.color).toBe('rgba(0, 0, 0, 0)')
+  expect(start.image).toBe('none')
+  expect(start.fill).toBe('rgba(0, 0, 0, 0)')
+  expect(start.rim).toContain('inset')
+  expect(start.filter).not.toMatch(/blur|brightness|contrast|saturate/)
+  if (browserName === 'chromium') expect(start.filter).toContain('#filling-glass-edge')
+  const height = (await bar.boundingBox()).height
+  const y = (await first.boundingBox()).y
+  expect(y).toBeGreaterThan(height)
+  await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(bar).toHaveCSS('backdrop-filter', 'none')
+  for (const selector of ['.site-header-leading-title', '.site-brand-description', '.site-header-nav-label']) {
+    const label = bar.locator(selector).first()
+    await expect(label).toHaveCSS('text-shadow', 'none')
+    await expect(label).toHaveCSS('-webkit-text-stroke-width', '0px')
+  }
+  await expect(bar.locator('.site-header-action svg').first()).toHaveCSS('filter', 'none')
+  await expect(bar.locator('.site-header-nav-caret').first()).toHaveCSS('filter', 'none')
+  await expect(first.locator('.article-feed-card-overlay')).toHaveCSS('background-image', 'none')
+  for (const top of [14, y]) {
+    await main.evaluate((el, top) => { el.scrollTop = top }, top)
+    expect(await glass()).toEqual(start)
+  }
+  expect((await bar.boundingBox()).y).toBe(0)
+  expect((await main.boundingBox()).y).toBe(0)
+  expect((await first.boundingBox()).y).toBeLessThan(height)
+  await expect(first.locator('.article-feed-card-content')).not.toHaveCSS('clip-path', 'none')
+  await expect(first.locator('.article-feed-card-overlay')).not.toHaveCSS('clip-path', 'none')
+  await expect(first.locator('img')).toHaveCSS('clip-path', 'none')
+  expect((await page.locator('.theme-sidebar-column').boundingBox()).y).toBeGreaterThanOrEqual(height)
+  await main.evaluate(el => { el.scrollTop = 0 })
+  expect(await glass()).toEqual(start)
+})
+
+test('keeps the cover background inside the border and sidebar tags separated', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await installCoverFixture(page, COVER_FIXTURE)
+  await page.goto(sitePath('/'))
+
+  const card = page.locator('.article-feed-card-with-cover').first()
+  await expect(card).toHaveCSS('background-clip', 'padding-box')
+  await expect(card).toHaveCSS('box-shadow', 'none')
+  await expect(page.locator('.theme-skip-link')).toHaveCSS('box-shadow', 'none')
+
+  const tags = page.locator('.sidebar-container-desktop .sidebar-nav-item-tag')
+  await expect(tags.nth(1)).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const separated = await tags.evaluateAll(links => {
+    const boxes = links.map(link => link.getBoundingClientRect())
+    return boxes.slice(1).every((box, i) => box.top >= boxes[i].bottom || box.left > boxes[i].right)
+  })
+  expect(separated).toBe(true)
 })
 
 test('hydrates the article list with one prioritized cover and native lazy loading', async ({ page }) => {

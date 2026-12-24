@@ -281,15 +281,6 @@ function getCardItemClass(item) {
 </script>
 
 <style scoped>
-.menu-page-card-cover-with-image::after {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 38% 0 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, transparent, rgba(15, 23, 42, 0.58));
-}
-
 .menu-page-card-cover-with-image .article-card-category {
   border: 1px solid rgba(255, 255, 255, 0.24);
   background: rgba(15, 23, 42, 0.5) !important;

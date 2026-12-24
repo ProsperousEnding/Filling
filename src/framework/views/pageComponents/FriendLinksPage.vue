@@ -1,6 +1,6 @@
 <template>
   <div class="friend-links-page">
-    <div v-if="contentBlocks.length > 0" class="friend-links-intro theme-list-card rounded-2xl p-5 sm:p-6">
+    <div v-if="contentBlocks.length > 0" class="friend-links-intro theme-list-card p-5 sm:p-6">
       <p
         v-for="block in contentBlocks"
         :key="block"
@@ -80,7 +80,7 @@
 
     <section
       v-if="application.enabled"
-      class="friend-links-application theme-list-card rounded-2xl p-5 sm:p-6"
+      class="friend-links-application theme-list-card p-5 sm:p-6"
     >
       <div class="friend-links-application-head">
         <p class="friend-links-application-kicker">交换友链</p>
@@ -155,7 +155,7 @@
 
     <section
       v-if="hasFooterContent"
-      class="friend-links-footer theme-list-card rounded-2xl p-5 sm:p-6"
+      class="friend-links-footer theme-list-card p-5 sm:p-6"
     >
       <h2 v-if="pageConfig.footerTitle" class="friend-links-footer-title">
         {{ pageConfig.footerTitle }}
@@ -323,6 +323,17 @@ function normalizeColumnCount(value, fallback, min, max) {
   gap: 1.25rem;
 }
 
+.friend-links-page :is(.theme-list-card, .friend-link-card) {
+  border-radius: var(--theme-radius-panel);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.friend-links-page :deep(a:focus-visible) {
+  outline: 2px solid var(--theme-link);
+  outline-offset: 2px;
+}
+
 .friend-links-intro {
   display: grid;
   gap: 0.9rem;
@@ -330,47 +341,48 @@ function normalizeColumnCount(value, fallback, min, max) {
 
 .friend-links-intro-copy {
   margin: 0;
-  color: rgb(71 85 105);
   line-height: 1.85;
-  overflow-wrap: anywhere;
 }
 
 .friend-links-grid {
   --friend-links-columns: 2;
   --friend-links-wide-columns: 3;
   display: grid;
-  gap: 1.2rem;
-  grid-template-columns: 1fr;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .friend-link-card {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
+  gap: 0.875rem;
+  padding: 1.125rem;
   text-decoration: none;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  transition: border-color var(--theme-motion-fast);
 }
 
-.friend-link-card:hover {
-  transform: translateY(-3px);
+.friend-link-card:is(:hover, :focus-visible) {
+  border-color: var(--theme-border-strong);
+}
+
+.friend-link-card:is(:hover, :focus-visible) .friend-link-action-row {
+  color: var(--theme-link-hover);
 }
 
 .friend-link-card-head {
   display: flex;
-  align-items: flex-start;
-  gap: 0.95rem;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .friend-link-avatar-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 1rem;
-  background: linear-gradient(180deg, rgba(219, 234, 254, 0.76), rgba(239, 246, 255, 0.96));
-  border: 1px solid rgba(191, 219, 254, 0.95);
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--theme-radius-item);
+  background: var(--theme-accent-soft);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -382,7 +394,7 @@ function normalizeColumnCount(value, fallback, min, max) {
 }
 
 .friend-link-avatar-fallback {
-  color: rgb(37 99 235);
+  color: var(--theme-link);
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -393,8 +405,8 @@ function normalizeColumnCount(value, fallback, min, max) {
 
 .friend-link-title {
   margin: 0;
-  color: rgb(15 23 42);
-  font-size: 1.02rem;
+  color: var(--theme-heading-color);
+  font-size: var(--font-size-base);
   line-height: 1.35;
   font-weight: 700;
   letter-spacing: 0;
@@ -403,7 +415,7 @@ function normalizeColumnCount(value, fallback, min, max) {
 
 .friend-link-host {
   margin: 0.18rem 0 0;
-  color: rgb(100 116 139);
+  color: var(--theme-text-soft);
   font-size: 0.8rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -411,8 +423,9 @@ function normalizeColumnCount(value, fallback, min, max) {
 
 .friend-link-description {
   margin: 0;
-  color: rgb(71 85 105);
-  line-height: 1.75;
+  color: var(--theme-body-color);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
@@ -427,11 +440,11 @@ function normalizeColumnCount(value, fallback, min, max) {
   align-items: center;
   min-height: 1.5rem;
   padding: 0.18rem 0.58rem;
-  border-radius: 9999px;
-  background: rgba(239, 246, 255, 0.95);
-  color: rgb(37 99 235);
-  font-size: 0.72rem;
-  font-weight: 600;
+  border-radius: var(--theme-radius-control);
+  background: var(--theme-chip-surface);
+  color: var(--theme-text-soft);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   line-height: 1.2;
 }
 
@@ -450,9 +463,10 @@ function normalizeColumnCount(value, fallback, min, max) {
   gap: 0.4rem;
   margin-top: auto;
   width: 100%;
-  color: rgb(37 99 235);
+  color: var(--theme-link);
   font-size: 0.84rem;
   font-weight: 600;
+  transition: color var(--theme-motion-fast);
 }
 
 .friend-link-action-icon {
@@ -472,7 +486,7 @@ function normalizeColumnCount(value, fallback, min, max) {
 
 .friend-links-application-kicker {
   margin: 0;
-  color: rgb(148 163 184);
+  color: var(--theme-text-soft);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0;
@@ -481,15 +495,16 @@ function normalizeColumnCount(value, fallback, min, max) {
 
 .friend-links-application-title {
   margin: 0;
-  color: rgb(15 23 42);
-  font-size: 1.2rem;
+  color: var(--theme-heading-color);
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.35;
   letter-spacing: 0;
 }
 
 .friend-links-application-description {
   margin: 0;
-  color: rgb(71 85 105);
+  color: var(--theme-text-soft);
   line-height: 1.8;
 }
 
@@ -499,16 +514,9 @@ function normalizeColumnCount(value, fallback, min, max) {
   grid-template-columns: 1fr;
 }
 
-.friend-links-application-panel {
-  padding: 1rem 1.05rem;
-  border-radius: 1.1rem;
-  border: 1px solid rgba(226, 232, 240, 0.92);
-  background: rgba(248, 250, 252, 0.82);
-}
-
 .friend-links-application-panel-title {
-  margin: 0 0 0.75rem;
-  color: rgb(15 23 42);
+  margin: 0 0 0.625rem;
+  color: var(--theme-heading-color);
   font-size: 0.96rem;
   line-height: 1.4;
   font-weight: 700;
@@ -519,27 +527,21 @@ function normalizeColumnCount(value, fallback, min, max) {
   gap: 0.55rem;
   margin: 0;
   padding-left: 1.1rem;
-  color: rgb(71 85 105);
+  list-style: disc;
   line-height: 1.75;
 }
 
 .friend-links-application-list-item::marker {
-  color: rgb(37 99 235);
-}
-
-.friend-links-application-template-shell {
-  display: grid;
-  gap: 0.75rem;
+  color: var(--theme-link);
 }
 
 .friend-links-application-template {
   margin: 0;
   padding: 1rem 1.05rem;
   overflow-x: auto;
-  border-radius: 1.1rem;
-  border: 1px solid rgba(191, 219, 254, 0.85);
-  background: linear-gradient(180deg, rgba(239, 246, 255, 0.92), rgba(248, 250, 252, 0.98));
-  color: rgb(30 41 59);
+  border-radius: var(--theme-radius-item);
+  background: var(--theme-chip-surface);
+  color: var(--theme-body-color);
   font-size: 0.86rem;
   line-height: 1.75;
   white-space: pre-wrap;
@@ -559,23 +561,23 @@ function normalizeColumnCount(value, fallback, min, max) {
   justify-content: center;
   min-height: 2.5rem;
   padding: 0.55rem 1rem;
-  border-radius: 9999px;
-  background: rgba(37, 99, 235, 0.1);
-  color: rgb(37 99 235);
-  font-size: 0.88rem;
-  font-weight: 700;
+  border-radius: var(--theme-radius-item);
+  background: var(--theme-accent-softer);
+  color: var(--theme-link);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.18s ease, transform 0.18s ease;
+  transition: color var(--theme-motion-fast), background-color var(--theme-motion-fast);
 }
 
-.friend-links-application-contact-link:hover {
-  background: rgba(37, 99, 235, 0.14);
-  transform: translateY(-1px);
+.friend-links-application-contact-link:is(:hover, :focus-visible) {
+  background: var(--theme-accent-soft);
+  color: var(--theme-link-hover);
 }
 
 .friend-links-application-contact-text {
   margin: 0;
-  color: rgb(71 85 105);
+  color: var(--theme-body-color);
   line-height: 1.75;
 }
 
@@ -586,7 +588,7 @@ function normalizeColumnCount(value, fallback, min, max) {
 
 .friend-links-footer-title {
   margin: 0;
-  color: rgb(15 23 42);
+  color: var(--theme-heading-color);
   font-size: 1.15rem;
   line-height: 1.35;
   letter-spacing: 0;
@@ -600,13 +602,13 @@ function normalizeColumnCount(value, fallback, min, max) {
 .friend-links-footer-paragraph,
 .friend-links-footer-html {
   margin: 0;
-  color: rgb(71 85 105);
+  color: var(--theme-body-color);
   line-height: 1.85;
   overflow-wrap: anywhere;
 }
 
 .friend-links-footer-html :deep(a) {
-  color: rgb(37 99 235);
+  color: var(--theme-link);
   font-weight: 600;
   text-decoration: none;
 }
@@ -641,28 +643,11 @@ function normalizeColumnCount(value, fallback, min, max) {
     padding: 1rem;
   }
 
-  .friend-link-avatar-shell {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.9rem;
-  }
-
-  .friend-link-title {
-    font-size: 0.98rem;
-  }
-
-  .friend-link-description,
   .friend-links-application-description,
   .friend-links-application-list,
   .friend-links-application-contact-text {
     font-size: 0.95rem;
     line-height: 1.7;
-  }
-
-  .friend-links-application-panel,
-  .friend-links-application-template {
-    padding: 0.9rem;
-    border-radius: 0.95rem;
   }
 
   .friend-links-application-contact-link {
