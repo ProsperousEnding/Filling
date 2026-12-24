@@ -1,4 +1,4 @@
-export const GALLERY_IMAGE = /\/images\/.+\.(?:avif|gif|jpe?g|png|webp)$/iu
+export const GALLERY_IMAGE = /(?:\/images\/.+|https:\/\/picdock\.wmxhub\.com\/i\/.+)\.(?:avif|gif|jpe?g|png|webp)$/iu
 
 const rawBasePath = String(process.env.PLAYWRIGHT_BASE_PATH || '/').trim()
 const normalizedBasePath = rawBasePath === '/'
