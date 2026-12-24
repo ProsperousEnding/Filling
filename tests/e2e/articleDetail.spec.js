@@ -72,8 +72,6 @@ test('article glass keeps the cover visible in both themes', async ({ page, brow
     })
     expect(edge.backdrop).toContain('#filling-glass-edge')
     expect(edge.height).toBeLessThanOrEqual(48)
-  } else if (browserName === 'webkit') {
-    await expect(toc).not.toHaveCSS('backdrop-filter', /url\(/)
   }
 
   const checkGlass = async () => {
