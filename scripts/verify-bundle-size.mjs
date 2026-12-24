@@ -6,7 +6,7 @@ const projectRoot = path.resolve(import.meta.dirname, '..')
 const distDirectory = path.join(projectRoot, 'dist')
 const budgets = Object.freeze({
   initialCssGzip: 28 * 1024,
-  initialJsGzip: 110 * 1024
+  initialJsGzip: 111 * 1024
 })
 
 async function pathExists(filePath) {

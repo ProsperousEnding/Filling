@@ -107,7 +107,7 @@ const siteConfig = {
           4
         ]
       ],
-      "picdock": "__FILLING_PICDOCK_COVERS__"
+      "picdock": "__PICDOCK_POOL__"
     },
     "list": {
       "show_cover": true,

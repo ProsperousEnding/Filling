@@ -30,7 +30,7 @@ export const SITE_CONFIG_OUTPUT_FILE = path.join(
 export const PICDOCK_COVERS_OUTPUT_FILE = path.join(
   ROOT_DIR,
   'public',
-  'picdock-covers.json'
+  'picdock-covers.js'
 )
 const MANAGED_CONFIG_PATHS = new Set(
   CONFIG_FILE_DEFINITIONS.map(definition => definition.path)
@@ -170,7 +170,7 @@ function serializeSiteConfig(configs) {
           ...configs.cover,
           source_urls: {
             ...sources,
-            picdock: picdockPool.length > 0 ? '__FILLING_PICDOCK_COVERS__' : []
+            picdock: picdockPool.length > 0 ? '__PICDOCK_POOL__' : []
           }
         }
       }
@@ -253,7 +253,11 @@ export async function generateSiteConfig() {
 
   const picdockPool = configs.cover?.source_urls?.picdock
   if (Array.isArray(picdockPool)) {
-    await writeFile(PICDOCK_COVERS_OUTPUT_FILE, `${JSON.stringify(picdockPool)}\n`, 'utf8')
+    await writeFile(
+      PICDOCK_COVERS_OUTPUT_FILE,
+      `globalThis.__PICDOCK_POOL__=${JSON.stringify(picdockPool)}\n`,
+      'utf8'
+    )
   }
 
   const output = [

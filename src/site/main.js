@@ -33,22 +33,8 @@ function canHydratePrerenderedRoot(root) {
   }
 }
 
-async function loadPicdockCoverPool() {
-  try {
-    const response = await fetch(`${import.meta.env.BASE_URL}picdock-covers.json`, {
-      cache: 'force-cache'
-    })
-    const pool = response.ok ? await response.json() : []
-    globalThis.__FILLING_PICDOCK_COVERS__ = Array.isArray(pool) ? pool : []
-  } catch {
-    globalThis.__FILLING_PICDOCK_COVERS__ = []
-  }
-}
-
 async function bootstrap() {
   if (redirectToCanonicalDirectoryUrl()) return
-
-  await loadPicdockCoverPool()
 
   const staticRoot = document.querySelector('#app[data-vue-prerendered="true"]')
   const prerenderedRoot = canHydratePrerenderedRoot(staticRoot) ? staticRoot : null
