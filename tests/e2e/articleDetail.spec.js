@@ -10,7 +10,7 @@ const COVER_FIXTURE = `
   </svg>
 `
 const HIGH_RES_COVER_FIXTURE = `
-  <svg xmlns="http://www.w3.org/2000/svg" width="3600" height="1890" viewBox="0 0 3600 1890">
+  <svg xmlns="http://www.w3.org/2000/svg" width="4200" height="2205" viewBox="0 0 3600 1890">
     <rect width="3600" height="1890" fill="#172554" />
     <rect x="1800" width="1800" height="1890" fill="#be123c" />
   </svg>
@@ -51,42 +51,49 @@ test('article page keeps one proportional cover across theme changes', async ({ 
   expect(getCoverRequestCount()).toBe(1)
 })
 
-test('article glass keeps the cover visible in both themes', async ({ page, browserName }) => {
+test('the article and its table of contents share clear glass in both themes', async ({ page, browserName }) => {
   await openArticleWithCoverFixture(page)
   const article = page.locator('.article-detail-view-page-background-glass')
   const theme = page.locator('html')
   const initialTheme = await theme.getAttribute('data-theme')
   const toc = article.locator('.article-toc')
   const body = article.locator('.article-detail-content')
-
-  // Refraction belongs on small backdrops only, never on a full article or its text.
-  await expect(body).toHaveCSS('filter', 'none')
-  await expect(body).not.toHaveCSS('backdrop-filter', /url\(/)
-  await expect(toc).toHaveCSS('filter', 'none')
-  if (browserName === 'chromium') {
-    await expect(page.locator('#filling-glass-edge feDisplacementMap')).toHaveCount(1)
-    await expect(toc).toHaveCSS('backdrop-filter', /#filling-glass-edge/)
-    const edge = await article.locator('.article-reading-pane').evaluate(element => {
-      const style = getComputedStyle(element, '::before')
-      return { height: parseFloat(style.height), backdrop: style.backdropFilter }
-    })
-    expect(edge.backdrop).toContain('#filling-glass-edge')
-    expect(edge.height).toBeLessThanOrEqual(48)
-  }
+  const license = article.locator('.article-detail-license')
+  await expect(page.locator('#filling-glass-edge feDisplacementMap')).toHaveCount(1)
 
   const checkGlass = async () => {
     await expect(page.locator('.site-header-nav-link').first()).toHaveCSS('color', 'rgb(255, 255, 255)')
     await expect(page.locator('.site-header-nav-link').first()).toHaveCSS('text-shadow', 'none')
-    for (const selector of ['.article-toc', '.article-detail-content', '.article-detail-license']) {
-      const surface = article.locator(selector)
-      await expect(surface).toHaveCSS('background-image', /linear-gradient/)
-      await expect(surface).toHaveCSS('backdrop-filter', /blur\((?:[12](?:\.\d+)?|3)px\)/)
-      const alpha = await surface.evaluate(element => {
-        const color = getComputedStyle(element).backgroundColor
-        return color.startsWith('rgba(') ? Number(color.slice(5, -1).split(',')[3]) : 1
+    for (const surface of [toc, body, license]) {
+      await expect(surface).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(surface).toHaveCSS('background-image', 'none')
+      await expect(surface).toHaveCSS('filter', 'none')
+      await expect(surface).toHaveCSS('box-shadow', /inset/)
+    }
+    const rim = await toc.evaluate(el => getComputedStyle(el).boxShadow)
+    await expect(body).toHaveCSS('box-shadow', rim)
+    await expect(body).toHaveCSS('backdrop-filter', 'none')
+    await expect(license).toHaveCSS('backdrop-filter', 'none')
+
+    // Keep the navigation lens on the short edges, leaving the full text area clear.
+    const lens = await page.locator('.site-header').evaluate(header => {
+      const style = getComputedStyle(header, '::before')
+      return style.backdropFilter || style.webkitBackdropFilter
+    })
+    if (browserName === 'chromium') expect(lens).toContain('#filling-glass-edge')
+    await expect(toc).toHaveCSS('backdrop-filter', lens)
+    const edges = await article.locator('.article-reading-pane').evaluate(el =>
+      ['::before', '::after'].map(pseudo => {
+        const style = getComputedStyle(el, pseudo)
+        return {
+          height: parseFloat(style.height),
+          filter: style.backdropFilter || style.webkitBackdropFilter
+        }
       })
-      expect(alpha).toBeGreaterThan(0)
-      expect(alpha).toBeLessThanOrEqual(0.2)
+    )
+    for (const edge of edges) {
+      expect(edge.filter).toBe(lens)
+      expect(edge.height).toBeLessThanOrEqual(48)
     }
   }
 
@@ -128,6 +135,28 @@ test('high-resolution article page background follows the internal scroll withou
 
   await page.locator('.theme-main').evaluate(element => { element.scrollTop = 180 })
   await expect.poll(() => cover.evaluate(image => image.getBoundingClientRect().top)).toBeLessThan(before.top)
+})
+
+test('high-resolution article page uses a full-bleed cover on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openArticleWithCoverFixture(page, HIGH_RES_COVER_FIXTURE)
+
+  const cover = page.locator(COVER_SELECTOR)
+  await expect(page.locator('.article-detail-view')).toHaveClass(/article-detail-view-page-background-high-quality/)
+  await expect(cover).toHaveCSS('object-fit', 'cover')
+  await expect.poll(async () => cover.evaluate(image => {
+    const rect = image.getBoundingClientRect()
+    return { top: Math.round(rect.top), width: Math.round(rect.width), height: Math.round(rect.height) }
+  })).toEqual({ top: 0, width: 390, height: 844 })
+
+  await page.locator('.theme-main').evaluate(element => { element.scrollTop = 420 })
+  const body = page.locator('.article-detail-content')
+  await expect.poll(() => body.evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(0)
+  await expect(page.locator('.article-detail-page-background')).toHaveCSS('position', 'fixed')
+  await expect.poll(() => cover.evaluate(image => image.getBoundingClientRect().top)).toBe(0)
+  // A second copy inside the scrolling text can drift away from the fixed wallpaper.
+  const src = await cover.getAttribute('src')
+  await expect(body.locator(`img[src="${src}"]`)).toHaveCount(0)
 })
 
 test('the same cover falls back to fixed fill on a 4K viewport when its pixels are insufficient', async ({ page }) => {

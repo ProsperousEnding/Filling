@@ -1100,28 +1100,30 @@ function normalizeCoverWatermark(watermark = {}) {
     object-position: center;
 }
 
-/* Full-resolution covers can keep their complete aspect ratio while the page scrolls. */
-.article-detail-view-page-background-high-quality .article-detail-page-background {
-    position: absolute;
-    inset: calc(-1 * var(--overlap, 0px)) auto 0 50%;
-    width: 100vw;
-    min-height: calc(100% + var(--overlap, 0px));
-    transform: translateX(-50%);
-}
+/* Keep the fixed, full-screen wallpaper on phones even for large landscape images. */
+@media (min-width: 641px) {
+    .article-detail-view-page-background-high-quality .article-detail-page-background {
+        position: absolute;
+        inset: calc(-1 * var(--overlap, 0px)) auto 0 50%;
+        width: 100vw;
+        min-height: calc(100% + var(--overlap, 0px));
+        transform: translateX(-50%);
+    }
 
-.article-detail-view-page-background-high-quality
-    .article-detail-page-background-image {
-    top: 0;
-    right: auto;
-    bottom: auto;
-    left: 50%;
-    width: auto;
-    max-width: 100%;
-    height: auto;
-    max-height: none;
-    transform: translateX(-50%);
-    object-fit: contain;
-    object-position: center top;
+    .article-detail-view-page-background-high-quality
+        .article-detail-page-background-image {
+        top: 0;
+        right: auto;
+        bottom: auto;
+        left: 50%;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        max-height: none;
+        transform: translateX(-50%);
+        object-fit: contain;
+        object-position: center top;
+    }
 }
 
 .article-detail-page-background::after {
@@ -1201,12 +1203,11 @@ function normalizeCoverWatermark(watermark = {}) {
     --article-page-background-code-color: var(--theme-on-image, #fff);
     --article-page-background-text-shadow: 0 1px 3px rgb(2 6 23 / 55%);
     --article-page-background-heading-shadow: 0 2px 6px rgb(2 6 23 / 46%);
-    --article-glass-tint: rgb(8 18 36 / 10%);
-    --article-glass-surface: var(--glass-sheen), var(--article-glass-tint);
-    --article-glass-border: rgb(255 255 255 / 12%) rgb(255 255 255 / 9%)
-        rgb(2 6 23 / 12%) rgb(255 255 255 / 12%);
-    --article-glass-shadow: var(--glass-rim), 0 6px 24px rgb(2 6 23 / 9%);
-    --article-glass-filter: blur(1.5px) saturate(1.16);
+    --article-glass-tint: transparent;
+    --article-glass-surface: transparent;
+    --article-glass-border: transparent;
+    --article-glass-shadow: var(--glass-rim), 0 1px 3px #0001;
+    --article-glass-filter: none;
 }
 
 /* Restrict displacement to two narrow strips, even on very long articles. */
@@ -1224,7 +1225,6 @@ function normalizeCoverWatermark(watermark = {}) {
     height: 36px;
     border-radius: inherit;
     pointer-events: none;
-    backdrop-filter: var(--glass-lens, none);
     mask-image: linear-gradient(var(--edge-direction), black 32%, transparent 52%);
 }
 
@@ -1245,16 +1245,17 @@ function normalizeCoverWatermark(watermark = {}) {
     border-color: var(--article-glass-border);
     background: var(--article-glass-surface);
     box-shadow: var(--article-glass-shadow);
-    -webkit-backdrop-filter: var(--article-glass-filter);
-    backdrop-filter: var(--article-glass-filter);
+}
+
+.article-detail-view-page-background-glass .article-reading-pane::before,
+.article-detail-view-page-background-glass .article-reading-pane::after,
+.article-detail-view-page-background-glass :deep(.article-toc) {
+    -webkit-backdrop-filter: var(--glass-lens, none);
+    backdrop-filter: var(--glass-lens, none);
 }
 
 .article-detail-view-page-background-glass :deep(.article-toc a) {
     color: inherit;
-}
-
-.article-detail-view-page-background-glass :deep(.article-toc) {
-    backdrop-filter: blur(1px) var(--glass-lens,) saturate(1.22);
 }
 
 .article-detail-view-page-background-glass .article-detail-content :deep(li::marker) {
@@ -1460,10 +1461,6 @@ function normalizeCoverWatermark(watermark = {}) {
     border-color: rgba(226, 232, 240, 0.08);
 }
 
-:global(.dark .article-detail-view-page-background-glass) {
-    --article-glass-tint: rgb(2 6 23 / 16%);
-}
-
 :global(.dark .article-detail-view-with-page-background .article-detail-content table) {
     border-color: rgba(255, 255, 255, 0.26);
     background: rgba(15, 23, 42, 0.68);
@@ -1587,6 +1584,11 @@ function normalizeCoverWatermark(watermark = {}) {
 
     .article-detail-page-background::after {
         background: transparent;
+    }
+
+    .article-detail-view-page-background-high-quality
+        .article-detail-page-background-image {
+        object-position: center 35%;
     }
 
     .article-detail-view-with-page-background {
