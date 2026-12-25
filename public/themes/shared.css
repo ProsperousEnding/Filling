@@ -386,6 +386,10 @@ a {
   border-top: 1px solid var(--theme-header-border) !important;
 }
 
+:root .theme-main:has(.article-detail-page-background) .site-footer {
+  background: var(--theme-panel-strong) !important;
+}
+
 :root .site-footer-label,
 :root .site-footer-text,
 :root .site-footer-note {

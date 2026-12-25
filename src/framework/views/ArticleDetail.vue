@@ -1106,6 +1106,7 @@ function normalizeCoverWatermark(watermark = {}) {
         position: absolute;
         inset: calc(-1 * var(--overlap, 0px)) auto 0 50%;
         width: 100vw;
+        background-color: #111827;
         min-height: calc(100% + var(--overlap, 0px));
         transform: translateX(-50%);
     }
@@ -1123,6 +1124,7 @@ function normalizeCoverWatermark(watermark = {}) {
         transform: translateX(-50%);
         object-fit: contain;
         object-position: center top;
+        mask-image: linear-gradient(to bottom, #000 78%, transparent);
     }
 }
 

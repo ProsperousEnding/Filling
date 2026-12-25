@@ -281,6 +281,11 @@ function getCardItemClass(item) {
 </script>
 
 <style scoped>
+/* History restoration already positions the list when images settle. */
+.menu-page-card-list {
+  overflow-anchor: none;
+}
+
 .menu-page-card-cover-with-image .article-card-category {
   border: 1px solid rgba(255, 255, 255, 0.24);
   background: rgba(15, 23, 42, 0.5) !important;

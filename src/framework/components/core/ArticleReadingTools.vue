@@ -84,7 +84,14 @@ function updateProgress() {
 }
 
 function returnToTop() {
-  if (route.hash) router.replace({ path: route.path, query: route.query, hash: '' })
+  window.removeEventListener('load', alignInitialHeading)
+  cancelAnimationFrame(anchorFrame)
+  if (route.hash || window.location.hash) {
+    // WebKit can keep aligning a reloaded fragment after replaceState.
+    // Clear the native target first, then let the router remove the trailing #.
+    window.location.replace('#')
+    router.replace({ path: route.path, query: route.query, hash: '' })
+  }
   viewport.querySelector('main')?.focus({ preventScroll: true })
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   viewport.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })

@@ -120,6 +120,8 @@ test('high-resolution article page background follows the internal scroll withou
   const cover = page.locator(COVER_SELECTOR)
   await expect(page.locator('.article-detail-view')).toHaveClass(/article-detail-view-page-background-high-quality/)
   await expect(cover).toHaveCSS('object-fit', 'contain')
+  await expect(cover).toHaveCSS('mask-image', /linear-gradient/u)
+  await expect(page.locator('.article-detail-page-background')).toHaveCSS('background-color', 'rgb(17, 24, 39)')
   const before = await cover.evaluate(image => {
     const rect = image.getBoundingClientRect()
     return {
