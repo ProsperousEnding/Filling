@@ -18,12 +18,18 @@
       {{ commentConfig.notReadyText }}
     </div>
 
-    <div v-else ref="containerRef" class="article-comment-embed min-h-[160px]"></div>
+    <template v-else>
+      <div v-if="loadFailed" role="status">
+        评论加载失败，请检查网络连接。
+        <button type="button" class="underline" @click="retryCount++">重新加载评论</button>
+      </div>
+      <div v-show="!loadFailed" ref="containerRef" class="article-comment-embed min-h-[160px]"></div>
+    </template>
   </section>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useConfigStore } from '../../stores/config'
 
@@ -223,7 +229,6 @@ const embedSignature = computed(() => JSON.stringify({
     || props.article?.title
     || ''
   ).trim(),
-  theme: commentConfig.value.provider === 'utterances' ? resolvedTheme.value : '',
   repo: giscusConfig.value.repo,
   repoId: giscusConfig.value.repoId,
   category: giscusConfig.value.category,
@@ -243,24 +248,66 @@ const embedSignature = computed(() => JSON.stringify({
   utterancesCrossorigin: utterancesConfig.value.crossorigin
 }))
 
-// Async page hydration can resolve the embed container after setup.
-watch([embedSignature, containerRef], () => {
-  if (containerRef.value) renderEmbed()
+const loadFailed = ref(false)
+const retryCount = ref(0)
+
+// The guestbook and the giscus sign-in callback must initialize immediately.
+watch([embedSignature, containerRef, retryCount], ([, container], _, onCleanup) => {
+  loadFailed.value = false
+  if (!container || !commentConfig.value.enabled || !commentConfig.value.ready) return
+
+  let observer
+  let timer
+  let script
+  let disposed = false
+  function fail() {
+    clearTimeout(timer)
+    container.replaceChildren()
+    loadFailed.value = true
+  }
+  function onLoad(event) {
+    if (event.target instanceof HTMLIFrameElement) {
+      clearTimeout(timer)
+      updateTheme(resolvedTheme.value)
+    }
+  }
+  function load() {
+    if (disposed || script) return
+    observer?.disconnect()
+    script = commentConfig.value.provider === 'utterances'
+      ? createUtterancesScript()
+      : createGiscusScript()
+    // The observer already delays article embeds. Do not start a timeout for a
+    // browser-deferred iframe on guestbooks or sign-in callbacks.
+    if (commentConfig.value.provider === 'giscus') script.dataset.loading = 'eager'
+    script.onerror = fail
+    container.addEventListener('load', onLoad, true)
+    timer = setTimeout(fail, 15000)
+    container.appendChild(script)
+  }
+
+  onCleanup(() => {
+    disposed = true
+    if (script) script.onerror = null
+    clearTimeout(timer)
+    observer?.disconnect()
+    container.removeEventListener('load', onLoad, true)
+    container.replaceChildren()
+  })
+
+  const eager = !props.article || (commentConfig.value.provider === 'giscus'
+    && (giscusConfig.value.loading === 'eager' || route.query.giscus != null))
+  if (eager || typeof IntersectionObserver !== 'function') {
+    load()
+  } else {
+    observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) load()
+    }, { rootMargin: '480px 0px' })
+    observer.observe(container)
+  }
 }, { flush: 'post' })
 
-watch(resolvedTheme, (nextTheme) => {
-  updateTheme(nextTheme)
-})
-
-onBeforeUnmount(() => {
-  clearEmbed()
-})
-
-function clearEmbed() {
-  if (containerRef.value) {
-    containerRef.value.innerHTML = ''
-  }
-}
+watch(resolvedTheme, updateTheme)
 
 function setScriptAttribute(script, key, value) {
   const normalizedValue = String(value || '').trim()
@@ -270,27 +317,7 @@ function setScriptAttribute(script, key, value) {
   }
 }
 
-function renderEmbed() {
-  clearEmbed()
-
-  if (
-    typeof window === 'undefined'
-    || !containerRef.value
-    || !commentConfig.value.enabled
-    || !commentConfig.value.ready
-  ) {
-    return
-  }
-
-  if (commentConfig.value.provider === 'utterances') {
-    renderUtterancesEmbed()
-    return
-  }
-
-  renderGiscusEmbed()
-}
-
-function renderGiscusEmbed() {
+function createGiscusScript() {
   const script = document.createElement('script')
   script.src = GISCUS_SCRIPT_SRC
   script.async = true
@@ -307,13 +334,12 @@ function renderGiscusEmbed() {
   setScriptAttribute(script, 'emit-metadata', giscusConfig.value.emitMetadata ? '1' : '0')
   setScriptAttribute(script, 'input-position', giscusConfig.value.inputPosition)
   setScriptAttribute(script, 'lang', giscusConfig.value.lang)
-  setScriptAttribute(script, 'loading', giscusConfig.value.loading)
   setScriptAttribute(script, 'theme', resolvedTheme.value)
 
-  containerRef.value.appendChild(script)
+  return script
 }
 
-function renderUtterancesEmbed() {
+function createUtterancesScript() {
   const script = document.createElement('script')
   script.src = UTTERANCES_SCRIPT_SRC
   script.async = true
@@ -331,22 +357,14 @@ function renderUtterancesEmbed() {
   }
 
   script.setAttribute('theme', resolvedTheme.value)
-  containerRef.value.appendChild(script)
+  return script
 }
 
 function updateTheme(theme) {
-  if (
-    typeof window === 'undefined'
-    || !commentConfig.value.enabled
-    || !commentConfig.value.ready
-    || commentConfig.value.provider !== 'giscus'
-  ) {
-    return
-  }
-
-  const iframe = containerRef.value?.querySelector('iframe.giscus-frame')
-
-  if (!iframe?.contentWindow) {
+  const iframe = containerRef.value?.querySelector('iframe')
+  if (!iframe?.contentWindow) return
+  if (commentConfig.value.provider === 'utterances') {
+    iframe.contentWindow.postMessage({ type: 'set-theme', theme }, 'https://utteranc.es')
     return
   }
 

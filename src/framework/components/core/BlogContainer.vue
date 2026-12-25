@@ -44,8 +44,8 @@
 
       <!-- 头部 -->
       <Header />
-      <AnnouncementBar />
-      <AnalyticsScripts />
+      <AnnouncementBar v-if="configStore.announcement?.enabled" />
+      <AnalyticsScripts v-if="configStore.analyticsConfig?.enabled" />
       <FontAssets />
       <CodeBlockEnhancer v-if="shouldEnhanceMarkdown" />
 
@@ -79,11 +79,9 @@
 <script setup>
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import AnalyticsScripts from './AnalyticsScripts.vue'
 import FontAssets from './FontAssets.vue'
 import GlassRefraction from './GlassRefraction.vue'
 import Header from '../layout/Header.vue'
-import AnnouncementBar from '../layout/AnnouncementBar.vue'
 import Footer from '../layout/Footer.vue'
 import Sidebar from '../layout/Sidebar.vue'
 import { useConfigStore } from '../../stores/config'
@@ -97,6 +95,8 @@ const props = defineProps({
   }
 })
 
+const AnalyticsScripts = defineAsyncComponent(() => import('./AnalyticsScripts.vue'))
+const AnnouncementBar = defineAsyncComponent(() => import('../layout/AnnouncementBar.vue'))
 const CodeBlockEnhancer = defineAsyncComponent(() => import('./CodeBlockEnhancer.vue'))
 
 const configStore = useConfigStore()

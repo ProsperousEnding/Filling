@@ -33,6 +33,7 @@ test('mounts one guestbook widget on direct load and refresh', async ({ page }) 
   await page.goto(sitePath('/guestbook'))
   const widget = page.locator('.article-comment-embed iframe')
   await expect(widget).toHaveCount(1)
+  await expect(page.locator('.article-comment-embed script')).toHaveAttribute('data-loading', 'eager')
   await page.reload()
   await expect(widget).toHaveCount(1)
   await page.getByRole('button', { name: '切换主题' }).click()
@@ -303,4 +304,36 @@ test('gallery serves real images and copies working Markdown links', async ({ pa
   expect(await page.evaluate(() => window.copiedImage)).toBe(link)
   await card.getByRole('button', { name: '复制 Markdown' }).click()
   expect(await page.evaluate(() => window.copiedImage)).toBe(`![](${link})`)
+})
+
+test('defers article comments and retries a blocked provider once on demand', async ({ page }) => {
+  let attempts = 0
+  await page.route('https://giscus.app/client.js', route => {
+    attempts += 1
+    if (attempts === 1) return route.abort()
+    return route.fallback()
+  })
+  await page.goto(articlePath)
+  await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+  await expect(page.locator('.article-comment-embed')).toBeAttached()
+  expect(attempts).toBe(0)
+  await page.locator('.article-comment-embed').scrollIntoViewIfNeeded()
+  await page.getByRole('button', { name: '重新加载评论' }).click()
+  await expect(page.locator('.article-comment-embed iframe')).toHaveCount(1)
+  await page.getByRole('button', { name: '切换主题' }).click()
+  await expect(page.locator('.article-comment-embed iframe')).toHaveCount(1)
+  expect(attempts).toBe(2)
+})
+
+test('loads the comment sign-in callback before the article is scrolled', async ({ page }) => {
+  await page.goto(articlePath + '?giscus=test')
+  await expect(page.locator('.article-comment-embed iframe')).toHaveCount(1)
+})
+
+test('friend links render on direct navigation without horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(sitePath('/friends'))
+  await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+  await expect(page.locator('.friend-link-card').first()).toBeVisible()
+  expect(await page.locator('.friend-links-page').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
 })
