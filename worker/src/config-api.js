@@ -128,7 +128,9 @@ export async function getConfigs(request, env, fetchImpl = fetch) {
   const authentication = await requireAdminSession(request, env, fetchImpl)
   const configuration = await loadManagedConfiguration(authentication, fetchImpl)
   const validation = getValidationResult(configuration.files, configuration.contentSources)
+  const { owner, repo, branch } = authentication.settings
   const response = jsonResponse({
+    repository: { owner, repo, branch },
     headOid: configuration.headOid,
     files: configuration.files,
     contentSources: configuration.contentSources,

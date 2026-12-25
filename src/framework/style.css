@@ -615,7 +615,7 @@ a.animated-underline:hover {
   background-size: 100% 100%;
 }
 
-button {
+button:not(:where(.admin-shell *)) {
   font-family: var(--font-sans);
   border-radius: var(--radius-md);
   border: none;
@@ -631,7 +631,7 @@ button {
   overflow: hidden;
 }
 
-button::after {
+button:not(:where(.admin-shell *))::after {
   content: '';
   position: absolute;
   top: 0;
@@ -643,20 +643,20 @@ button::after {
   pointer-events: none;
 }
 
-button:hover {
+button:not(:where(.admin-shell *)):hover {
   background-color: var(--color-gray-200);
   transform: translateY(-1px);
 }
 
-button:hover::after {
+button:not(:where(.admin-shell *)):hover::after {
   background-color: rgba(0, 0, 0, 0.05);
 }
 
-button:active {
+button:not(:where(.admin-shell *)):active {
   transform: translateY(1px);
 }
 
-button:focus:not(:where(.site-header *)) {
+button:not(:where(.admin-shell *)):focus:not(:where(.site-header *)) {
   outline: none;
   box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
 }
@@ -829,12 +829,12 @@ label {
   color: var(--color-gray-100);
 }
 
-:root.dark button:not(:where(.site-header *, .search-bar *)) {
+:root.dark button:not(:where(.site-header *, .search-bar *, .admin-shell *)) {
   background-color: rgba(142, 142, 147, 0.15);
   color: var(--color-gray-300);
 }
 
-:root.dark button:not(:where(.site-header *, .search-bar *)):hover {
+:root.dark button:not(:where(.site-header *, .search-bar *, .admin-shell *)):hover {
   background-color: rgba(142, 142, 147, 0.25);
 }
 
@@ -847,9 +847,7 @@ label {
   -webkit-backdrop-filter: blur(10px);
 }
 
-:root.dark input,
-:root.dark textarea,
-:root.dark select {
+:root.dark :is(input, textarea, select):not(:where(.admin-shell *)) {
   color: var(--color-gray-300);
   background-color: rgba(38, 38, 42, 0.8);
   border-color: var(--color-gray-700);

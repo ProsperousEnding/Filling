@@ -29,5 +29,7 @@ test('admin config diff formats values for compact publish review', () => {
   assert.equal(formatAdminDiffValue(undefined), '未设置')
   assert.equal(formatAdminDiffValue(false), '关闭')
   assert.equal(formatAdminDiffValue(''), '空值')
+  assert.equal(formatAdminDiffValue({ name: 'Vue', url: 'https://vuejs.org' }), 'Vue · https://vuejs.org')
+  assert.equal(formatAdminDiffValue(['a', 'b']), '共 2 项')
   assert.equal(formatAdminDiffValue('123456', 5), '1234…')
 })

@@ -365,6 +365,7 @@ const ARRAY_ITEM_TEMPLATES = Object.freeze({
 })
 
 const FIELD_LABELS = Object.freeze({
+  seo: '搜索与分享',
   title: '标题',
   subtitle: '副标题',
   description: '说明',
@@ -638,7 +639,7 @@ const FIELD_HINTS = Object.freeze({
   'comment.giscus.category_id': '从 giscus.app 生成配置后复制 Category ID。',
   'comment.utterances.repo': '格式为 owner/repo，并确保仓库已安装 Utterances。',
   'guestbook.contact_url': '支持站内路径、HTTPS、邮箱和电话链接。',
-  'announcement.id': '发布新公告时修改此值，已关闭公告才会重新出现。',
+  'announcement.id': '换新公告时填写新版本号，例如 2026-12-25。曾关闭公告的读者就能重新看到它。',
   'analytics.provider': '一次只启用一个统计服务；选择关闭时不会加载任何统计脚本。',
   'font.preload': '“标记字体”只预加载明确标记的字体文件，通常更合适。',
   'font.base_size': '支持数字、px 或 rem，例如 16px、1rem。',

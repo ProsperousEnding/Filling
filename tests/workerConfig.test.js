@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { CONFIG_FILE_DEFINITIONS } from '../src/framework/config/configManifest.js'
-import { createContentSourceManifest, updateConfigs, validateConfigs } from '../worker/src/config-api.js'
+import { createContentSourceManifest, getConfigs, updateConfigs, validateConfigs } from '../worker/src/config-api.js'
 import {
   getValidationResult,
   normalizeRequestedFiles
@@ -228,6 +228,14 @@ test('validation only reuses immutable files for the same repository and head', 
     assert.ok(file, 'Unexpected request ' + url)
     return Response.json({ type: 'file', encoding: 'base64', content: encodeBase64(file.content), sha: file.sha })
   }
+  const configResponse = await getConfigs(
+    new Request('https://example.org/api/config', { headers }), TEST_WORKER_ENV, fetchImpl
+  )
+  const config = await configResponse.json()
+  assert.deepEqual(config.repository, {
+    owner: TEST_WORKER_ENV.GITHUB_OWNER, repo: TEST_WORKER_ENV.GITHUB_REPO, branch: TEST_WORKER_ENV.GITHUB_BRANCH
+  })
+
   const validate = async (env = TEST_WORKER_ENV) => {
     calls.length = 0
     const response = await validateConfigs(new Request('https://example.org/api/config/validate', {

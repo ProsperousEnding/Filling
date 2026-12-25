@@ -4,7 +4,7 @@
       <template v-if="!excludedKeys.includes(key) && isFieldVisible(key)">
       <section v-if="isObject(value)" class="admin-field-group">
         <header class="admin-field-group-header">
-          <h3>{{ getFieldLabel(key) }}</h3>
+          <h3>{{ fieldLabel(key) }}</h3>
           <p v-if="getHint(key)">{{ getHint(key) }}</p>
         </header>
 
@@ -21,14 +21,14 @@
         <template v-if="isObjectArray(key, value)">
           <div class="admin-field-array-header">
             <div>
-              <h3>{{ getFieldLabel(key) }}</h3>
+              <h3>{{ fieldLabel(key) }}</h3>
               <p>{{ value.length > 0 ? `共 ${value.length} 项` : '暂时没有内容' }}</p>
             </div>
             <button
               type="button"
               class="admin-icon-command"
-              :aria-label="`新增${getFieldLabel(key)}`"
-              :title="`新增${getFieldLabel(key)}`"
+              :aria-label="`新增${fieldLabel(key)}`"
+              :title="`新增${fieldLabel(key)}`"
               @click="addArrayItem(key, value)"
             >
               <Plus aria-hidden="true" />
@@ -66,7 +66,7 @@
         </template>
 
         <template v-else>
-          <label :for="fieldId(key)">{{ getFieldLabel(key) }}</label>
+          <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
           <textarea
             :id="fieldId(key)"
             class="admin-control admin-control-list"
@@ -82,7 +82,7 @@
 
       <div v-else-if="typeof value === 'boolean'" class="admin-field-row admin-field-toggle-row">
         <div>
-          <label :for="fieldId(key)">{{ getFieldLabel(key) }}</label>
+          <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
           <small v-if="getHint(key)" class="admin-field-hint">{{ getHint(key) }}</small>
         </div>
         <button
@@ -99,7 +99,7 @@
       </div>
 
       <div v-else class="admin-field-row">
-        <label :for="fieldId(key)">{{ getFieldLabel(key) }}</label>
+        <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
 
         <div class="admin-field-control">
           <select
@@ -128,7 +128,7 @@
               :id="`${fieldId(key)}-picker`"
               type="color"
               :value="value"
-              :aria-label="`${getFieldLabel(key)}颜色选择`"
+              :aria-label="`${fieldLabel(key)}颜色选择`"
               @input="updateValue(key, $event.target.value)"
             />
             <input
@@ -349,6 +349,24 @@ function getOptions(key) {
 
 function isFieldVisible(key) {
   return isAdminFieldVisible(buildPath(key), props.rootModel)
+}
+
+const FIELD_TITLES = {
+  'site.title': '站点名称',
+  'site.description': '站点简介',
+  'site.footer.text': '版权文字',
+  'site.home_articles.mode': '文章来源',
+  'cover.fallback': '未指定封面时',
+  'announcement.enabled': '显示公告',
+  'announcement.id': '公告版本',
+  'comment.provider': '评论服务',
+  'comment.giscus': 'Giscus',
+  'comment.utterances': 'Utterances',
+  'analytics.provider': '统计服务'
+}
+
+function fieldLabel(key) {
+  return FIELD_TITLES[buildPath(key)] || getFieldLabel(key)
 }
 
 function getHint(key) {

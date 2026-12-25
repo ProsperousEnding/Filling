@@ -4,6 +4,8 @@
 
 项目已经包含 Worker API 和 `/admin/config` 管理页面。完成本页的变量配置、GitHub App 设置和 Worker 部署后即可使用。
 
+升级时请同时更新站点和 Worker。后台从已登录的配置接口读取目标仓库与分支，生成“写文章”和“编辑”链接。旧版 Worker 未返回仓库信息时，这两个入口会隐藏。各页面的操作说明见[管理后台使用说明](./admin-workspace.md)。
+
 ## 服务地址
 
 - 博客地址：`https://filling.initzo.com`

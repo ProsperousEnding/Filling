@@ -20,7 +20,7 @@ function collectDiff(before, after, path, changes) {
 
   if (isPlainObject(before) && isPlainObject(after)) {
     const keys = new Set([...Object.keys(before), ...Object.keys(after)])
-    keys.forEach((key) => {
+    keys.forEach(key => {
       collectDiff(before[key], after[key], appendPath(path, key), changes)
     })
     return
@@ -45,9 +45,12 @@ export function formatAdminDiffValue(value, maxLength = 80) {
   if (value === '') return '空值'
   if (typeof value === 'boolean') return value ? '开启' : '关闭'
 
-  const text = typeof value === 'string'
-    ? value
-    : JSON.stringify(value)
+  if (Array.isArray(value)) return '共 ' + value.length + ' 项'
+  const text = isPlainObject(value)
+    ? [value.name || value.title || value.label || value.key, value.url || value.path]
+        .filter(Boolean)
+        .join(' · ') || '共 ' + Object.keys(value).length + ' 个字段'
+    : String(value)
   if (!text) return String(value)
   return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text
 }
