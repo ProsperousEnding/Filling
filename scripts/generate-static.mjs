@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { buildThumbnails } from './gallery-thumbnails.mjs'
 import {
   configureBlogRoutePatterns,
   getArchivePath,
@@ -806,12 +807,14 @@ async function writeImageGallery() {
   validateImageProvenance(imagePaths, provenance)
 
   const template = await readFile(new URL('./image-gallery.html', import.meta.url), 'utf8')
+  const thumbnails = await buildThumbnails(directory, paths)
   const galleryData = paths.map(file => {
     const url = file.split('/').map(part => encodeURIComponent(part)
       .replaceAll('(', '%28').replaceAll(')', '%29')).join('/')
     const record = provenance.get(`/images/${file}`)
     return {
       label: file,
+      thumbnail: thumbnails.get(file),
       url: `./${url}`,
       sourceName: record.sourceName,
       sourceUrl: record.sourceUrl,

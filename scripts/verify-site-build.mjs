@@ -96,8 +96,13 @@ assert.equal(galleryHtml.includes('data-gallery-search'), true)
 assert.equal(galleryHtml.includes('data-gallery-source'), true)
 assert.equal(galleryHtml.includes('data-gallery-license'), true)
 assert.equal(galleryHtml.includes('data-page-size="24"'), true)
-assert.equal(galleryHtml.includes('const galleryData = ['), true)
-assert.equal((galleryHtml.match(/"label":"/gu) || []).length, provenance.size)
+const galleryData = JSON.parse(galleryHtml.match(/const galleryData = (\[.*\])/u)[1])
+assert.equal(galleryData.length, provenance.size)
+const previews = new Set(await readdir(path.join(distDir, 'gallery-thumbnails')))
+for (const item of galleryData) {
+  assert.ok(item.url.startsWith('./') && item.thumbnail.startsWith('../gallery-thumbnails/'))
+  assert.ok(previews.has(path.posix.basename(item.thumbnail)), 'Missing preview for ' + item.label)
+}
 assert.equal((galleryHtml.match(/<article\b/gu) || []).length, 1)
 
 console.log('Static site routes, metadata, and deployment files verified.')

@@ -288,7 +288,7 @@
           ? `<a class="source-link" href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.sourceName)}</a>`
           : `<span>${escapeHtml(item.sourceName)}</span>`
         return `<article>
-          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.label)}" loading="lazy"></a>
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener"><img decoding="async" src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.label)}" loading="lazy"></a>
           <strong>${escapeHtml(item.label)}</strong>
           <div class="source" data-source="${escapeHtml(item.sourceName)}" data-license="${escapeHtml(item.licenseStatus)}">
             <span>来源 ${source}</span>
