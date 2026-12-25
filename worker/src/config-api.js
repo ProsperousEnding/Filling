@@ -28,10 +28,19 @@ function getAccessToken(authentication) {
   return authentication.session.oauth.accessToken
 }
 
-async function loadManagedConfiguration(authentication, fetchImpl = fetch) {
+// A Worker isolate serves one site in normal use. Retain only its last validated
+// snapshot, never a token, a request, a pending promise, or a user's edits.
+let validationSnapshot
+
+async function loadManagedConfiguration(authentication, fetchImpl = fetch, forValidation = false) {
   const { settings } = authentication
   const accessToken = getAccessToken(authentication)
   const headOid = await getRepositoryHead(settings, accessToken, fetchImpl)
+  const key = JSON.stringify([settings.owner, settings.repo, headOid])
+  if (forValidation && validationSnapshot?.key === key) {
+    return validationSnapshot.configuration
+  }
+
   const [files, repositoryTree] = await Promise.all([
     Promise.all(CONFIG_FILE_DEFINITIONS.map(async (definition) => {
       const file = await getRepositoryFile(
@@ -51,7 +60,9 @@ async function loadManagedConfiguration(authentication, fetchImpl = fetch) {
     getRepositoryTree(settings, accessToken, headOid, fetchImpl)
   ])
 
-  return { headOid, files, contentSources: createContentSourceManifest(repositoryTree) }
+  const configuration = { headOid, files, contentSources: createContentSourceManifest(repositoryTree) }
+  if (forValidation) validationSnapshot = { key, configuration }
+  return configuration
 }
 
 function createContentSourceManifest(repositoryTree = []) {
@@ -132,7 +143,7 @@ export async function validateConfigs(request, env, fetchImpl = fetch) {
   requireRequestOrigin(request, authentication.settings.adminOrigin)
   const body = await readJsonBody(request)
   const requestedFiles = normalizeRequestedFiles(body.files)
-  const remote = await loadManagedConfiguration(authentication, fetchImpl)
+  const remote = await loadManagedConfiguration(authentication, fetchImpl, true)
   const validation = getValidationResult(
     mergeConfigFiles(remote.files, requestedFiles),
     remote.contentSources

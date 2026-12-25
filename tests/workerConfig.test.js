@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { CONFIG_FILE_DEFINITIONS } from '../src/framework/config/configManifest.js'
-import { createContentSourceManifest, updateConfigs } from '../worker/src/config-api.js'
+import { createContentSourceManifest, updateConfigs, validateConfigs } from '../worker/src/config-api.js'
 import {
   getValidationResult,
   normalizeRequestedFiles
@@ -208,4 +208,48 @@ test('publishing creates one atomic commit containing only changed allowlisted f
   })
   assert.equal(input.fileChanges.additions.length, 1)
   assert.equal(input.fileChanges.additions[0].path, 'blog/config/theme.toml')
+})
+
+test('validation only reuses immutable files for the same repository and head', async () => {
+  const local = await loadLocalConfigFiles()
+  let head = 'c'.repeat(40)
+  const headers = {
+    'Content-Type': 'application/json',
+    Cookie: await createAdminCookie(),
+    Origin: TEST_WORKER_ENV.ADMIN_ORIGIN
+  }
+  const files = [{ key: 'links', content: 'friend_links = []' }]
+  const calls = []
+  const fetchImpl = async (url) => {
+    calls.push(url)
+    if (url.includes('/commits/')) return Response.json({ sha: head })
+    if (url.includes('/git/trees/')) return Response.json({ truncated: false, tree: [] })
+    const file = local.find(item => url.includes('/contents/' + item.path))
+    assert.ok(file, 'Unexpected request ' + url)
+    return Response.json({ type: 'file', encoding: 'base64', content: encodeBase64(file.content), sha: file.sha })
+  }
+  const validate = async (env = TEST_WORKER_ENV) => {
+    calls.length = 0
+    const response = await validateConfigs(new Request('https://example.org/api/config/validate', {
+      method: 'POST', headers, body: JSON.stringify({ files })
+    }), env, fetchImpl)
+    assert.equal(response.status, 200)
+    return calls.length
+  }
+
+  assert.equal(await validate(), local.length + 2)
+  assert.equal(await validate(), 1)
+  assert.ok(calls[0].includes('/commits/'))
+  head = 'd'.repeat(40)
+  assert.equal(await validate(), local.length + 2)
+  assert.equal(await validate(), 1)
+  assert.equal(await validate({ ...TEST_WORKER_ENV, GITHUB_REPO: 'Other' }), local.length + 2)
+  assert.equal(await validate(), local.length + 2)
+
+  const request = new Request('https://example.org/api/config', {
+    method: 'PUT', headers, body: JSON.stringify({ expectedHeadOid: HEAD_OID, files })
+  })
+  calls.length = 0
+  await assert.rejects(updateConfigs(request, TEST_WORKER_ENV, fetchImpl), { status: 409 })
+  assert.equal(calls.length, local.length + 2)
 })
