@@ -4,21 +4,13 @@ import {
   menuPageUsesFolderSource,
   stripMenuCollectionDetail
 } from '../../utils/menuPageSource.js'
+import * as parser from './menuPageSourceParser.js'
 
 const menuFileLoaders = import.meta.glob('/blog/content/**/*.md', {
   query: '?raw',
   import: 'default'
 })
 const menuCollectionCache = new Map()
-let menuPageSourceParserPromise = null
-
-function loadMenuPageSourceParser() {
-  if (!menuPageSourceParserPromise) {
-    menuPageSourceParserPromise = import('./menuPageSourceParser.js')
-  }
-
-  return menuPageSourceParserPromise
-}
 
 function getRuntimeConfig(context) {
   return typeof context?.getConfig === 'function'
@@ -31,7 +23,6 @@ function serializeConfigCacheKey(config = {}) {
 }
 
 async function loadMenuContextSource(page, context) {
-  const parser = await loadMenuPageSourceParser()
   const sourcePath = parser.resolveMenuContentSourcePath(page?.file)
   const sourceLoader = menuFileLoaders[sourcePath]
 
@@ -62,7 +53,6 @@ async function loadMenuCollectionSource(page, context) {
 }
 
 async function loadMenuCollectionRecords(page, context) {
-  const parser = await loadMenuPageSourceParser()
   const folderPrefix = parser.resolveMenuContentFolderPrefix(page?.folder)
   const pagePath = String(page?.path || '').trim()
   const configStore = getRuntimeConfig(context)
@@ -133,8 +123,7 @@ export async function loadMenuPageItemDetail(page, itemId) {
     return null
   }
 
-  const { normalizeMenuCollectionItemId } = await loadMenuPageSourceParser()
-  const normalizedItemId = normalizeMenuCollectionItemId(itemId)
+  const normalizedItemId = parser.normalizeMenuCollectionItemId(itemId)
 
   if (!normalizedItemId) {
     return null

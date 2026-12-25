@@ -1,8 +1,6 @@
 import markdownContentService from '@framework/adapters/markdown/contentService'
-import {
-  loadMenuPageItemDetail,
-  loadMenuPageSource
-} from '@framework/adapters/markdown/menuPageSourceService'
+
+const loadMenuService = () => import('@framework/adapters/markdown/menuPageSourceService')
 
 export function createSiteContentAdapter(options = {}) {
   return {
@@ -10,8 +8,14 @@ export function createSiteContentAdapter(options = {}) {
     baseUrl: options.baseUrl || '/',
     rssUrl: `${options.baseUrl || '/'}rss.xml`,
     getConfig: options.getConfig,
-    loadMenuPageItemDetail,
-    loadMenuPageSource
+    async loadMenuPageItemDetail(page, itemId) {
+      const service = await loadMenuService()
+      return service.loadMenuPageItemDetail.call(this, page, itemId)
+    },
+    async loadMenuPageSource(page, componentKey) {
+      const service = await loadMenuService()
+      return service.loadMenuPageSource.call(this, page, componentKey)
+    }
   }
 }
 

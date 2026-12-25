@@ -124,6 +124,22 @@ test('centers desktop navigation independently of the brand and action widths', 
   }
 })
 
+test('loads Markdown from the More menu without a full page navigation', async ({ page }) => {
+  await page.goto(sitePath('/'))
+  await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
+
+  const navigations = []
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+      navigations.push(request.url())
+    }
+  })
+  await page.getByRole('button', { name: '更多', exact: true }).click()
+  await page.getByRole('link', { name: '关于', exact: true }).click()
+  await expect(page.locator('.menu-page-context .article-content')).toContainText('你好，我是 Filling。')
+  expect(navigations).toEqual([])
+})
+
 test('keeps More open across the pointer gap and toggles on consecutive clicks', async ({ page }) => {
   await page.goto(sitePath('/'))
   await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
