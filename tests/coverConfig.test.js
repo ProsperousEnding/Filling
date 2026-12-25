@@ -262,3 +262,17 @@ test('cover normalization exposes only an explicit image optimization endpoint',
 
   assert.equal(config.imageProxyUrl, 'https://images.example.com/image/cover')
 })
+
+test('prerendered covers preserve menu item seeds, fixed covers and explicit overrides', () => {
+  const item = { kind: 'entry', itemId: 'Notes', title: 'Notes' }
+  const coverConfig = {
+    seededStyle: 'picdock',
+    styleUrls: { picdock: new Map([['notes', 'https://example.org/a.webp']]) }
+  }
+  for (const fixed of [true, false]) {
+    const options = { coverConfig: { ...coverConfig, fixed } }
+    assert.equal(resolveDisplayArticleCover(item, options), 'https://example.org/a.webp')
+    assert.equal(resolveDisplayArticleCover({ ...item, cover: '/override.jpg' }, options), '/override.jpg')
+    assert.equal(resolveDisplayArticleCover({ ...item, itemId: 'missing' }, options), '')
+  }
+})

@@ -39,7 +39,7 @@ import {
 } from '../src/framework/utils/pageComponentConfig.js'
 import { normalizeCodeBlockConfig } from '../src/framework/utils/codeBlockConfig.js'
 import { normalizeCoverConfig } from '../src/framework/utils/coverConfig.js'
-import { createSeededArticleCover, resetRuntimeRandomCoverPool, resolveDisplayArticleCover } from '../src/framework/utils/articleCover.js'
+import { createSeededArticleCover, getArticleCoverSeed, resetRuntimeRandomCoverPool, resolveDisplayArticleCover } from '../src/framework/utils/articleCover.js'
 import { installAnalytics } from '../src/framework/utils/analyticsScripts.js'
 import { normalizeAnalyticsConfig } from '../src/framework/utils/analyticsConfig.js'
 import { resolveFeatureMenuConfig } from '../src/framework/utils/featurePageConfig.js'
@@ -1079,6 +1079,7 @@ async function createPageRoutes(context) {
   }))
 
   customPages.forEach(({ page, records, description, imageUrl }) => {
+    context.coverItems.push(...(page.items || []), ...records)
     routes.push({
       path: page.path,
       pageTitle: page.title,
@@ -1214,9 +1215,6 @@ async function main() {
   const codeBlock = normalizeCodeBlockConfig(configs.code_block)
   const markdown = normalizeMarkdownConfig(configs.markdown)
   const cover = normalizeCoverConfig(configs.cover)
-  globalThis.__PICDOCK_POOL__ = Array.isArray(configs.cover?.source_urls?.picdock)
-    ? configs.cover.source_urls.picdock
-    : []
   const articles = await loadArticles(defaultLicense, codeBlock, markdown, cover)
   const contentEntries = loadContentEntries()
   configureBlogRoutePatterns(configs?.site?.routing)
@@ -1248,14 +1246,32 @@ async function main() {
     routePatterns,
     basePath,
     coverPoolSeed,
+    coverItems: [...contentIndexData.articles, ...contentIndexData.entries],
     ssrManifest: JSON.parse(ssrManifestSource),
     renderVueRoute: routePath => renderVueRoute(routePath, {
       baseUrl: basePath,
+      picdockCovers: context.picdockCovers,
       coverPoolSeed
     }),
     pageSize: Number(configs.site?.pagination?.page_size) || 10
   }
   const routes = await createPageRoutes(context)
+  if (cover.enabled && cover.fallback === 'seeded' && cover.seededStyle === 'picdock'
+    && Array.isArray(cover.styleUrls.picdock)) {
+    const seeds = new Set(context.coverItems.map(getArticleCoverSeed))
+    context.picdockCovers = Object.fromEntries([...seeds].map(seed => [
+      seed,
+      createSeededArticleCover(seed, {
+        style: cover.seededStyle,
+        styleUrls: cover.styleUrls,
+        fixed: cover.fixed,
+        randomizePool: !cover.fixed,
+        width: cover.seededWidth,
+        height: cover.seededHeight,
+        format: cover.seededFormat
+      })
+    ]))
+  }
   await Promise.all(routes.map(async (route) => {
     const html = await renderPage(route, context)
     await writeRouteFile(route.path, html)

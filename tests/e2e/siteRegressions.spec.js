@@ -235,6 +235,14 @@ test('renders static and unknown 404 routes without hydration mismatches', async
 })
 
 test('uses the same cover for list, static metadata and the hydrated article', async ({ page }) => {
+  const problems = []
+  page.on('console', message => {
+    if (/hydration/iu.test(message.text())) problems.push(message.text())
+  })
+  await page.route('**/picdock-covers.js', route => {
+    problems.push('unexpected blocking cover pool request')
+    return route.fulfill({ status: 404 })
+  })
   await page.route(GALLERY_IMAGE, (route) =>
     route.fulfill({
       contentType: 'image/svg+xml',
@@ -253,6 +261,7 @@ test('uses the same cover for list, static metadata and the hydrated article', a
   await expect(page.locator('#app')).not.toHaveAttribute('data-vue-prerendered', 'true')
   await expect(page.locator('.article-detail-page-background-image')).toHaveAttribute('src', cover)
   await expect(page.locator('[property="og:image"]')).toHaveAttribute('content', sharedImage)
+  expect(problems).toEqual([])
 })
 
 test('supports article anchors, progress and returning to the top', async ({ page }) => {

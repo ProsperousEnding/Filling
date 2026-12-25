@@ -3,7 +3,7 @@ import { createPinia } from 'pinia'
 
 import App from './App.vue'
 import { createSiteRouter } from './router'
-import { loadAllConfigs } from '@framework/config/configLoader'
+import { loadAllConfigs, needsPicdockPool } from '@framework/config/configLoader'
 import { installBlogRuntimeContext } from '@framework/runtime/runtimeContext'
 import { useConfigStore } from '@framework/stores/config'
 import contentIndex from '@framework/generated/contentIndex.generated.js'
@@ -11,8 +11,18 @@ import { resetRuntimeRandomCoverPool } from '@framework/utils/articleCover'
 import { createSiteContentAdapter } from './contentAdapter'
 
 export async function createSiteApp(options = {}) {
-  resetRuntimeRandomCoverPool(options.coverPoolSeed, contentIndex.articles)
   const baseUrl = options.baseUrl || import.meta.env.BASE_URL
+  const covers = options.prerenderState?.picdockCovers
+  if (!options.ssr && !covers && needsPicdockPool()) {
+    // Development and unrendered entries have no build-time assignments.
+    await new Promise(resolve => {
+      const script = document.createElement('script')
+      script.src = baseUrl + 'picdock-covers.js'
+      script.onload = script.onerror = resolve
+      document.head.appendChild(script)
+    })
+  }
+  resetRuntimeRandomCoverPool(options.coverPoolSeed, contentIndex.articles)
   const app = options.ssr || options.hydrate ? createSSRApp(App) : createApp(App)
   const pinia = createPinia()
   let configStore = null
@@ -33,6 +43,10 @@ export async function createSiteApp(options = {}) {
   await configStore.bootstrapConfig({
     loadStoredTheme: !options.hydrate
   })
+
+  if (covers) {
+    configStore.coverConfig.styleUrls.picdock = new Map(Object.entries(covers))
+  }
 
   const router = createSiteRouter({
     base: baseUrl,

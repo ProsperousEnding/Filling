@@ -8,6 +8,7 @@ export async function render(url, options = {}) {
   const { app, runtimeContext } = await createSiteApp({
     baseUrl,
     coverPoolSeed: options.coverPoolSeed,
+    prerenderState: { picdockCovers: options.picdockCovers },
     history: createMemoryHistory(baseUrl),
     ssr: true,
     url
