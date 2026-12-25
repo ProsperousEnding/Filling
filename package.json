@@ -65,7 +65,7 @@
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/typography": "^0.5.10",
-    "@vitejs/plugin-vue": "^6.0.5",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vue/compiler-sfc": "^3.5.42",
     "@vue/test-utils": "^2.6.0",
     "autoprefixer": "^10.4.17",
