@@ -426,7 +426,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 9999px;
-  background: var(--theme-avatar-surface, #fff);
+  background: var(--theme-avatar-surface, transparent);
   border: 0;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
   flex-shrink: 0;

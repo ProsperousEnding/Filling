@@ -3,7 +3,7 @@
 display_name = "Filling"
 username = "prosperousEnding"
 tagline = "记录前端工程化、静态博客和内容系统。"
-avatar_url = "icons/points.png"
+avatar_url = "icons/profile.webp"
 website = "https://filling.initzo.com"
 
 [[social_links]]

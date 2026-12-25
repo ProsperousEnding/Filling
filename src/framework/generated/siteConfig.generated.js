@@ -132,6 +132,7 @@ const siteConfig = {
       {
         "name": "Vue.js",
         "url": "https://vuejs.org/",
+        "avatar_url": "icons/friends/vue.svg",
         "description": "The Progressive JavaScript Framework",
         "tags": [
           "Vue",
@@ -141,6 +142,7 @@ const siteConfig = {
       {
         "name": "Vite",
         "url": "https://vite.dev/",
+        "avatar_url": "icons/friends/vite.svg",
         "description": "Next Generation Frontend Tooling",
         "tags": [
           "Build Tool",
@@ -150,6 +152,7 @@ const siteConfig = {
       {
         "name": "Pinia",
         "url": "https://pinia.vuejs.org/",
+        "avatar_url": "icons/friends/pinia.svg",
         "description": "The intuitive store for Vue",
         "tags": [
           "Vue",
@@ -159,6 +162,7 @@ const siteConfig = {
       {
         "name": "LINUX DO",
         "url": "https://linux.do/",
+        "avatar_url": "icons/friends/linux-do.svg",
         "description": "新的理想型社区",
         "tags": [
           "Community",
@@ -258,7 +262,7 @@ const siteConfig = {
     "display_name": "Filling",
     "username": "prosperousEnding",
     "tagline": "记录前端工程化、静态博客和内容系统。",
-    "avatar_url": "icons/points.png",
+    "avatar_url": "icons/profile.webp",
     "website": "https://filling.initzo.com",
     "social_links": [
       {
