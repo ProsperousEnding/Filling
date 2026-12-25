@@ -1,6 +1,6 @@
 <template>
   <div class="admin-field-list">
-    <template v-for="(value, key) in modelValue" :key="key">
+    <template v-for="(value, key) in visibleModel" :key="key">
       <template v-if="!excludedKeys.includes(key) && isFieldVisible(key)">
       <section v-if="isObject(value)" class="admin-field-group">
         <header class="admin-field-group-header">
@@ -70,7 +70,8 @@
           <textarea
             :id="fieldId(key)"
             class="admin-control admin-control-list"
-            :value="value.join('\n')"
+            :value="rawLists[key] ?? value.join('\n')"
+            @blur="delete rawLists[key]"
             rows="3"
             placeholder="每行填写一项"
             @input="updateStringList(key, $event.target.value)"
@@ -163,6 +164,7 @@
 </template>
 
 <script setup>
+import { computed, reactive } from 'vue'
 import { Plus, Trash2 } from '@lucide/vue'
 
 import {
@@ -197,6 +199,11 @@ const props = defineProps({
   }
 })
 
+// Expose missing fields on existing links without serializing every default.
+const visibleModel = computed(() => /^links\.friend_links\.\d+$/u.test(props.path)
+  ? { ...getArrayItemTemplate('links.friend_links'), ...props.modelValue }
+  : props.modelValue)
+const rawLists = reactive({})
 const emit = defineEmits(['update:modelValue', 'change'])
 
 const OPTION_LABELS = Object.freeze({
@@ -224,6 +231,7 @@ const OPTION_LABELS = Object.freeze({
   picsum: 'Picsum 摄影',
   cataas: 'Cataas 猫咪',
   github: 'GitHub 图床',
+  picdock: 'PicDock 图床',
   'mwm-anime': 'MWM 二次元',
   'mwm-scenery': 'MWM 风景',
   'paugram-anime': '保罗二次元',
@@ -289,6 +297,7 @@ function updateScalar(key, originalValue, value) {
 }
 
 function updateStringList(key, value) {
+  rawLists[key] = value
   updateValue(
     key,
     String(value || '')

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { loadStoreConfigs } from '../runtime/runtimeContext.js'
 import { normalizeCodeBlockConfig } from '../utils/codeBlockConfig'
 import { normalizeCoverConfig } from '../utils/coverConfig'
+import { normalizeFriendLinkUrl } from '../utils/friendLink.js'
 import { normalizeFontConfig } from '../utils/fontConfig'
 import { normalizeGuestbookConfig } from '../utils/guestbookConfig'
 import { normalizeMarkdownConfig } from '../utils/markdownConfig'
@@ -631,7 +632,7 @@ function normalizeFriendLinks(friendLinks = []) {
     .filter(link => isPlainObject(link))
     .map((link, index) => {
       const name = String(link.name || '').trim()
-      const url = normalizeProfileLinkUrl(link.url)
+      const url = normalizeFriendLinkUrl(link.url)
       const description = String(link.description || '').trim()
       const avatarUrl = normalizeFriendLinkAssetPath(
         link.avatar_url || link.logo_url || link.image_url || link.icon_url || link.avatar || link.logo || link.image

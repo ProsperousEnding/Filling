@@ -3,6 +3,7 @@ import {
   SEEDED_COVER_STYLES,
   normalizeSeededCoverStyle
 } from './articleCover.js'
+import { normalizeFriendLinkUrl } from './friendLink.js'
 import { normalizeAnalyticsProvider } from './analyticsConfig.js'
 import { BUILT_IN_FONT_PRESETS } from './fontConfig.js'
 
@@ -133,6 +134,23 @@ function requireFields(source, fields, basePath, diagnostics) {
         `${basePath}.${field}`,
         `This field is required when ${basePath} is enabled.`
       ))
+    }
+  })
+}
+
+function validateFriendLinks(links, diagnostics) {
+  if (links === undefined) return
+  if (!Array.isArray(links)) {
+    diagnostics.push(createDiagnostic('error', 'invalid-friend-links', 'links.friend_links', '请使用友链列表。'))
+    return
+  }
+  links.forEach((link, index) => {
+    if (link?.enabled === false) return
+    const path = 'links.friend_links.' + index
+    requireFields(link, ['name', 'url'], path, diagnostics)
+    if (hasValue(link?.url) && !normalizeFriendLinkUrl(link.url)) {
+      diagnostics.push(createDiagnostic('error', 'invalid-friend-url', path + '.url',
+        '请填写有效域名或完整的 HTTP、HTTPS 地址。'))
     }
   })
 }
@@ -346,6 +364,7 @@ export function getConfigDiagnostics(configs = {}) {
 
   validateKnownKeys(source, diagnostics)
   validateSiteConfig(source.site, diagnostics)
+  validateFriendLinks(source.links?.friend_links, diagnostics)
   validateThemeConfig(source.theme, diagnostics)
   validateFontConfig(source.font, diagnostics)
   validateCommentConfig(source.comment, diagnostics)

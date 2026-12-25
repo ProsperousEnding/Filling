@@ -27,7 +27,7 @@ function canHydratePrerenderedRoot(root) {
   try {
     const current = new URL(window.location.href)
     const canonicalUrl = new URL(canonical.href, current.origin)
-    return current.pathname === canonicalUrl.pathname
+    return current.pathname.replace(/\/+$/u, '') === canonicalUrl.pathname.replace(/\/+$/u, '')
   } catch {
     return true
   }

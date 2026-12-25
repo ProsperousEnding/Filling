@@ -1088,6 +1088,23 @@ textarea.admin-control {
   color: var(--admin-success);
 }
 
+.admin-conflict {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.75rem;
+}
+
+.admin-conflict pre {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-validation-conflict,
+.admin-validation-unavailable,
+.admin-validation-auth,
 .admin-validation-invalid {
   color: var(--admin-danger);
 }

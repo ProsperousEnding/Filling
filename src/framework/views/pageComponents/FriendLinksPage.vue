@@ -24,13 +24,16 @@
         :key="link.id"
         :href="link.url"
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         class="friend-link-card theme-grid-card"
       >
         <div class="friend-link-card-head">
           <div class="friend-link-avatar-shell">
-            <img
-              v-if="link.avatarUrl"
+            <DeferredImage
+              v-if="link.avatarUrl && !failedAvatars.has(link.avatarUrl)"
+              :key="link.avatarUrl"
+              native-lazy
+              @error="failedAvatars.add(link.avatarUrl)"
               :src="link.avatarUrl"
               :alt="`${link.name} logo`"
               class="friend-link-avatar"
@@ -179,7 +182,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
+import DeferredImage from '../../components/core/DeferredImage.vue'
 import { useConfigStore } from '../../stores/config'
 import { useBlogBaseUrl } from '../../runtime/runtimeContext'
 
@@ -196,6 +200,7 @@ const props = defineProps({
 
 const configStore = useConfigStore()
 const baseUrl = useBlogBaseUrl()
+const failedAvatars = reactive(new Set())
 
 const pageConfig = computed(() => ({
   columns: normalizeColumnCount(configStore.friendLinksPageConfig?.columns, 2, 1, 4),
@@ -298,7 +303,7 @@ function getHostnameLabel(value) {
 }
 
 function getAvatarFallback(name) {
-  return String(name || '?').trim().charAt(0).toUpperCase()
+  return Array.from(name.trim())[0]?.toUpperCase() || '?'
 }
 
 function isExternalHref(value) {

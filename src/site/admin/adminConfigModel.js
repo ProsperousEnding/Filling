@@ -156,6 +156,7 @@ const CONFIG_DEFAULTS = Object.freeze({
     fixed: false,
     source_urls: {
       github: [],
+      picdock: [],
       'mwm-anime': [],
       'mwm-scenery': [],
       'paugram-anime': [],
@@ -329,6 +330,9 @@ const ARRAY_ITEM_TEMPLATES = Object.freeze({
   'links.friend_links': {
     name: '',
     url: '',
+    avatar_url: '',
+    location: '',
+    note: '',
     description: '',
     tags: [],
     enabled: true,
@@ -470,6 +474,7 @@ const FIELD_LABELS = Object.freeze({
   seeded_format: '图片格式',
   seeded_style: '默认图源',
   source_urls: '封面图片池',
+  picdock: 'PicDock 图片',
   github: 'GitHub 图床图片',
   'mwm-anime': 'MWM 二次元图片',
   'mwm-scenery': 'MWM 风景图片',
@@ -617,6 +622,8 @@ const FIELD_HINTS = Object.freeze({
   'site.header.leading_visual.title_size': '支持数字、px 或 rem，例如 18、18px、1rem。',
   'site.home_articles.include_ids': '每行填写一个文章 ID；留空时由模式自动选择。',
   'site.home_articles.exclude_ids': '这里的文章始终不会出现在首页。',
+  'links.friend_links.*.avatar_url': '可填写 public/ 下的路径或完整 HTTPS 地址。留空时显示站点首字。',
+  'links.friend_links.*.url': '可填写域名或完整的 HTTP、HTTPS 地址。',
   'profile.avatar_url': '填写 public/ 下的相对路径或完整 HTTPS 地址。',
   'profile.social_links.*.icon': '推荐使用 github、link、mail 等 Lucide 图标名称。',
   'cover.fallback_image': '填写 public/ 下的相对路径或完整图片地址。',
@@ -774,6 +781,9 @@ export function normalizeFieldPath(path) {
 
 export function getFieldOptions(path, rootModel = {}) {
   const normalizedPath = normalizeFieldPath(path)
+  if (normalizedPath === 'cover.seeded_style') {
+    return [...new Set([...SELECT_OPTIONS[normalizedPath], ...Object.keys(rootModel.source_urls || {})])]
+  }
   if (normalizedPath === 'theme.current_preset') {
     return Object.keys(rootModel.presets || {})
   }
@@ -814,8 +824,9 @@ export function isAdminFieldVisible(path, rootModel = {}) {
     if (normalizedPath === 'cover.fallback_image') return localValue('fallback') === 'image'
     if (normalizedPath === 'cover.fixed') {
       return localValue('fallback') === 'seeded'
-        && ['github', 'mwm-anime', 'mwm-scenery', 'paugram-anime', 'dmoe-anime', 'paugram-bing']
-          .includes(localValue('seeded_style'))
+        && (Array.isArray(rootModel.source_urls?.[rootModel.seeded_style])
+          || ['github', 'mwm-anime', 'mwm-scenery', 'paugram-anime', 'dmoe-anime', 'paugram-bing']
+            .includes(localValue('seeded_style')))
     }
     if (normalizedPath === 'cover.source_urls') {
       return localValue('fallback') === 'seeded'

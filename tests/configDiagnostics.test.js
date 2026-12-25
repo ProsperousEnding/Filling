@@ -127,3 +127,16 @@ test('config diagnostics only requires a pool when fixed random covers are enabl
     false
   )
 })
+
+test('broken friend addresses point to the editor field and disabled rows can be incomplete', () => {
+  const links = { friend_links: [
+    { name: 'Valid', url: 'example.com' },
+    { name: 'Bad', url: 'javascript:alert(1)' },
+    { name: 'Missing host', url: 'https://' },
+    { name: 'Unfinished', enabled: false },
+    { name: '', url: 'https://example.org' }
+  ] }
+  assert.deepEqual(getConfigDiagnostics({ links }).map(item => item.path), [
+    'links.friend_links.1.url', 'links.friend_links.2.url', 'links.friend_links.4.name'
+  ])
+})

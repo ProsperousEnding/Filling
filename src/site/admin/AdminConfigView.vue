@@ -22,6 +22,7 @@
           class="admin-icon-command"
           title="退出登录"
           aria-label="退出登录"
+          :disabled="publishing"
           @click="handleLogout"
         >
           <LogOut aria-hidden="true" />
@@ -78,7 +79,7 @@
       <section class="admin-editor-shell">
         <div class="admin-mobile-file-select">
           <label for="admin-current-file">配置模块</label>
-          <select id="admin-current-file" v-model="selectedKey" class="admin-control">
+          <select id="admin-current-file" :value="selectedKey" class="admin-control" @change="selectFile($event.target.value)">
             <option v-for="file in files" :key="file.key" :value="file.key">
               {{ file.title }}
             </option>
@@ -131,6 +132,21 @@
         </header>
 
         <div v-if="selectedFile" class="admin-editor-content">
+          <div v-if="conflictedFiles.length" class="admin-conflict" role="alert">
+            <p>远端和草稿都修改了同一文件。请比较内容，再决定保留哪个版本。</p>
+            <button
+              v-for="file in conflictedFiles" :key="file.key"
+              type="button" class="admin-command" @click="selectFile(file.key)"
+            >{{ file.title }}</button>
+            <template v-if="selectedFile.conflict">
+              <details>
+                <summary>查看远端 TOML</summary>
+                <pre>{{ selectedFile.originalContent }}</pre>
+              </details>
+              <button type="button" class="admin-command" @click="resolveConflict">保留当前草稿</button>
+              <button type="button" class="admin-command" @click="resetSelectedFile">采用远端版本</button>
+            </template>
+          </div>
           <section v-if="selectedFile.key === 'cover' && editorMode === 'form'" class="admin-cover-picker">
             <header>
               <h2>默认图源</h2>
@@ -199,7 +215,16 @@
             <LoaderCircle v-if="validationState === 'checking'" class="admin-spin" aria-hidden="true" />
             <CircleCheck v-else-if="validationState === 'valid'" aria-hidden="true" />
             <TriangleAlert v-else-if="validationState === 'invalid'" aria-hidden="true" />
-            <span>{{ validationMessage }}</span>
+            <span role="status">{{ validationMessage }}</span>
+            <button
+              v-if="validationState === 'invalid' && firstError"
+              type="button"
+              class="admin-text-command"
+              @click="openDiagnostic(firstError)"
+            >定位问题</button>
+            <a v-if="validationState === 'auth'" class="admin-text-command" :href="loginUrl">重新登录</a>
+            <button v-if="validationState === 'unavailable'" type="button" class="admin-text-command"
+              @click="scheduleValidation">重新检查</button>
           </div>
 
           <div class="admin-publish-actions">
@@ -328,7 +353,7 @@
           <button
             type="button"
             class="admin-command admin-command-primary"
-            :disabled="publishing"
+            :disabled="publishing || validationState !== 'valid' || dirtyFiles.length === 0"
             @click="publishChanges"
           >
             <LoaderCircle v-if="publishing" class="admin-spin" aria-hidden="true" />
@@ -407,6 +432,7 @@ const baselineDiagnostics = ref([])
 const selectedKey = ref('')
 const editorMode = ref('form')
 const diagnostics = ref([])
+const firstError = computed(() => diagnostics.value.find(item => item.level === 'error'))
 const validationState = ref('idle')
 const publishing = ref(false)
 const showPublishReview = ref(false)
@@ -415,8 +441,9 @@ const deployments = ref([])
 const deploymentsLoading = ref(false)
 const toast = ref(null)
 
+const pageRequests = new AbortController()
 let validationTimer = null
-let validationSequence = 0
+let validationController = null
 let deploymentTimer = null
 let pendingDeploymentHeadOid = ''
 let toastTimer = null
@@ -484,6 +511,7 @@ const selectedFile = computed(() => (
 
 const dirtyFiles = computed(() => files.value.filter(isFileDirty))
 
+const conflictedFiles = computed(() => dirtyFiles.value.filter(file => file.conflict))
 const publishReviews = computed(() => dirtyFiles.value.map((file) => {
   try {
     return {
@@ -496,6 +524,9 @@ const publishReviews = computed(() => dirtyFiles.value.map((file) => {
 }))
 
 const validationMessage = computed(() => {
+  if (validationState.value === 'auth') return '登录已失效'
+  if (validationState.value === 'unavailable') return '暂时无法检查配置'
+  if (validationState.value === 'conflict') return '请先处理远端冲突'
   if (validationState.value === 'checking') return '正在检查配置'
   if (validationState.value === 'invalid') return '配置需要修正'
   if (validationState.value === 'valid') return '配置检查通过'
@@ -561,7 +592,8 @@ function isFileDirty(file) {
 
 function selectFile(key) {
   selectedKey.value = key
-  editorMode.value = 'form'
+  editorMode.value = 'toml'
+  setEditorMode('form')
 }
 
 function getDiagnosticFileKey(diagnostic) {
@@ -600,6 +632,7 @@ function formatDiagnosticMessage(diagnostic) {
 }
 
 function showToast(kind, message) {
+  if (pageRequests.signal.aborted) return
   toast.value = { kind, message }
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {
@@ -624,7 +657,9 @@ function persistDraft() {
     localStorage.setItem(ADMIN_DRAFT_STORAGE_KEY, JSON.stringify({
       headOid: headOid.value,
       updatedAt: new Date().toISOString(),
-      files: dirtyFiles.value.map(file => ({ key: file.key, content: file.content }))
+      files: dirtyFiles.value.map(({ key, content, originalContent, conflict }) => ({
+        key, content, originalContent, conflict
+      }))
     }))
   } catch {
     // Browser storage is optional; publishing remains available without it.
@@ -633,22 +668,28 @@ function persistDraft() {
 
 function restoreStoredDraft() {
   const draft = readStoredDraft()
-  if (!draft || draft.headOid !== headOid.value || !Array.isArray(draft.files)) return false
-  const contentByKey = new Map(draft.files.map(file => [file?.key, file?.content]))
-  let restored = false
-
-  files.value.forEach((file) => {
-    const content = contentByKey.get(file.key)
-    if (typeof content !== 'string' || normalizeToml(content) === file.originalContent) return
+  if (!Array.isArray(draft?.files)) return false
+  for (const saved of draft.files) {
+    const file = files.value.find(item => item.key === saved?.key)
+    if (!file || typeof saved.content !== 'string') continue
+    const content = normalizeToml(saved.content)
+    if (content === file.originalContent) continue
+    file.conflict = saved.conflict === true
+      || (draft.headOid !== headOid.value && saved.originalContent !== file.originalContent)
+    file.content = content
     try {
-      file.content = normalizeToml(content)
-      file.model = createAdminConfigModel(file.key, parse(file.content))
-      restored = true
+      file.model = createAdminConfigModel(file.key, parse(content))
     } catch {
-      // Ignore an invalid stale draft instead of blocking the management page.
+      // Preserve unfinished TOML exactly. Never replace it with a stale form.
+      if (file.key === selectedKey.value) editorMode.value = 'toml'
     }
-  })
-  return restored
+  }
+  return dirtyFiles.value.length > 0
+}
+
+function resolveConflict() {
+  selectedFile.value.conflict = false
+  scheduleValidation()
 }
 
 async function bootstrap() {
@@ -658,13 +699,13 @@ async function bootstrap() {
     : ''
 
   try {
-    session.value = await getAdminSession()
+    session.value = await getAdminSession(pageRequests.signal)
     if (!session.value.authenticated) {
       initialState.value = 'ready'
       return
     }
 
-    const configuration = await getAdminConfigs()
+    const configuration = await getAdminConfigs(pageRequests.signal)
     files.value = configuration.files.map(buildEditableFile)
     contentSources.value = configuration.contentSources || { files: [], folders: [] }
     headOid.value = configuration.headOid
@@ -689,7 +730,9 @@ async function bootstrap() {
 }
 
 async function handleLogout() {
-  if (!confirmDiscardChanges()) return
+  if (publishing.value || !confirmLeave()) return
+  cancelValidation()
+  clearInterval(deploymentTimer)
   try {
     await logoutAdmin()
   } finally {
@@ -699,14 +742,13 @@ async function handleLogout() {
   }
 }
 
-function confirmDiscardChanges() {
+function confirmLeave() {
   return dirtyFiles.value.length === 0
-    || publishing.value
-    || window.confirm('有未发布的配置修改，确定离开吗？')
+    || window.confirm('有未发布的修改。离开后本机将保留草稿，确定离开吗？')
 }
 
 function handleBeforeUnload(event) {
-  if (dirtyFiles.value.length === 0 || publishing.value) return
+  if (dirtyFiles.value.length === 0) return
   event.preventDefault()
   event.returnValue = ''
 }
@@ -723,6 +765,7 @@ function updateSelectedModel(model) {
     selectedFile.value.content = content
     scheduleValidation()
   } catch (error) {
+    cancelValidation()
     validationState.value = 'invalid'
     diagnostics.value = [{
       level: 'error',
@@ -759,6 +802,7 @@ function setEditorMode(mode) {
 
 function resetSelectedFile() {
   if (!selectedFile.value) return
+  selectedFile.value.conflict = false
   selectedFile.value.content = selectedFile.value.originalContent
   selectedFile.value.model = createAdminConfigModel(
     selectedFile.value.key,
@@ -852,10 +896,20 @@ function getHeaderPrimaryLimit(menus = {}) {
   return Number.isInteger(value) && value > 0 ? value : 5
 }
 
-function scheduleValidation() {
+function cancelValidation() {
   clearTimeout(validationTimer)
-  validationSequence += 1
+  validationController?.abort()
+  validationController = null
+}
+
+function scheduleValidation() {
+  cancelValidation()
   persistDraft()
+  if (conflictedFiles.value.length) {
+    diagnostics.value = baselineDiagnostics.value
+    validationState.value = 'conflict'
+    return
+  }
   if (dirtyFiles.value.length === 0) {
     validationState.value = 'idle'
     diagnostics.value = baselineDiagnostics.value
@@ -884,97 +938,96 @@ function getVisibleReviewChanges(review) {
     : review.changes.slice(0, 8)
 }
 
-async function rebaseRemoteConfiguration() {
-  const configuration = await getAdminConfigs()
-  const remoteByKey = new Map(configuration.files.map(file => [file.key, file]))
-  const conflicts = dirtyFiles.value.filter(file => {
-    const remote = remoteByKey.get(file.key)
-    return !remote || normalizeToml(remote.content) !== file.originalContent
-  })
+async function rebaseRemoteConfiguration(submitted) {
+  const configuration = await getAdminConfigs(pageRequests.signal)
+  const sent = new Map(submitted.map(file => [file.key, normalizeToml(file.content)]))
+  const remoteByKey = new Map(configuration.files.map(file => [file.key, buildEditableFile(file)]))
+  const committed = submitted.every(({ key }) => remoteByKey.get(key)?.content === sent.get(key))
 
-  if (conflicts.length > 0) {
-    showToast('error', `远端同时修改了：${conflicts.map(file => file.title).join('、')}。当前草稿已保留。`)
-    return false
-  }
-
-  files.value = files.value.map((file) => {
+  files.value = files.value.map(file => {
     const remote = remoteByKey.get(file.key)
     if (!remote) return file
-    if (isFileDirty(file)) {
-      return {
-        ...file,
-        originalContent: normalizeToml(remote.content),
-        sha: remote.sha
-      }
+    if (normalizeToml(file.content) === remote.content) return remote
+    if (!isFileDirty(file) && !sent.has(file.key)) return remote
+    return {
+      ...file,
+      conflict: remote.content !== file.originalContent && remote.content !== sent.get(file.key),
+      originalContent: remote.content,
+      sha: remote.sha
     }
-    return buildEditableFile(remote)
   })
   headOid.value = configuration.headOid
   contentSources.value = configuration.contentSources || contentSources.value
   baselineDiagnostics.value = configuration.diagnostics || []
   scheduleValidation()
-  return true
+  return committed
 }
 
 async function runValidation() {
-  const sequence = ++validationSequence
+  validationController = new AbortController()
+  const { signal } = validationController
   try {
     const result = await validateAdminConfigs(
-      dirtyFiles.value.map(file => ({ key: file.key, content: file.content }))
+      dirtyFiles.value.map(file => ({ key: file.key, content: file.content })),
+      signal
     )
-    if (sequence !== validationSequence) return
+    if (signal.aborted) return
 
     diagnostics.value = result.diagnostics || []
     validationState.value = result.valid ? 'valid' : 'invalid'
   } catch (error) {
-    if (sequence !== validationSequence) return
-    diagnostics.value = error.diagnostics || [{
+    if (signal.aborted) return
+    diagnostics.value = error.diagnostics?.length ? error.diagnostics : [{
       level: 'error',
       code: error.code,
       path: selectedFile.value?.path || '',
       message: error.message
     }]
-    validationState.value = 'invalid'
+    validationState.value = error.status === 401 || error.status === 403 ? 'auth' : 'unavailable'
   }
 }
 
 async function publishChanges() {
-  if (publishing.value || dirtyFiles.value.length === 0) return
+  if (publishing.value || dirtyFiles.value.length === 0 || validationState.value !== 'valid') return
 
   publishing.value = true
+  const submitted = dirtyFiles.value.map(({ key, content }) => ({ key, content }))
   try {
-    const changedFiles = dirtyFiles.value.slice()
-    const result = await publishAdminConfigs(
-      headOid.value,
-      changedFiles.map(file => ({ key: file.key, content: file.content }))
-    )
+    const result = await publishAdminConfigs(headOid.value, submitted)
+    if (pageRequests.signal.aborted) return
 
     headOid.value = result.headOid
-    changedFiles.forEach((file) => {
-      file.originalContent = file.content
-    })
-    persistDraft()
+    for (const { key, content } of submitted) {
+      const file = files.value.find(item => item.key === key)
+      if (!file) continue
+      file.originalContent = normalizeToml(content)
+      if (file.content === content) file.content = file.originalContent
+    }
     baselineDiagnostics.value = result.diagnostics || []
-    diagnostics.value = baselineDiagnostics.value
-    validationState.value = 'idle'
+    scheduleValidation()
     showPublishReview.value = false
     showToast('success', result.changed ? '配置已提交，正在构建站点。' : '配置没有发生变化。')
     if (result.changed) {
       startDeploymentPolling(result.headOid)
     }
   } catch (error) {
+    if (pageRequests.signal.aborted) return
     diagnostics.value = error.diagnostics || diagnostics.value
-    if (error.status === 409) {
+    showPublishReview.value = false
+    if (!error.status || error.status === 409 || error.status >= 500) {
       try {
-        const rebased = await rebaseRemoteConfiguration()
-        if (rebased) {
-          showPublishReview.value = false
-          showToast('success', '远端版本已更新，当前修改已保留，请重新确认发布。')
+        const committed = await rebaseRemoteConfiguration(submitted)
+        if (committed) {
+          showToast('success', '远端已包含本次提交的内容。')
+        } else if (!conflictedFiles.value.length) {
+          showToast('error', '提交未确认，已刷新远端版本。草稿已保留，请重新确认发布。')
         }
       } catch (rebaseError) {
         showToast('error', `刷新远端版本失败：${rebaseError.message}`)
       }
     } else {
+      if (error.status === 401 || error.status === 403) validationState.value = 'auth'
+      if (error.status === 422) validationState.value = 'invalid'
       showToast('error', error.message)
     }
   } finally {
@@ -986,7 +1039,7 @@ async function loadDeployments() {
   if (!session.value.authenticated || deploymentsLoading.value) return
   deploymentsLoading.value = true
   try {
-    const result = await getAdminDeployments()
+    const result = await getAdminDeployments(pageRequests.signal)
     deployments.value = result.runs || []
   } catch (error) {
     showToast('error', error.message)
@@ -1020,7 +1073,7 @@ function formatDate(value) {
   }).format(new Date(value))
 }
 
-onBeforeRouteLeave(() => confirmDiscardChanges())
+onBeforeRouteLeave(confirmLeave)
 
 onMounted(() => {
   window.addEventListener('beforeunload', handleBeforeUnload)
@@ -1029,7 +1082,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', handleBeforeUnload)
-  clearTimeout(validationTimer)
+  pageRequests.abort()
+  cancelValidation()
   clearTimeout(toastTimer)
   clearInterval(deploymentTimer)
 })

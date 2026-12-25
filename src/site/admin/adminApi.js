@@ -40,21 +40,22 @@ export function getAdminLoginUrl() {
   return `${ADMIN_API_URL}/auth/github`
 }
 
-export function getAdminSession() {
-  return adminApiRequest('/auth/session')
+export function getAdminSession(signal) {
+  return adminApiRequest('/auth/session', { signal })
 }
 
 export function logoutAdmin() {
   return adminApiRequest('/auth/logout', { method: 'POST' })
 }
 
-export function getAdminConfigs() {
-  return adminApiRequest('/api/config')
+export function getAdminConfigs(signal) {
+  return adminApiRequest('/api/config', { signal })
 }
 
-export function validateAdminConfigs(files) {
+export function validateAdminConfigs(files, signal) {
   return adminApiRequest('/api/config/validate', {
     method: 'POST',
+    signal,
     body: JSON.stringify({ files })
   })
 }
@@ -66,6 +67,6 @@ export function publishAdminConfigs(expectedHeadOid, files) {
   })
 }
 
-export function getAdminDeployments() {
-  return adminApiRequest('/api/deployments')
+export function getAdminDeployments(signal) {
+  return adminApiRequest('/api/deployments', { signal })
 }
