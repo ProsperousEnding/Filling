@@ -78,7 +78,11 @@ assert.equal(indexHtml.includes('data-vue-prerendered="true"'), true)
 assert.equal(indexHtml.includes('data-static-preview="true"'), false)
 assert.equal(indexHtml.includes('class="menu-page-list"'), true)
 assert.equal(indexHtml.includes('class="sidebar-container sidebar-container-desktop"'), true)
-assert.match(indexHtml, /<a href="\/article\/[^"]+" class="menu-page-list-item/u)
+const base = String(process.env.VITE_BASE_PATH || '/').trim().replace(/^\/+|\/+$/gu, '')
+const articlePrefix = base ? '/' + base + '/article/' : '/article/'
+const links = Array.from(indexHtml.matchAll(/<a href="([^"]+)" class="menu-page-list-item/gu), match => match[1])
+assert.ok(links.some(link => link.startsWith(articlePrefix) && link.length > articlePrefix.length),
+  'Expected a prerendered homepage link under ' + articlePrefix)
 assert.match(indexHtml, /<img[^>]+src="(?:https:\/\/|\/)[^"]+"/u)
 
 const notFoundHtml = await readFile(path.join(distDir, '404.html'), 'utf8')

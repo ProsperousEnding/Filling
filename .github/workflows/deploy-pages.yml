@@ -94,12 +94,22 @@ jobs:
       - name: Install browser for end-to-end tests
         run: pnpm exec playwright install --with-deps chromium webkit
 
-      - name: Run tests and dependency audits
+      - name: Build once and test the Pages artifact
         env:
+          PLAYWRIGHT_USE_BUILD: '1'
+          COVER_POOL_SEED: ${{ github.sha }}
           PLAYWRIGHT_BASE_PATH: ${{ steps.pages_env.outputs.base_path }}
           VITE_BASE_PATH: ${{ steps.pages_env.outputs.base_path }}
           VITE_SITE_URL: ${{ steps.pages_env.outputs.site_url }}
-        run: pnpm lint && pnpm audit && pnpm audit:prod && pnpm test && pnpm test:e2e
+        run: |
+          pnpm lint
+          pnpm audit
+          pnpm audit:prod
+          pnpm test
+          pnpm build
+          pnpm test:site
+          pnpm test:bundle
+          pnpm test:e2e
 
       - name: Upload end-to-end failure artifacts
         if: failure()
@@ -112,12 +122,6 @@ jobs:
 
       - name: Build and verify library package
         run: pnpm build:lib && pnpm test:package
-
-      - name: Build site
-        env:
-          VITE_BASE_PATH: ${{ steps.pages_env.outputs.base_path }}
-          VITE_SITE_URL: ${{ steps.pages_env.outputs.site_url }}
-        run: pnpm build && pnpm test:site && pnpm test:bundle
 
       - name: Verify Worker bundle
         run: pnpm worker:check

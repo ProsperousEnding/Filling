@@ -47,7 +47,7 @@
     "worker:check": "wrangler deploy --config worker/wrangler.jsonc --dry-run --outdir dist-worker",
     "worker:deploy": "wrangler deploy --config worker/wrangler.jsonc",
     "lint": "eslint .",
-    "check": "pnpm lint && pnpm audit && pnpm audit:prod && pnpm test && pnpm test:e2e && pnpm build && pnpm test:site && pnpm test:bundle && pnpm build:lib && pnpm test:package && pnpm worker:check",
+    "check": "pnpm lint && pnpm audit && pnpm audit:prod && pnpm test && pnpm test:e2e && pnpm test:site && pnpm test:bundle && pnpm build:lib && pnpm test:package && pnpm worker:check",
     "prepack": "pnpm test && pnpm build:lib && pnpm test:package"
   },
   "dependencies": {

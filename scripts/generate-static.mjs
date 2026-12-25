@@ -1221,7 +1221,7 @@ async function main() {
   const menus = normalizeMenuConfig(resolveFeatureMenuConfig(configs.site.menus, configs))
   const siteUrl = normalizeSiteUrl(configs.site.site_url || configs.site.url)
   const font = normalizeFontConfig(configs.font)
-  const coverPoolSeed = randomBytes(12).toString('hex')
+  const coverPoolSeed = toTrimmedString(process.env.COVER_POOL_SEED) || randomBytes(12).toString('hex')
   resetRuntimeRandomCoverPool(coverPoolSeed, contentIndexData.articles)
   const { render: renderVueRoute } = await import(pathToFileURL(SSR_ENTRY_FILE).href)
   const context = {

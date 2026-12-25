@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const origin = 'http://127.0.0.1:4173'
-const rawBasePath = String(process.env.PLAYWRIGHT_BASE_PATH || '/').trim()
+const rawBasePath = String(process.env.PLAYWRIGHT_BASE_PATH || process.env.VITE_BASE_PATH || '/').trim()
 const basePath = rawBasePath === '/'
   ? '/'
   : `/${rawBasePath.replace(/^\/+|\/+$/gu, '')}/`
@@ -30,7 +30,8 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: 'pnpm build && pnpm exec vite preview --host 127.0.0.1 --port 4173',
+    command: (process.env.PLAYWRIGHT_USE_BUILD === '1' ? '' : 'pnpm build && ')
+      + 'pnpm exec vite preview --host 127.0.0.1 --port 4173',
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000
