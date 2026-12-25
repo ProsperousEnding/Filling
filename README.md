@@ -138,7 +138,7 @@ mode = "latest"
 
 通过 [GitHub 上传入口](https://github.com/ProsperousEnding/Filling/upload/main/public/images) 上传公开图片，或把文件放在 `public/images/` 后推送到 `main`。发布完成后打开[图片库](https://filling.initzo.com/images/)，可复制直链和 Markdown。上传需要仓库写入权限。图片保留原始文件和元数据，请避免上传隐私信息。
 
-例如 `public/images/covers/dawn.webp` 的直链为 [dawn.webp](https://filling.initzo.com/images/covers/dawn.webp)。图库递归收录目录中的 PNG、JPEG、WebP、GIF 和 AVIF 图片。请保留文件名和路径以便旧链接继续使用。
+例如 `public/images/covers/dawn.webp` 的直链为 [dawn.webp](https://filling.initzo.com/images/covers/dawn.webp)。图库递归收录目录中的 PNG、JPEG、WebP、GIF 和 AVIF 图片。构建时会生成宽度不超过 480 像素的 WebP 预览图。点击预览或复制链接仍会打开原图。请保留文件名和路径以便旧链接继续使用。
 
 新图默认仅用于插图。要把它加入自动封面，请在站点管理的封面图片池里添加直链，或在 `blog/config/cover.toml` 的 `[source_urls].github` 数组里加入站内路径。
 
@@ -151,7 +151,7 @@ seeded_style = "github"
 fixed = false
 ```
 
-默认会在每次构建发布时打乱 GitHub 图片池，并让同一版本的预渲染页面与客户端保持一致。在配置后台打开“固定文章封面”后，框架会按文章从 `source_urls` 中稳定选择图片，使封面跨版本保持不变。可选图源和所有字段说明见 [配置参考](./docs/configuration.md)。修改后可以单独检查配置：
+当前站点使用 PicDock 图池。上例可切换到 GitHub 图床。预渲染页面会记录分配好的 PicDock 封面。Pages 使用提交 SHA 作为随机种子，同一提交重新构建可复现相同分配。本地可用 `COVER_POOL_SEED=demo pnpm build` 指定种子。在配置后台打开“固定文章封面”后，框架会按文章从 `source_urls` 中稳定选择图片，使封面跨版本保持不变。可选图源和所有字段说明见 [配置参考](./docs/configuration.md)。修改后可以单独检查配置：
 
 ```bash
 pnpm build:config
@@ -216,7 +216,7 @@ file = "about.md"
 | `pnpm audit:prod` | 检查生产依赖的已知安全漏洞 |
 | `pnpm build` | 构建静态站点到 `dist/` |
 | `pnpm build:lib` | 构建可复用框架到 `dist-lib/` |
-| `pnpm check` | 运行安全审计、全部测试、构建、组件库与 Worker 完整验证 |
+| `pnpm check` | 运行依赖审计、单元与组件测试、非视觉端到端测试、站点与组件库构建和 Worker 试构建 |
 
 ## 构建与部署
 
@@ -234,6 +234,12 @@ pnpm build
 ## 线上配置管理
 
 站点包含 `/admin/config` 管理页面和 Cloudflare Worker API。管理员通过 GitHub 登录后，可以在允许范围内编辑 TOML，并将多个配置变更作为一次提交发布到仓库。
+
+后台会将草稿保存在当前浏览器。远端只改动其他文件时，重新打开后台可以继续编辑。遇到同一文件的修改冲突时，请查看远端 TOML，再选择保留草稿或采用远端版本。发布请求中断后，后台会重新读取远端内容并核对提交结果。
+
+友链可填写域名或完整的 HTTP、HTTPS 地址，标签每行一个。头像支持站内路径和远程地址。未配置头像或加载失败时显示站点名称的首字。
+
+文章评论默认在接近视口时加载，留言板和 Giscus 登录回调会立即加载。加载失败时可以手动重试。统计插件遵守本地访问和禁止跟踪设置，直达管理页时不会注入统计脚本。
 
 Worker 负责验证来源、管理员身份、配置白名单、字段内容和远端提交版本。GitHub App 权限、Cloudflare 环境变量与部署流程见 [线上配置管理部署说明](./docs/online-admin-setup.md)。服务端密钥只能存放在 Cloudflare Secret 中。
 

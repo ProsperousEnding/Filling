@@ -20,7 +20,9 @@ async function pathExists(filePath) {
 
 async function resolveAssetPath(assetUrl) {
   const pathname = decodeURIComponent(new URL(assetUrl, 'https://build.local').pathname)
+  const base = (process.env.VITE_BASE_PATH || '/').trim().replace(/^\/+|\/+$/gu, '')
   const candidates = [pathname.replace(/^\/+/, '')]
+  if (base && pathname.startsWith('/' + base + '/')) candidates.unshift(pathname.slice(base.length + 2))
 
   for (const marker of ['/assets/', '/themes/']) {
     const markerIndex = pathname.indexOf(marker)
@@ -120,8 +122,8 @@ function assertBudget(label, measurement, budget) {
 
 const indexHtml = await readFile(path.join(distDirectory, 'index.html'), 'utf8')
 const initialScriptUrls = Array.from(indexHtml.matchAll(
-  /<(?:script[^>]+type="module"[^>]+src|link[^>]+rel="modulepreload"[^>]+href)="([^"]+)"/gu
-), match => match[1])
+  /<(?:script\b[^>]*?\ssrc|link[^>]+rel="modulepreload"[^>]+href)="([^"]+)"/gu
+), match => match[1]).filter(url => !/^(?:data:|https?:|\/\/)/iu.test(url))
 const initialStylesheetUrls = Array.from(indexHtml.matchAll(
   /<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gu
 ), match => match[1])
@@ -134,8 +136,18 @@ const [initialJsPaths, initialCssPaths] = await Promise.all([
   Promise.all(initialScriptUrls.map(resolveAssetPath)),
   collectStylesheetPaths(initialStylesheetUrls)
 ])
+// The prerender tags name the route chunks, but not every static import.
+const manifest = JSON.parse(await readFile(path.join(distDirectory, '.vite/manifest.json'), 'utf8'))
+const byFile = new Map(Object.values(manifest).map(chunk => [path.resolve(distDirectory, chunk.file), chunk]))
+const dependencies = new Set(initialJsPaths)
+for (const file of dependencies) {
+  for (const key of byFile.get(file)?.imports || []) {
+    dependencies.add(path.resolve(distDirectory, manifest[key].file))
+  }
+}
+
 const [initialJs, initialCss] = await Promise.all([
-  measureAssets(initialJsPaths),
+  measureAssets(dependencies),
   measureAssets(initialCssPaths)
 ])
 

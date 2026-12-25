@@ -16,6 +16,9 @@ function resolveBase() {
 export default defineConfig({
   base: resolveBase(),
   build: {
+    minify: 'terser',
+    terserOptions: { compress: { passes: 2 } },
+    manifest: true,
     ssrManifest: true
   },
   plugins: [

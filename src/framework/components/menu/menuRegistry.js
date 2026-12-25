@@ -1,7 +1,9 @@
+import { defineAsyncComponent } from 'vue'
 import HeaderPillMenu from './renderers/HeaderPillMenu.vue'
-import HeaderStackMenu from './renderers/HeaderStackMenu.vue'
 import SidebarArticleMenu from './renderers/SidebarArticleMenu.vue'
 import SidebarLinkMenu from './renderers/SidebarLinkMenu.vue'
+
+const HeaderStackMenu = defineAsyncComponent(() => import('./renderers/HeaderStackMenu.vue'))
 
 const menuRendererRegistry = new Map([
   ['header-pill', HeaderPillMenu],
