@@ -1,269 +1,186 @@
 <div align="center">
   <h1>Filling</h1>
-  <p>一个由 Markdown 与 TOML 驱动的 Vue 3 静态博客框架。</p>
+  <p>用 Markdown 写文章，用 TOML 或可视化后台管理博客。</p>
   <p>
-    <a href="https://filling.initzo.com">在线预览</a>
-    ·
-    <a href="./docs/configuration.md">配置参考</a>
-    ·
-    <a href="./docs/online-admin-setup.md">线上管理部署</a>
+    <a href="https://filling.initzo.com/">在线预览</a> ·
+    <a href="#快速开始">快速开始</a> ·
+    <a href="./docs/configuration.md">配置参考</a> ·
+    <a href="./docs/admin-workspace.md">后台指南</a> ·
+    <a href="#部署到-github-pages">部署到 GitHub Pages</a>
   </p>
 </div>
 
-Filling 同时提供可直接部署的博客站点和可复用的前端框架层。文章使用 Markdown 编写，站点行为集中在 TOML 中配置，构建后可以作为纯静态文件部署到 GitHub Pages。
+Filling 是一个基于 Vue 3 和 Vite 的静态博客框架。文章、配置和仓库图片都保存在项目里，可以用 Git 管理版本。博客支持全文搜索、RSS、评论和多种文章布局。构建后的 `dist/` 可直接部署到静态托管服务。需要在线管理时，再接入 GitHub App 和 Cloudflare Worker。
 
-## 界面预览
-
-![Filling 桌面端首页，包含文章列表与侧边栏](./docs/screenshots/home-overview.png)
-
-<table>
-  <tr>
-    <td width="72%" valign="top">
-      <strong>沉浸式文章页</strong><br><br>
-      <img src="./docs/screenshots/article-page-background.png" alt="使用页面背景封面的文章详情页">
-    </td>
-    <td width="28%" valign="top">
-      <strong>移动端首页</strong><br><br>
-      <img src="./docs/screenshots/mobile-home.png" alt="Filling 移动端文章列表">
-    </td>
-  </tr>
-</table>
-
-### 菜单页面
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>文章</strong><br><br>
-      <img src="./docs/screenshots/menu-articles.png" alt="文章列表菜单页">
-    </td>
-    <td width="50%" valign="top">
-      <strong>归档</strong><br><br>
-      <img src="./docs/screenshots/menu-archive.png" alt="文章归档菜单页">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>分类</strong><br><br>
-      <img src="./docs/screenshots/menu-categories.png" alt="文章分类菜单页">
-    </td>
-    <td width="50%" valign="top">
-      <strong>标签</strong><br><br>
-      <img src="./docs/screenshots/menu-tags.png" alt="文章标签菜单页">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>关于</strong><br><br>
-      <img src="./docs/screenshots/menu-about.png" alt="关于菜单页">
-    </td>
-    <td width="50%" valign="top">
-      <strong>友链</strong><br><br>
-      <img src="./docs/screenshots/menu-friends.png" alt="友情链接菜单页">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" valign="top">
-      <strong>留言板</strong><br><br>
-      <img src="./docs/screenshots/menu-guestbook.png" alt="留言板菜单页">
-    </td>
-  </tr>
-</table>
-
-## 核心能力
-
-| 模块 | 能力 |
-| --- | --- |
-| 内容 | Markdown 文章、独立页面、自定义内容目录、分类、标签、归档与全文搜索 |
-| 布局 | 自动导航、响应式侧边栏、移动端菜单，以及 `list`、`card`、`grid`、`timeline` 页面布局 |
-| 外观 | 主题预设、亮暗模式、站点背景、统一文章封面图源和详情页沉浸背景 |
-| Markdown | Callout、Mermaid、KaTeX、代码高亮、行号、复制按钮和长代码折叠 |
-| 互动 | giscus / utterances 评论、友链、留言板、公告、赞助和访问统计 |
-| 输出 | 静态路由、SEO 元数据、RSS、Sitemap、404 页面和 GitHub Pages 工作流 |
-| 管理 | GitHub 登录的线上配置后台，通过 Cloudflare Worker 安全提交 TOML 配置 |
+![Filling 桌面端首页，包含文章列表、分类与侧边栏](./docs/screenshots/home-overview.png)
 
 ## 快速开始
 
-准备 Node.js LTS 和 pnpm 10，然后运行：
+推荐使用 Node.js 24 和 pnpm 10，与仓库的持续集成环境保持一致。
 
 ```bash
 git clone https://github.com/ProsperousEnding/Filling.git
 cd Filling
-pnpm install
-pnpm exec playwright install chromium webkit
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-访问终端中 Vite 输出的本地地址。修改文章或 TOML 配置时，开发服务器会自动更新。
+打开 Vite 在终端显示的地址。默认端口为 `5173`，如果端口不同，请使用终端显示的端口。
 
-## 配置站点
-
-日常使用集中在以下目录：
-
-```text
-blog/
-├── config/               # 站点 TOML 配置
-│   └── optional/         # 低频或按需启用的功能
-└── content/
-    ├── articles/         # Markdown 文章
-    ├── about.md          # 独立 Markdown 页面
-    └── <folder>/         # 可选的自定义内容目录
-public/                   # 图片、图标、字体和主题资源
-```
-
-配置遵循“只写需要修改的值”，未填写字段由框架默认值补齐。
-
-| 文件 | 用途 |
-| --- | --- |
-| `site.toml` | 站点信息、首页文章策略、导航、功能开关和页脚 |
-| `profile.toml` | 侧边栏资料、头像、网站和社交链接 |
-| `theme.toml` | 当前主题及主题资源预设，页面背景由主题统一管理 |
-| `cover.toml` | 文章封面图源、列表封面和详情页显示方式 |
-| `comment.toml` | giscus 或 utterances 评论服务 |
-| `links.toml` | 友情链接页面与链接数据 |
-| `optional/*.toml` | 字体、留言板、统计、公告、赞助、Markdown 和代码块增强 |
-
-最小站点配置示例：
-
-```toml
-title = "My Blog"
-description = "记录我的学习与思考。"
-site_url = "https://blog.example.com"
-
-[home_articles]
-mode = "latest"
-```
-
-## GitHub 图床
-
-通过 [GitHub 上传入口](https://github.com/ProsperousEnding/Filling/upload/main/public/images) 上传公开图片，或把文件放在 `public/images/` 后推送到 `main`。发布完成后打开[图片库](https://filling.initzo.com/images/)，可复制直链和 Markdown。上传需要仓库写入权限。图片保留原始文件和元数据，请避免上传隐私信息。
-
-例如 `public/images/covers/dawn.webp` 的直链为 [dawn.webp](https://filling.initzo.com/images/covers/dawn.webp)。图库递归收录目录中的 PNG、JPEG、WebP、GIF 和 AVIF 图片。构建时会生成宽度不超过 480 像素的 WebP 预览图。点击预览或复制链接仍会打开原图。请保留文件名和路径以便旧链接继续使用。
-
-新图默认仅用于插图。要把它加入自动封面，请在站点管理的封面图片池里添加直链，或在 `blog/config/cover.toml` 的 `[source_urls].github` 数组里加入站内路径。
-
-文章自动封面由 `blog/config/cover.toml` 统一控制：
-
-```toml
-enabled = true
-fallback = "seeded"
-seeded_style = "github"
-fixed = false
-```
-
-当前站点使用 PicDock 图池。上例可切换到 GitHub 图床。预渲染页面会记录分配好的 PicDock 封面。Pages 使用提交 SHA 作为随机种子，同一提交重新构建可复现相同分配。本地可用 `COVER_POOL_SEED=demo pnpm build` 指定种子。在配置后台打开“固定文章封面”后，框架会按文章从 `source_urls` 中稳定选择图片，使封面跨版本保持不变。可选图源和所有字段说明见 [配置参考](./docs/configuration.md)。修改后可以单独检查配置：
-
-```bash
-pnpm build:config
-```
-
-## 写一篇文章
-
-在 `blog/content/articles/` 中创建 Markdown 文件：
+- **浏览博客**　打开 [本地首页](http://localhost:5173/)，修改 Markdown 或 TOML 后即可预览变化。
+- **管理站点**　打开 [本地后台](http://localhost:5173/admin/config/)，确认右上角显示“本地开发”。本地模式无需 GitHub 登录，保存会直接写入项目文件。
+- **写第一篇文章**　在 [blog/content/articles/](./blog/content/articles/) 新建 `hello-world.md`，填入下面的内容。
 
 ```markdown
 ---
-title: 示例文章
-date: 2026-08-21
-description: 用一句话说明文章解决的问题。
-category: 前端
-tags:
-  - Vue
-  - Vite
-cover_display_mode: page-background
+title: 我的第一篇文章
+date: 2026-12-28
+description: 记录搭建博客的第一天。
+category: 随笔
+tags: [写作, 博客]
+cover: images/covers/tide.webp
 ---
 
-从这里开始写正文。
+今天，我开始在这里写作。
 ```
 
-常用 frontmatter：
+保存后，在首页或文章列表中打开这篇文章。省略 `cover` 时，框架会按站点的封面设置选图。`sticky`、`featured` 和 `weight` 可调整排序，`home_hidden` 可将文章从首页隐藏并保留独立地址。详见[写作指南](./blog/content/articles/config-content-and-pages.md)和 [Frontmatter 字段](./docs/configuration.md#文章-frontmatter)。
 
-- `sticky`、`featured`、`weight`：调整首页内容优先级。
-- `home_hidden`：从首页隐藏，但仍保留文章路由。
-- `cover`：为单篇文章指定封面图片。
-- `cover_display_mode`：选择 `image`、`header-background` 或 `page-background`。
+## 管理后台
 
-仓库内也提供了可以直接在站点中阅读的指南：
+<table>
+  <tr>
+    <td width="75%" valign="top"><img src="./tests/e2e/adminLayout.spec.js-snapshots/admin-overview-1440-light-chromium.png" alt="桌面工作台，显示待发布设置、最近文章和常用操作"></td>
+    <td width="25%" valign="top"><img src="./tests/e2e/adminLayout.spec.js-snapshots/admin-menus-360-dark-chromium.png" alt="手机深色模式下的菜单排序、编辑、显示和启停操作"></td>
+  </tr>
+</table>
 
-- [站点基础与外观配置](./blog/content/articles/config-site-and-theme.md)
-- [内容页面与写作](./blog/content/articles/config-content-and-pages.md)
-- [评论、统计与内容增强](./blog/content/articles/config-comments-and-analytics.md)
+桌面端按 `⌘K` 或 `Ctrl+K` 搜索设置，手机端点顶部的页面名称。输入“头像”或“版权文字”即可定位到对应字段。
 
-## 页面与导航
+| 操作         | 本地开发                           | 线上管理                                                                     |
+| ------------ | ---------------------------------- | ---------------------------------------------------------------------------- |
+| 进入后台     | `pnpm dev` 后访问 `/admin/config/` | 配好 [Worker 和 GitHub App](./docs/online-admin-setup.md) 后使用 GitHub 登录 |
+| 编辑文章     | 在编辑器中修改 Markdown            | 从工作台跳转到 GitHub 编辑                                                   |
+| 保存设置     | 预览差异，确认后写入本地 TOML      | 合并为一次仓库提交，在发布记录中跟踪部署                                     |
+| 管理仓库图片 | 写入本地图片和来源清单             | 确认后独立提交，部署完成后直链生效                                           |
 
-首页、文章、分类、标签、归档和搜索是内置页面。添加 Markdown 页面时，在 `site.toml` 中注册：
+设置草稿会保存在当前浏览器。遇到同一文件的远端修改时，先核对差异，再选择保留草稿或采用远端版本。**弹窗内未确认的输入和上传队列只保留在当前页面**，刷新前请先保存。详见[草稿与返回操作](./docs/admin-workspace.md#弹窗与返回)。
+
+## 配置自己的博客
+
+先修改 [site.toml](./blog/config/site.toml) 中的 `title`、`description` 和 `site_url`，再到 [profile.toml](./blog/config/profile.toml) 填写昵称、头像和社交链接。其余设置按需调整。
+
+| 想做什么                              | 从哪里开始                                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 调整首页、侧栏和菜单                  | [站点与首页](./docs/configuration.md#站点与首页) · [页面与菜单](./docs/configuration.md#页面与菜单)                                |
+| 更换主题、背景和文章封面              | [theme.toml](./blog/config/theme.toml) · [cover.toml](./blog/config/cover.toml) · [主题与封面](./docs/configuration.md#主题与封面) |
+| 编辑关于页和友链                      | [about.md](./blog/content/about.md) · [links.toml](./blog/config/links.toml)                                                       |
+| 接入 giscus 或 utterances             | [comment.toml](./blog/config/comment.toml) · [评论配置](./docs/configuration.md#评论)                                              |
+| 开启留言板、公告、统计或赞助          | [可选配置](./blog/config/optional/) · [功能指南](./blog/content/articles/config-optional-features.md)                              |
+| 配置提示块、Mermaid、KaTeX 和代码高亮 | [Markdown 增强](./docs/configuration.md#markdown) · [代码块](./docs/configuration.md#代码块)                                       |
+
+配置文件位于 [blog/config/](./blog/config/README.md)。未填写的字段由框架补齐。使用管理后台时，请保留受管理的 TOML 文件，暂时不用的功能可通过开关关闭。
+
+### 页面与导航
+
+内置页面包括首页、文章、分类、标签、归档和搜索。在后台关闭“显示”会隐藏菜单入口，已有链接仍可访问。停用页面后，原地址也将失效。
+
+要添加独立的“笔记”页，先在 `blog/content/notes.md` 写好正文，再将下面的配置追加到 `site.toml` 末尾。
 
 ```toml
 [[menus.pages]]
-key = "about"
-title = "关于"
+key = "notes"
+title = "笔记"
 component = "context"
-file = "about.md"
+file = "notes.md"
 ```
 
-启用且可见的页面会自动进入桌面和移动端导航。内容目录可以选择 `list`、`card`、`grid` 或 `timeline` 组件，并通过配置控制列数、排序和分页。
+内容目录还可选用列表、卡片、网格或时间线布局，并分别设置排序和分页。
 
-## 常用命令
+<details>
+  <summary>查看文章页、移动端和菜单页面截图</summary>
 
-| 命令 | 作用 |
-| --- | --- |
-| `pnpm dev` | 启动 Vite 开发服务器并启用热更新 |
-| `pnpm build:config` | 解析、校验并生成站点配置 |
-| `pnpm build:content-index` | 重新生成内容和搜索索引 |
-| `pnpm test` | 运行单元测试与组件测试 |
-| `pnpm test:e2e` | 在 Chromium 与 WebKit 中验证关键页面与响应式布局 |
-| `pnpm test:visual` | 在 Chromium 中核对当前平台的页面截图基线 |
-| `pnpm audit:prod` | 检查生产依赖的已知安全漏洞 |
-| `pnpm build` | 构建静态站点到 `dist/` |
-| `pnpm build:lib` | 构建可复用框架到 `dist-lib/` |
-| `pnpm check` | 运行依赖审计、单元与组件测试、非视觉端到端测试、站点与组件库构建和 Worker 试构建 |
+  <table>
+    <tr>
+      <td width="72%" valign="top"><img src="./docs/screenshots/article-page-background.png" alt="使用沉浸式封面背景的文章详情页"></td>
+      <td width="28%" valign="top"><img src="./docs/screenshots/mobile-home.png" alt="手机端文章列表"></td>
+    </tr>
+  </table>
+  <table>
+    <tr>
+      <td width="50%"><img src="./docs/screenshots/menu-articles.png" alt="文章列表"></td>
+      <td width="50%"><img src="./docs/screenshots/menu-archive.png" alt="按年份归档"></td>
+    </tr>
+    <tr>
+      <td><img src="./docs/screenshots/menu-categories.png" alt="分类"></td>
+      <td><img src="./docs/screenshots/menu-tags.png" alt="标签"></td>
+    </tr>
+    <tr>
+      <td><img src="./docs/screenshots/menu-about.png" alt="关于"></td>
+      <td><img src="./docs/screenshots/menu-friends.png" alt="友链"></td>
+    </tr>
+    <tr>
+      <td colspan="2"><img src="./docs/screenshots/menu-guestbook.png" alt="留言板"></td>
+    </tr>
+  </table>
+</details>
 
-## 构建与部署
+### 图片与封面
+
+- **仓库图片**　在[图片库](./docs/admin-workspace.md#图片库)上传，或手动将文件放入 `public/images/` 并更新 [来源清单](./docs/image-provenance.csv)。发布后可在 `/images/` 复制直链和 Markdown。上传会保留原图和 EXIF，请先检查定位信息和授权。
+- **封面库**　在“文章封面”里管理多组图片，支持混用仓库路径和外部直链。上传时可以选择加入已保存的图片列表。开启“固定文章封面”可保持分配稳定。已有配置优先读取非空的 `source_urls`，也兼容 `style_urls`。
+- **外部图床**　可直接收录 HTTPS 图片链接，也可以[配置多个上传接口](./docs/admin-workspace.md#配置图床)。线上使用外部图床管理功能时，需要为站点配置[独立的 D1 数据库](./docs/online-admin-setup.md#可选的外部图床)。用于公开文章或配置的图片地址会随站点发布。
+
+## 部署到 GitHub Pages
+
+1. 将项目放到自己的 GitHub 仓库。在 `Settings → Pages` 中将发布来源选为 `GitHub Actions`。
+2. 核对根目录的 `CNAME` 和 `site_url`。使用自己的域名时替换示例域名，使用默认 GitHub Pages 地址时移除 `CNAME`。需要覆盖自动推断的地址时，在仓库变量中设置 `PAGES_SITE_URL` 和 `PAGES_BASE_PATH`，例如 `https://example.github.io` 和 `/Filling/`。
+3. 推送到默认分支，在 `Actions` 中查看 [Deploy GitHub Pages](./.github/workflows/deploy-pages.yml)。检查通过后，工作流会发布静态站点。
+
+只发布博客无需部署 Worker。需要在线管理时，请先按[线上部署指南](./docs/online-admin-setup.md)配置自己的服务地址、GitHub App 和 Cloudflare Secret，再按需启用 `DEPLOY_WORKER`。请勿把密钥写入 TOML 或提交到仓库。
+
+也可以在本地构建并预览静态产物，再将 `dist/` 发布到其他静态托管服务。
 
 ```bash
 pnpm build
+pnpm exec vite preview
 ```
 
-`dist/` 包含静态 HTML、前端资源、`404.html`、`sitemap.xml`、`robots.txt` 和 RSS。仓库中的 [GitHub Pages 工作流](./.github/workflows/deploy-pages.yml) 会在推送后完成测试、构建和部署。
+构建会生成预渲染 HTML、静态资源、RSS、站点地图、`robots.txt` 和 `404.html`。预览构建产物时，管理后台使用线上接口。本地文件编辑请使用 `pnpm dev`。
 
-在仓库 `Settings > Pages` 中将 Source 设为 `GitHub Actions`。自定义部署地址可以通过仓库变量控制：
+## 开发与验证
 
-- `PAGES_SITE_URL`：正式站点地址。
-- `PAGES_BASE_PATH`：部署子路径；独立域名通常使用 `/`。
-
-## 线上配置管理
-
-打开 `/admin/config` 并通过 GitHub 登录，即可从工作台管理文章、友链、外观和扩展。写作和编辑文章会打开 GitHub，站点设置可以在后台跨页修改并合并为一次提交。详见[管理后台使用说明](./docs/admin-workspace.md)。
-
-后台会将草稿保存在当前浏览器。远端只改动其他文件时，重新打开后台可以继续编辑。遇到同一文件的修改冲突时，请查看远端 TOML，再选择保留草稿或采用远端版本。发布请求中断后，后台会重新读取远端内容并核对提交结果。
-
-友链可填写域名或完整的 HTTP、HTTPS 地址，标签每行一个。头像支持站内路径和远程地址。未配置头像或加载失败时显示站点名称的首字。
-
-文章评论默认在接近视口时加载，留言板和 Giscus 登录回调会立即加载。加载失败时可以手动重试。统计插件遵守本地访问和禁止跟踪设置，直达管理页时不会注入统计脚本。
-
-Worker 负责验证来源、管理员身份、配置白名单、字段内容和远端提交版本。GitHub App 权限、Cloudflare 环境变量与部署流程见 [线上配置管理部署说明](./docs/online-admin-setup.md)。服务端密钥只能存放在 Cloudflare Secret 中。
-
-## 项目结构
-
-```text
-src/
-├── framework/            # 组件、视图、路由、内容服务、store 与库入口
-└── site/                 # 当前站点装配与管理端
-scripts/                  # 配置、内容索引和静态站点生成脚本
-worker/                   # 线上配置管理 API
-tests/                    # Node 单元测试与 Vue 组件测试
-docs/                     # 配置、部署文档与项目截图
-```
-
-框架层通过运行时上下文接收内容适配器、配置源和部署 base，不直接依赖当前站点的 `blog/` 目录。作为组件库开发时使用：
+首次运行浏览器测试前安装 Chromium 和 WebKit。`pnpm check` 包含完整构建和功能回归，截图对照单独执行。
 
 ```bash
-pnpm build:lib
-pnpm test:package
+pnpm exec playwright install chromium webkit
+pnpm check
+pnpm test:visual
 ```
 
-## License
+| 命令                                             | 用途                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------ |
+| `pnpm build:config` / `pnpm build:content-index` | 校验站点配置或重新生成内容与搜索索引                               |
+| `pnpm test`                                      | 运行单元与 Vue 组件测试                                            |
+| `pnpm test:site`                                 | 构建后按实际配置核对路由、分页、预渲染和资源                       |
+| `pnpm test:bundle`                               | 构建后检查首页 gzip 体积，JavaScript 上限 111 KiB，CSS 上限 28 KiB |
+| `pnpm test:e2e` / `pnpm test:visual`             | 验证 Chromium 和 WebKit 中的交互，或对照 Chromium 截图             |
+| `pnpm test:scale`                                | 分别构建并检查 0、5、6、12 和 100 篇文章的站点                     |
+| `pnpm build:lib` / `pnpm test:package`           | 构建 `dist-lib/` 并验证组件库导出                                  |
+| `pnpm worker:check`                              | 试构建 Worker，不发布                                              |
+| `pnpm audit` / `pnpm audit:prod`                 | 检查全部依赖或生产依赖                                             |
 
-[MIT](./LICENSE)
+<details>
+  <summary>项目结构、加载策略与持续集成</summary>
 
-相关社区：[LINUX DO](https://linux.do/)
+框架组件、视图、路由、内容适配器和状态管理位于 [src/framework/](./src/framework/)，站点装配和后台位于 [src/site/](./src/site/)。[scripts/](./scripts/) 负责构建与校验，[worker/](./worker/) 提供线上管理接口。
+
+首页只内嵌当前页面需要的数据。翻页和站内导航按需获取完整内容索引与带哈希的封面分配表，搜索时再加载全文索引。体积检查覆盖静态依赖、预加载、内嵌状态和首次交互前的实际请求。需要复现一次随机封面分配时，可用 `COVER_POOL_SEED=demo pnpm build` 固定构建种子。
+
+浏览器、截图和内容规模测试使用[固定样本](./tests/fixtures/blog/)，在临时项目副本中执行。真实站点产物由 `test:site` 和 `test:bundle` 单独检查。
+
+默认分支推送只有在能确认与上一次成功部署之间仅变更文章、配置、图片或来源清单时才跳过依赖审计。PR、手动运行和变更范围不明的推送会执行完整审计。[每周审计](./.github/workflows/audit.yml)独立运行。构建和功能回归始终保留。
+
+</details>
+
+[许可证](./LICENSE) · [社区交流 · LINUX DO](https://linux.do/)
