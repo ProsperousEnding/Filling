@@ -19,7 +19,6 @@
       <strong>{{ model.display_name || model.username || '个人资料' }}</strong>
       <p>{{ model.tagline || model.bio || '填写一句自我介绍' }}</p>
     </div>
-    <a :href="galleryUrl" class="admin-link" target="_blank" rel="noopener">打开图片库 <ArrowUpRight /></a>
   </div>
 
   <template v-for="group in fieldGroups" :key="group.type">
@@ -44,7 +43,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ArrowUpRight, UserRound } from '@lucide/vue'
+import { UserRound } from '@lucide/vue'
 import { resolveSiteAssetUrl } from '@framework/utils/siteAsset.js'
 import { isAdminFieldVisible } from '../adminConfigModel.js'
 import { visibleSettings } from '../adminSections.js'
@@ -53,8 +52,7 @@ import AdminFriendsEditor from './AdminFriendsEditor.vue'
 
 const props = defineProps({
   section: { type: Object, required: true },
-  model: { type: Object, required: true },
-  galleryUrl: { type: String, required: true }
+  model: { type: Object, required: true }
 })
 const emit = defineEmits(['update'])
 const friendsEditor = ref(null)
@@ -81,15 +79,13 @@ watch(
 const fieldGroups = computed(() => {
   const { section, model } = props
   const keys = Object.keys(model)
-  // The cover picker already edits the source with named previews.
-  const customField = section.id === 'cover' ? 'seeded_style' : null
   return Object.entries(visibleSettings(section, model))
     .filter(([, fields]) =>
       fields.some(key => keys.includes(key) && isAdminFieldVisible(section.file + '.' + key, model))
     )
     .map(([type, fields]) => ({
       type,
-      excluded: keys.filter(key => key === customField || !fields.includes(key))
+      excluded: keys.filter(key => !fields.includes(key))
     }))
 })
 

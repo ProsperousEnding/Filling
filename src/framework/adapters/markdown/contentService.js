@@ -4,14 +4,6 @@ import { resolveSiteAssetUrl } from '../../utils/siteAsset.js'
 import { selectHomeArticles } from '../../utils/homeArticleSelection.js'
 import { useConfigStore } from '../../stores/config'
 
-const articleFileLoaders = import.meta.glob([
-  '/blog/content/articles/*.md',
-  '/blog/content/articles/**/*.md'
-], {
-  query: '?raw',
-  import: 'default'
-})
-
 function safeDecodeURIComponent(input) {
   try {
     return decodeURIComponent(input)
@@ -248,14 +240,13 @@ const archiveList = Array.from(archiveIndex.entries())
   .map(([year, entries]) => ({ year, count: entries.length, articles: entries }))
   .sort((a, b) => b.year - a.year)
 
-function getScopedArticles(categoryId, tagId, context) {
+function getScopedArticles(categoryId, tagId) {
   return allArticles
     .filter((article) => {
       const categoryMatched = !categoryId || article.category?.id === categoryId
       const tagMatched = !tagId || (Array.isArray(article.tags) && article.tags.some(tag => tag.id === tagId))
       return categoryMatched && tagMatched
     })
-    .map(article => hydrateArticleCover(article, context))
 }
 
 function getArchiveGroups(context) {
@@ -345,11 +336,18 @@ function paginate(list, page = 1, pageSize = 10) {
   }
 }
 
+function hydratePage(items, page, pageSize, hydrate, context) {
+  const result = paginate(items, page, pageSize)
+  result.data = result.data.map(item => hydrate(item, context))
+  return result
+}
+
 async function hydrateArticleDetail(article, context) {
   if (!article?.sourcePath) {
     return null
   }
 
+  const { default: articleFileLoaders } = await import('./articleFiles.js')
   const sourceLoader = articleFileLoaders[article.sourcePath]
 
   if (typeof sourceLoader !== 'function') {
@@ -401,9 +399,9 @@ const contentService = {
     const categoryId = params.category ? toSlugId(String(params.category)) : null
     const tagId = params.tag ? toSlugId(String(params.tag)) : null
 
-    const filtered = getScopedArticles(categoryId, tagId, this)
+    const filtered = getScopedArticles(categoryId, tagId)
 
-    return paginate(filtered, page, pageSize)
+    return hydratePage(filtered, page, pageSize, hydrateArticleCover, this)
   },
 
   getHomeArticleList(params = {}) {
@@ -411,18 +409,17 @@ const contentService = {
     const page = params.page ?? 1
     const pageSize = params.pageSize ?? config.pageSize ?? 8
     const filtered = selectHomeArticles(allArticles, config)
-      .map(article => hydrateArticleCover(article, this))
 
     if (config.paginate === false) {
       return {
-        data: filtered.slice(0, pageSize),
+        data: filtered.slice(0, pageSize).map(article => hydrateArticleCover(article, this)),
         total: Math.min(filtered.length, pageSize),
         page: 1,
         pageSize
       }
     }
 
-    return paginate(filtered, page, pageSize)
+    return hydratePage(filtered, page, pageSize, hydrateArticleCover, this)
   },
 
   async getArticleDetail(id) {
@@ -433,6 +430,17 @@ const contentService = {
     }
 
     return hydrateArticleDetail(article, this)
+  },
+
+  getSidebarTaxonomy(source, limit) {
+    const list = source === 'categories' ? categoryList : tagList
+    // Include one extra count for the sidebar's "view all" link, without post previews.
+    return list.slice(0, limit ? limit + 1 : list.length)
+      .map(({ id, name, count }) => ({ id, name, count }))
+  },
+
+  getSidebarArticles(limit) {
+    return allArticles.slice(0, limit).map(({ id, title, slug, date }) => ({ id, title, slug, date }))
   },
 
   getLatestArticles(limit = 5) {
@@ -477,9 +485,8 @@ const contentService = {
 
   getCategoryArticles(id, params = { page: 1, pageSize: 10 }) {
     const categoryId = toSlugId(String(id))
-    const filtered = (categoryEntriesIndex.get(categoryId) || [])
-      .map(article => hydrateEntryCover(article, this))
-    return paginate(filtered, params.page, params.pageSize)
+    const entries = categoryEntriesIndex.get(categoryId) || []
+    return hydratePage(entries, params.page, params.pageSize, hydrateEntryCover, this)
   },
 
   getTagDetail(id) {
@@ -489,9 +496,8 @@ const contentService = {
 
   getTagArticles(id, params = { page: 1, pageSize: 10 }) {
     const tagId = toSlugId(String(id))
-    const filtered = (tagEntriesIndex.get(tagId) || [])
-      .map(article => hydrateEntryCover(article, this))
-    return paginate(filtered, params.page, params.pageSize)
+    const entries = tagEntriesIndex.get(tagId) || []
+    return hydratePage(entries, params.page, params.pageSize, hydrateEntryCover, this)
   },
 
   async searchArticles(params = {}) {

@@ -1,3 +1,5 @@
+import { isCoverLibraryField } from './adminConfigModel.js'
+
 const DIAGNOSTIC_MESSAGES = Object.freeze({
   'unknown-config-field': '无法识别这个配置项，请检查字段名或删除它。',
   'invalid-config-value': '当前值不在允许范围内，请重新选择。',
@@ -7,7 +9,7 @@ const DIAGNOSTIC_MESSAGES = Object.freeze({
   'missing-font-preset': '当前字体预设不存在，请选择内置预设或补充字体配置。',
   'missing-analytics-provider': '统计功能已开启，请选择一个统计服务。',
   'unknown-cover-style': '当前封面图源不存在，请选择已有图源。',
-  'missing-fixed-cover-source': '固定封面已开启，请至少填写一张当前图源的固定图片。',
+  'missing-fixed-cover-source': '请选择一个有图片的封面库，或关闭固定文章封面。',
   'invalid-sponsor-targets': '赞助展示位置格式无效，请重新选择展示页面。',
   'duplicate-menu-page-key': '页面标识重复，每个页面都需要唯一标识。',
   'missing-menu-page-key': '请填写页面标识。',
@@ -49,9 +51,13 @@ export function getDiagnosticFileKey(diagnostic, files, fallback) {
 
 export function getDiagnosticTargetId(pathValue) {
   const path = String(pathValue || '').trim()
+  if (isCoverLibraryField(path)) return 'admin-field-cover-seeded_style'
   const normalizedPath = path.startsWith('site.') ? path.slice(5) : path
   if (normalizedPath === 'menus' || normalizedPath.startsWith('menus.')) return 'admin-site-menus'
   if (normalizedPath === 'sidebar' || normalizedPath.startsWith('sidebar.')) return 'admin-site-sidebar'
+  if (/^page_layouts\.\w+\.(?:wide_)?columns$/u.test(normalizedPath)) {
+    return 'admin-field-site-' + normalizedPath.replaceAll('.', '-')
+  }
   if (normalizedPath === 'page_layouts' || normalizedPath.startsWith('page_layouts.')) {
     return 'admin-site-page-layouts'
   }

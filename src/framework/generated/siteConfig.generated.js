@@ -20,94 +20,8 @@ const siteConfig = {
     "seeded_height": 840,
     "fixed": false,
     "source_urls": {
-      "github": [
-        "/images/covers/alpine.webp",
-        "/images/covers/dawn.webp",
-        "/images/covers/ember.webp",
-        "/images/covers/lagoon.webp",
-        "/images/covers/midnight.webp",
-        "/images/covers/mist.webp",
-        "/images/covers/tide.webp",
-        "/images/covers/violet.webp",
-        "/images/covers/mwm/city-lights.webp",
-        "/images/covers/mwm/festival.webp",
-        "/images/covers/mwm/library.webp",
-        "/images/covers/mwm/moonrise.webp",
-        "/images/covers/mwm/seaside.webp",
-        "/images/covers/mwm/starlight.webp",
-        "/images/covers/mwm/sunbeam.webp",
-        "/images/covers/mwm/winter.webp",
-        [
-          "/images/covers/mwm/",
-          "001",
-          6
-        ],
-        [
-          "/images/covers/mwm/",
-          "008",
-          209
-        ],
-        [
-          "/images/covers/mwm/",
-          "218",
-          78
-        ],
-        [
-          "/images/covers/mwm/",
-          "297",
-          34
-        ],
-        [
-          "/images/covers/mwm/",
-          "332",
-          5
-        ],
-        [
-          "/images/covers/mwm/",
-          "338",
-          37
-        ],
-        [
-          "/images/covers/mwm/",
-          "376",
-          34
-        ],
-        [
-          "/images/covers/mwm/",
-          "411",
-          23
-        ],
-        "/images/covers/mwm/435.webp",
-        "/images/covers/mwm/436.webp",
-        "/images/covers/mwm/437.webp",
-        [
-          "/images/covers/mwm/",
-          "439",
-          15
-        ],
-        [
-          "/images/covers/mwm/",
-          "455",
-          88
-        ],
-        "/images/covers/mwm/544.webp",
-        [
-          "/images/covers/mwm/",
-          "546",
-          22
-        ],
-        [
-          "/images/covers/mwm/",
-          "569",
-          99
-        ],
-        [
-          "/images/covers/mwm/",
-          "669",
-          4
-        ]
-      ],
-      "picdock": "__PICDOCK_POOL__"
+      "github": "__FILLING_COVER_POOL__",
+      "picdock": "__FILLING_COVER_POOL__"
     },
     "list": {
       "show_cover": true,
@@ -364,14 +278,5 @@ const siteConfig = {
     }
   }
 }
-
-const sources = siteConfig.cover.source_urls
-sources.github = sources.github.flatMap(entry => {
-  if (typeof entry === "string") return entry
-  const [directory, first, count] = entry
-  return Array.from({ length: count }, (_, index) =>
-    directory + String(Number(first) + index).padStart(first.length, "0") + ".webp"
-  )
-})
 
 export default siteConfig

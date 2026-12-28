@@ -2,158 +2,149 @@
   <div class="admin-field-list">
     <template v-for="(value, key) in visibleModel" :key="key">
       <template v-if="!excludedKeys.includes(key) && isFieldVisible(key)">
-      <section v-if="isObject(value)" class="admin-field-group">
-        <header class="admin-field-group-header">
-          <h3>{{ fieldLabel(key) }}</h3>
-          <p v-if="getHint(key)">{{ getHint(key) }}</p>
-        </header>
+        <section v-if="isObject(value)" class="admin-field-group">
+          <header class="admin-field-group-header">
+            <h3>{{ fieldLabel(key) }}</h3>
+            <p v-if="getHint(key)">{{ getHint(key) }}</p>
+          </header>
 
-        <AdminConfigFields
-          :model-value="value"
-          :root-model="rootModel"
-          :path="buildPath(key)"
-          @update:model-value="updateValue(key, $event)"
-          @change="$emit('change')"
-        />
-      </section>
-
-      <section v-else-if="Array.isArray(value)" class="admin-field-row admin-field-array-row">
-        <template v-if="isObjectArray(key, value)">
-          <div class="admin-field-array-header">
-            <div>
-              <h3>{{ fieldLabel(key) }}</h3>
-              <p>{{ value.length > 0 ? `共 ${value.length} 项` : '暂时没有内容' }}</p>
-            </div>
-            <button
-              type="button"
-              class="admin-icon-command"
-              :aria-label="`新增${fieldLabel(key)}`"
-              :title="`新增${fieldLabel(key)}`"
-              @click="addArrayItem(key, value)"
-            >
-              <Plus aria-hidden="true" />
-            </button>
-          </div>
-
-          <div v-if="value.length > 0" class="admin-repeatable-list">
-            <section
-              v-for="(item, index) in value"
-              :key="index"
-              class="admin-repeatable-item"
-            >
-              <header class="admin-repeatable-item-header">
-                <span>{{ getItemTitle(item, index) }}</span>
-                <button
-                  type="button"
-                  class="admin-icon-command admin-icon-command-danger"
-                  :aria-label="`删除第 ${index + 1} 项`"
-                  title="删除"
-                  @click="removeArrayItem(key, value, index)"
-                >
-                  <Trash2 aria-hidden="true" />
-                </button>
-              </header>
-
-              <AdminConfigFields
-                :model-value="item"
-                :root-model="rootModel"
-                :path="`${buildPath(key)}.${index}`"
-                @update:model-value="updateArrayItem(key, value, index, $event)"
-                @change="$emit('change')"
-              />
-            </section>
-          </div>
-        </template>
-
-        <template v-else>
-          <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
-          <textarea
-            :id="fieldId(key)"
-            class="admin-control admin-control-list"
-            :value="rawLists[key] ?? value.join('\n')"
-            @blur="delete rawLists[key]"
-            rows="3"
-            placeholder="每行填写一项"
-            @input="updateStringList(key, $event.target.value)"
+          <AdminConfigFields
+            :model-value="value"
+            :root-model="rootModel"
+            :path="buildPath(key)"
+            @update:model-value="updateValue(key, $event)"
+            @change="$emit('change')"
           />
-          <span class="admin-field-hint">每行一项，空行会自动忽略。</span>
-        </template>
-      </section>
+        </section>
 
-      <div v-else-if="typeof value === 'boolean'" class="admin-field-row admin-field-toggle-row">
-        <div>
-          <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
-          <small v-if="getHint(key)" class="admin-field-hint">{{ getHint(key) }}</small>
-        </div>
-        <button
-          :id="fieldId(key)"
-          type="button"
-          class="admin-toggle"
-          :class="{ 'admin-toggle-active': value }"
-          role="switch"
-          :aria-checked="value"
-          @click="updateValue(key, !value)"
-        >
-          <span aria-hidden="true" />
-        </button>
-      </div>
-
-      <div v-else class="admin-field-row">
-        <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
-
-        <div class="admin-field-control">
-          <select
-            v-if="getOptions(key).length > 0"
-            :id="fieldId(key)"
-            class="admin-control"
-            :value="value"
-            @change="updateValue(key, $event.target.value)"
+        <section v-else-if="Array.isArray(value)" class="admin-field-row admin-field-array-row">
+          <AdminObjectList
+            v-if="isObjectArray(key, value)"
+            v-slot="{ item, index, update }"
+            :items="value"
+            :title="fieldLabel(key)"
+            :template-item="getArrayItemTemplate(buildPath(key))"
+            @update="updateValue(key, $event)"
           >
-            <option v-for="option in getOptions(key)" :key="option" :value="option">
-              {{ getOptionLabel(option) }}
-            </option>
-          </select>
-
-          <textarea
-            v-else-if="isMultilineField(key, value)"
-            :id="fieldId(key)"
-            class="admin-control"
-            :value="value"
-            rows="4"
-            @input="updateValue(key, $event.target.value)"
-          />
-
-          <div v-else-if="isColorValue(key, value)" class="admin-color-control">
-            <input
-              :id="`${fieldId(key)}-picker`"
-              type="color"
-              :value="value"
-              :aria-label="`${fieldLabel(key)}颜色选择`"
-              @input="updateValue(key, $event.target.value)"
+            <AdminConfigFields
+              :model-value="item"
+              :root-model="rootModel"
+              :path="`${buildPath(key)}.${index}`"
+              @update:model-value="update(index, $event)"
+              @change="$emit('change')"
             />
-            <input
+          </AdminObjectList>
+
+          <template v-else>
+            <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
+            <textarea
               :id="fieldId(key)"
+              v-bind="fieldFeedback(key)"
+              class="admin-control admin-control-list"
+              :value="rawLists[key] ?? value.join('\n')"
+              @blur="delete rawLists[key]"
+              rows="3"
+              placeholder="每行填写一项"
+              @input="updateStringList(key, $event.target.value)"
+            />
+            <span class="admin-field-hint">每行一项，空行会自动忽略。</span>
+          </template>
+        </section>
+
+        <div v-else-if="typeof value === 'boolean'" class="admin-field-row admin-field-toggle-row">
+          <div>
+            <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
+            <small v-if="getHint(key)" class="admin-field-hint">{{ getHint(key) }}</small>
+          </div>
+          <button
+            :id="fieldId(key)"
+            v-bind="fieldFeedback(key)"
+            type="button"
+            class="admin-toggle"
+            :class="{ 'admin-toggle-active': value }"
+            role="switch"
+            :aria-checked="value"
+            @click="updateValue(key, !value)"
+          >
+            <span aria-hidden="true" />
+          </button>
+        </div>
+
+        <div v-else class="admin-field-row">
+          <label :for="fieldId(key)">{{ fieldLabel(key) }}</label>
+
+          <div class="admin-field-control">
+            <select
+              v-if="getOptions(key).length > 0"
+              :id="fieldId(key)"
+              v-bind="fieldFeedback(key)"
               class="admin-control"
-              type="text"
               :value="value"
+              @change="updateValue(key, $event.target.value)"
+            >
+              <option v-for="option in getOptions(key)" :key="option" :value="option">
+                {{ getOptionLabel(option) }}
+              </option>
+            </select>
+
+            <div v-else-if="imageFields.has(normalizeFieldPath(buildPath(key)))" class="admin-image-control">
+              <input
+                :id="fieldId(key)"
+                v-bind="fieldFeedback(key)"
+                class="admin-control"
+                type="text"
+                :value="value"
+                @input="updateValue(key, $event.target.value)"
+              />
+              <AdminImagePicker :value="value" @select="updateValue(key, $event)" />
+            </div>
+
+            <textarea
+              v-else-if="isMultilineField(key, value)"
+              :id="fieldId(key)"
+              v-bind="fieldFeedback(key)"
+              class="admin-control"
+              :value="value"
+              rows="4"
               @input="updateValue(key, $event.target.value)"
             />
-          </div>
 
-          <input
-            v-else
-            :id="fieldId(key)"
-            class="admin-control"
-            :type="getInputType(key, value)"
-            :value="value"
-            :min="getNumberBounds(key).min"
-            :max="getNumberBounds(key).max"
-            :step="getNumberBounds(key).step"
-            @input="updateScalar(key, value, $event.target.value)"
-          />
-          <small v-if="getHint(key)" class="admin-field-hint">{{ getHint(key) }}</small>
+            <div v-else-if="isColorValue(key, value)" class="admin-color-control">
+              <input
+                :id="`${fieldId(key)}-picker`"
+                type="color"
+                :value="value"
+                :aria-label="`${fieldLabel(key)}颜色选择`"
+                @input="updateValue(key, $event.target.value)"
+              />
+              <input
+                :id="fieldId(key)"
+                v-bind="fieldFeedback(key)"
+                class="admin-control"
+                type="text"
+                :value="value"
+                @input="updateValue(key, $event.target.value)"
+              />
+            </div>
+
+            <input
+              v-else
+              :id="fieldId(key)"
+              v-bind="fieldFeedback(key)"
+              class="admin-control"
+              :type="getInputType(key, value)"
+              :value="value"
+              :min="getNumberBounds(key).min"
+              :max="getNumberBounds(key).max"
+              :step="getNumberBounds(key).step"
+              @input="updateScalar(key, value, $event.target.value)"
+            />
+            <small v-if="getHint(key)" class="admin-field-hint">{{ getHint(key) }}</small>
+          </div>
         </div>
-      </div>
+        <p v-if="fieldError(key)" :id="fieldId(key) + '-error'" class="admin-field-error">
+          {{ fieldError(key) }}
+        </p>
       </template>
     </template>
 
@@ -164,8 +155,9 @@
 </template>
 
 <script setup>
-import { computed, reactive } from 'vue'
-import { Plus, Trash2 } from '@lucide/vue'
+import { computed, inject, reactive } from 'vue'
+import AdminImagePicker from './AdminImagePicker.vue'
+import AdminObjectList from './AdminObjectList.vue'
 
 import {
   getAdminFieldInputType,
@@ -175,7 +167,8 @@ import {
   getFieldLabel,
   getFieldOptions,
   isAdminFieldVisible,
-  isMultilineField
+  isMultilineField,
+  normalizeFieldPath
 } from '../adminConfigModel.js'
 
 defineOptions({ name: 'AdminConfigFields' })
@@ -199,11 +192,32 @@ const props = defineProps({
   }
 })
 
-// Expose missing fields on existing links without serializing every default.
-const visibleModel = computed(() => /^links\.friend_links\.\d+$/u.test(props.path)
-  ? { ...getArrayItemTemplate('links.friend_links'), ...props.modelValue }
-  : props.modelValue)
+// Show optional fields without writing their defaults into existing records.
+const visibleModel = computed(() => {
+  const path = normalizeFieldPath(props.path)
+  if (['links.friend_links.*', 'sponsor.methods.*', 'sponsor.supporters.*'].includes(path)) {
+    return { ...getArrayItemTemplate(path.slice(0, -2)), ...props.modelValue }
+  }
+  return props.modelValue
+})
+const imageFields = new Set([
+  'site.seo.favicon',
+  'site.seo.og_image',
+  'site.header.leading_visual.src',
+  'profile.avatar_url',
+  'links.friend_links.*.avatar_url',
+  'sponsor.methods.*.image_url',
+  'sponsor.supporters.*.avatar_url',
+  'cover.fallback_image'
+])
 const rawLists = reactive({})
+const errors = inject('adminFieldErrors', null)
+function fieldError(key) {
+  return errors?.value.get(fieldId(key))
+}
+function fieldFeedback(key) {
+  return fieldError(key) ? { 'aria-invalid': true, 'aria-describedby': fieldId(key) + '-error' } : {}
+}
 const emit = defineEmits(['update:modelValue', 'change'])
 
 const OPTION_LABELS = Object.freeze({
@@ -228,16 +242,6 @@ const OPTION_LABELS = Object.freeze({
   gradient: '渐变',
   image: '图片',
   seeded: '自动生成',
-  picsum: 'Picsum 摄影',
-  cataas: 'Cataas 猫咪',
-  github: 'GitHub 图床',
-  picdock: 'PicDock 图床',
-  'mwm-anime': 'MWM 二次元',
-  'mwm-scenery': 'MWM 风景',
-  'paugram-anime': '保罗二次元',
-  'dmoe-anime': 'DMOE 二次元',
-  loremflickr: 'LoremFlickr 风景',
-  'paugram-bing': 'Bing 每日壁纸',
   lazy: '延迟加载',
   eager: '立即加载',
   contain: '完整显示',
@@ -311,38 +315,6 @@ function isObjectArray(key, value) {
   return value.some(isObject) || Boolean(getArrayItemTemplate(buildPath(key)))
 }
 
-function createEmptyLike(value) {
-  if (typeof value === 'boolean') return true
-  if (typeof value === 'number') return 0
-  if (Array.isArray(value)) return []
-  if (isObject(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, createEmptyLike(item)])
-    )
-  }
-  return ''
-}
-
-function addArrayItem(key, value) {
-  const template = getArrayItemTemplate(buildPath(key))
-    || (value[0] ? createEmptyLike(value[0]) : {})
-  updateValue(key, [...value, template])
-}
-
-function updateArrayItem(key, value, index, nextItem) {
-  const nextValue = value.slice()
-  nextValue[index] = nextItem
-  updateValue(key, nextValue)
-}
-
-function removeArrayItem(key, value, index) {
-  updateValue(key, value.filter((_, itemIndex) => itemIndex !== index))
-}
-
-function getItemTitle(item, index) {
-  return item?.title || item?.name || item?.display_name || `第 ${index + 1} 项`
-}
-
 function getOptions(key) {
   return getFieldOptions(buildPath(key), props.rootModel)
 }
@@ -351,22 +323,8 @@ function isFieldVisible(key) {
   return isAdminFieldVisible(buildPath(key), props.rootModel)
 }
 
-const FIELD_TITLES = {
-  'site.title': '站点名称',
-  'site.description': '站点简介',
-  'site.footer.text': '版权文字',
-  'site.home_articles.mode': '文章来源',
-  'cover.fallback': '未指定封面时',
-  'announcement.enabled': '显示公告',
-  'announcement.id': '公告版本',
-  'comment.provider': '评论服务',
-  'comment.giscus': 'Giscus',
-  'comment.utterances': 'Utterances',
-  'analytics.provider': '统计服务'
-}
-
 function fieldLabel(key) {
-  return FIELD_TITLES[buildPath(key)] || getFieldLabel(key)
+  return getFieldLabel(key, buildPath(key))
 }
 
 function getHint(key) {

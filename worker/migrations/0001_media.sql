@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS media_hosts (
+  id TEXT PRIMARY KEY, profile TEXT NOT NULL, credentials TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS media_images (
+  url TEXT PRIMARY KEY, record TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS media_attempts (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, host TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS media_preferences (
+  key TEXT PRIMARY KEY, value TEXT NOT NULL
+);

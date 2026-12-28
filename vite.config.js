@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
+import { adminImagesPlugin } from './scripts/admin-images.mjs'
+import { localAdminPlugin } from './scripts/vite-plugin-local-admin.mjs'
 import { contentIndexPlugin } from './scripts/vite-plugin-content-index.mjs'
 
 function resolveBase() {
@@ -23,6 +25,8 @@ export default defineConfig({
   },
   plugins: [
     contentIndexPlugin(),
+    adminImagesPlugin(),
+    localAdminPlugin(),
     vue()
   ],
   server: {

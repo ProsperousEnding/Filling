@@ -1,0 +1,9 @@
+# Markdown 提示块默认开启，图表和数学公式按需开启。
+[callouts]
+enabled = true
+
+[mermaid]
+enabled = false
+
+[math]
+enabled = false

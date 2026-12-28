@@ -9,6 +9,7 @@ import {
   githubContentUrl,
   newArticleUrl,
   resolveSection,
+  restoreSectionValues,
   visibleSettings
 } from '../src/site/admin/adminSections.js'
 
@@ -49,4 +50,17 @@ test('new article templates follow the authenticated repository and use the loca
   )
   assert.equal(newArticleUrl(null), '')
   assert.equal(githubContentUrl({}, 'edit', 'file.md'), '')
+})
+
+test('restoring one settings page reverses additions and deletions without losing sibling or custom fields', () => {
+  const section = adminSections.find(item => item.id === 'layout')
+  const original = { sidebar: { enabled: true }, title: 'old' }
+  const draft = { page_layouts: { tags: 'grid' }, title: 'new', custom: 'keep' }
+  assert.deepEqual(restoreSectionValues(section, original, draft), {
+    sidebar: { enabled: true },
+    title: 'new',
+    custom: 'keep'
+  })
+  assert.ok(draft.page_layouts)
+  assert.equal(describePath('footer.text', 'site'), '页脚 / 版权文字')
 })

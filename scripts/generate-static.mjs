@@ -1,7 +1,9 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { adminImages, encodeAssetPath, escapeHtml, galleryItems, listImages, renderImageGallery } from './admin-images.mjs'
+import { isCoverPool } from './build-site-config.mjs'
 import { buildThumbnails } from './gallery-thumbnails.mjs'
 import {
   configureBlogRoutePatterns,
@@ -67,15 +69,6 @@ const ARTICLES_DIR = path.join(ROOT_DIR, 'blog', 'content', 'articles')
 
 function toTrimmedString(value) {
   return value === null || value === undefined ? '' : String(value).trim()
-}
-
-function escapeHtml(value) {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
 }
 
 function escapeAttribute(value) {
@@ -217,7 +210,10 @@ async function collectMarkdownFiles(directory) {
 }
 
 async function loadArticles(defaultLicense = null, codeBlockConfig = null, markdownConfig = null, coverConfig = null) {
-  const files = await collectMarkdownFiles(ARTICLES_DIR)
+  const files = await collectMarkdownFiles(ARTICLES_DIR).catch(error => {
+    if (error.code === 'ENOENT' && error.path === ARTICLES_DIR) return []
+    throw error
+  })
 
   const items = await Promise.all(files.map(async (filePath) => {
     const rawContent = await readFile(filePath, 'utf8')
@@ -253,7 +249,7 @@ function loadContentEntries() {
   ))
 }
 
-function buildCollections(entries) {
+export function buildCollections(entries) {
   const categories = new Map()
   const tags = new Map()
   const archive = new Map()
@@ -717,7 +713,8 @@ function renderPrerenderAssetLinks(modules = [], manifest = {}, basePath = '/') 
       return true
     })
     .map((asset) => {
-      const href = escapeAttribute(withBasePath(basePath, asset))
+      // Vite's SSR manifest already prefixes public asset paths with the build base.
+      const href = escapeAttribute(asset.startsWith('/') ? asset : withBasePath(basePath, asset))
 
       if (asset.endsWith('.css')) {
         return `<link rel="stylesheet" href="${href}" />`
@@ -791,53 +788,20 @@ function resolveShareImageUrl({ route = {}, seo = {}, site = {}, basePath = '/',
 
 async function writeImageGallery() {
   const directory = path.join(DIST_DIR, 'images')
-  const files = await readdir(directory, { recursive: true, withFileTypes: true })
-    .catch(error => {
-      if (error.code === 'ENOENT') return []
-      throw error
-    })
-  const paths = files.filter(file => file.isFile() && /\.(?:avif|gif|jpe?g|png|webp)$/iu.test(file.name))
-    .map(file => path.relative(directory, path.join(file.parentPath, file.name)).split(path.sep).join('/'))
-    .filter(file => !file.split('/').some(part => part.startsWith('.')))
-    .sort()
-  if (!paths.length || files.some(file => file.name === 'index.html' && file.parentPath === directory)) return
+  const { paths, hasIndex } = await listImages(directory)
+  if (hasIndex) return paths.map(file => ({ url: './' + encodeAssetPath(file) }))
 
   const provenancePath = path.join(ROOT_DIR, 'docs', 'image-provenance.csv')
   const provenance = await readImageProvenance(provenancePath)
   const imagePaths = paths.map(file => `/${path.posix.join('images', file)}`)
   validateImageProvenance(imagePaths, provenance)
 
-  const template = await readFile(new URL('./image-gallery.html', import.meta.url), 'utf8')
   const thumbnails = await buildThumbnails(directory, paths)
-  const galleryData = paths.map(file => {
-    const url = file.split('/').map(part => encodeURIComponent(part)
-      .replaceAll('(', '%28').replaceAll(')', '%29')).join('/')
-    const record = provenance.get(`/images/${file}`)
-    return {
-      label: file,
-      thumbnail: thumbnails.get(file),
-      url: `./${url}`,
-      sourceName: record.sourceName,
-      sourceUrl: record.sourceUrl,
-      sourceId: record.sourceId,
-      licenseStatus: record.licenseStatus,
-      licenseNote: record.licenseNote
-    }
-  })
-  const sources = Array.from(new Set(Array.from(provenance.values()).map(record => record.sourceName)))
-    .sort((left, right) => left.localeCompare(right, 'zh-CN'))
-    .map(source => `<option value="${escapeAttribute(source)}">${escapeHtml(source)}</option>`)
-    .join('')
-  const licenses = Array.from(new Set(Array.from(provenance.values()).map(record => record.licenseStatus)))
-    .sort()
-    .map(status => `<option value="${escapeAttribute(status)}">${escapeHtml(status)}</option>`)
-    .join('')
-  const serializedData = JSON.stringify(galleryData).replaceAll('<', '\\u003c')
-  const html = template.replace('<!-- count -->', String(paths.length))
-    .replace('<!-- source-options -->', sources)
-    .replace('<!-- license-options -->', licenses)
-    .replace('<!-- gallery-data -->', serializedData)
+  const galleryData = galleryItems(paths, provenance, thumbnails)
+  const html = await renderImageGallery(galleryData)
+  await mkdir(directory, { recursive: true })
   await writeFile(path.join(directory, 'index.html'), html, 'utf8')
+  return galleryData
 }
 
 async function writeRouteFile(routePath, html) {
@@ -901,14 +865,14 @@ async function renderPage(route, context) {
   const modules = typeof renderResult === 'string' ? [] : renderResult.modules
   const prerenderState = typeof renderResult === 'string' ? {} : renderResult.prerenderState
   const assetLinks = renderPrerenderAssetLinks(modules, context.ssrManifest, basePath)
-  const runtimeStateScript = `<script>globalThis.__FILLING_COVER_POOL_SEED__=${JSON.stringify(context.coverPoolSeed).replace(/</gu, '\\u003c')};globalThis.__FILLING_PRERENDER_STATE__=${JSON.stringify(prerenderState || {}).replace(/</gu, '\\u003c')}</script>`
+  const runtimeStateScript = `<script>globalThis.__FILLING_PRERENDER_STATE__=${JSON.stringify(prerenderState || {}).replace(/</gu, '\\u003c')}</script>`
   const prerenderHead = [assetLinks, runtimeStateScript].filter(Boolean).join('\n    ')
   const withPrerenderHead = withHead.replace('</head>', `    ${prerenderHead}\n  </head>`)
 
   return replaceAppRoot(withPrerenderHead, markup, ' data-vue-prerendered="true"')
 }
 
-async function createPageRoutes(context) {
+export async function createPageRoutes(context) {
   const { articles, categories, tags, archive, pageSize, routePatterns, menus } = context
   const routes = []
   const articlePages = paginateItems(articles, pageSize)
@@ -1250,16 +1214,16 @@ async function main() {
     ssrManifest: JSON.parse(ssrManifestSource),
     renderVueRoute: routePath => renderVueRoute(routePath, {
       baseUrl: basePath,
-      picdockCovers: context.picdockCovers,
-      coverPoolSeed
+      coverAssignments: context.coverAssignments,
+      coverFile: context.coverFile
     }),
     pageSize: Number(configs.site?.pagination?.page_size) || 10
   }
   const routes = await createPageRoutes(context)
-  if (cover.enabled && cover.fallback === 'seeded' && cover.seededStyle === 'picdock'
-    && Array.isArray(cover.styleUrls.picdock)) {
+  if (cover.enabled && cover.fallback === 'seeded'
+    && isCoverPool(cover.styleUrls[cover.seededStyle])) {
     const seeds = new Set(context.coverItems.map(getArticleCoverSeed))
-    context.picdockCovers = Object.fromEntries([...seeds].map(seed => [
+    context.coverAssignments = Object.fromEntries([...seeds].map(seed => [
       seed,
       createSeededArticleCover(seed, {
         style: cover.seededStyle,
@@ -1271,13 +1235,18 @@ async function main() {
         format: cover.seededFormat
       })
     ]))
+    const json = JSON.stringify(context.coverAssignments)
+    const hash = createHash('sha256').update(json).digest('hex').slice(0, 16)
+    context.coverFile = `assets/cover-assignments-${hash}.json`
+    await writeFile(path.join(DIST_DIR, context.coverFile), json)
   }
   await Promise.all(routes.map(async (route) => {
     const html = await renderPage(route, context)
     await writeRouteFile(route.path, html)
   }))
 
-  await writeImageGallery()
+  const gallery = await writeImageGallery()
+  await writeFile(path.join(DIST_DIR, 'admin-images.json'), JSON.stringify(await adminImages(DIST_DIR, gallery)))
   await write404(template, context)
   await writeNoJekyll()
   await writeSitemap(routes, siteUrl, basePath)

@@ -78,7 +78,7 @@
 }
 
 .admin-card,
-.admin-metrics button {
+.admin-metric {
   min-width: 0;
   border: 1px solid var(--admin-border);
   border-radius: 15px;
@@ -124,14 +124,22 @@
 }
 .admin-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   gap: 16px;
   margin-bottom: 20px;
 }
-.admin-metrics button {
-  padding: 18px 22px;
+.admin-metric {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: 16px 20px;
   text-align: left;
-  cursor: pointer;
+}
+.admin-metric-pending,
+.admin-drafts.admin-card {
+  border-color: var(--admin-accent);
+}
+.admin-metric-pending .admin-metric-value {
+  color: var(--admin-accent);
 }
 .admin-metric-caption {
   display: flex;
@@ -155,13 +163,13 @@
 .admin-dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(270px, 1fr);
-  gap: 20px;
+  gap: 16px;
   align-items: start;
 }
 .admin-dashboard-side {
   min-width: 0;
   display: grid;
-  gap: 20px;
+  gap: 16px;
 }
 .admin-run-badge {
   display: inline-flex;
@@ -191,6 +199,19 @@
 .admin-run-preview p {
   margin: 9px 0;
   overflow-wrap: anywhere;
+}
+.admin-deployment-preview,
+.admin-deployment-preview .admin-submission {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.admin-deployment-preview .admin-submission {
+  width: 100%;
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--admin-border);
 }
 .admin-run-preview time,
 .admin-history time,
@@ -236,8 +257,6 @@
 .admin-sections {
   display: flex;
   gap: 20px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--admin-border);
   overflow-x: auto;
 }
 .admin-sections button {
@@ -263,12 +282,15 @@
 .admin-more-settings {
   margin-top: 20px;
 }
-.admin-more-settings summary {
+.admin-more-settings summary,
+.media-more > summary {
   cursor: pointer;
   color: var(--admin-accent);
   font-weight: 550;
 }
-.admin-more-settings[open] summary {
+.admin-more-settings[open] summary,
+.media-more[open] > summary,
+.media-more > .media-field:not(:last-child) {
   margin-bottom: 15px;
 }
 .admin-source-note {
@@ -301,22 +323,55 @@
 }
 .admin-plugins {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
   gap: 16px;
 }
 .admin-plugin {
+  display: flex;
+  flex-direction: column;
+}
+.admin-plugin-settings {
   display: grid;
+  width: 100%;
+  flex: 1;
+  border-radius: inherit;
   gap: 9px;
   align-content: start;
-  padding: 22px;
+  padding: 8px 20px 20px;
   text-align: left;
 }
-.admin-plugin > span:last-child {
+.admin-plugin-settings > span:last-child {
   color: var(--admin-text-muted);
   font-size: 13px;
 }
+.admin-plugin-settings strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.admin-plugin-settings strong svg {
+  color: var(--admin-text-muted);
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+}
+.admin-plugin-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: var(--admin-text-muted);
+  font-size: 13px;
+}
+.admin-plugin-switch:hover {
+  background: var(--admin-surface-muted);
+}
 .admin-plugin-top {
-  margin-bottom: 10px;
+  margin: 12px 12px 0 20px;
+  min-height: 44px;
 }
 .admin-plugin-top svg {
   color: var(--admin-accent);
@@ -346,11 +401,6 @@
 }
 .admin-history > * + * {
   border-top: 1px solid var(--admin-border);
-}
-.admin-publishbar {
-  gap: 12px;
-  padding: 14px 0;
-  background: var(--admin-bg);
 }
 .admin-validation-state {
   flex-wrap: wrap;
@@ -394,7 +444,7 @@ html.dark .admin-command-primary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 7px;
   }
-  .admin-metrics button {
+  .admin-metric {
     padding: 12px 9px;
     border-radius: 11px;
   }
@@ -443,11 +493,7 @@ html.dark .admin-command-primary {
     display: none;
   }
   .admin-profile-preview {
-    flex-wrap: wrap;
     padding: 14px;
-  }
-  .admin-profile-preview .admin-link {
-    width: 100%;
   }
   .admin-publish-actions {
     gap: 8px;

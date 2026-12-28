@@ -12,7 +12,7 @@ function encodeRepositoryPath(path) {
 }
 
 function encodeBase64Utf8(value) {
-  const bytes = new TextEncoder().encode(String(value || ''))
+  const bytes = value instanceof Uint8Array ? value : new TextEncoder().encode(String(value || ''))
   let binary = ''
   const chunkSize = 0x8000
 
@@ -203,6 +203,7 @@ export async function getRepositoryTree(
   return result.tree.map(entry => ({
     path: String(entry?.path || ''),
     type: String(entry?.type || ''),
+    mode: String(entry?.mode || ''),
     sha: String(entry?.sha || ''),
     size: Number(entry?.size) || 0
   }))
@@ -215,6 +216,8 @@ export async function createFilesCommit(
   files,
   fetchImpl = fetch
 ) {
+  const deletions = files.filter(file => file.remove).map(({ path }) => ({ path }))
+  const media = files.some(file => file.path.startsWith('public/images/') || file.path === 'docs/image-provenance.csv')
   const query = `
     mutation CreateConfigCommit($input: CreateCommitOnBranchInput!) {
       createCommitOnBranch(input: $input) {
@@ -246,10 +249,11 @@ export async function createFilesCommit(
           },
           expectedHeadOid,
           message: {
-            headline: 'chore: update site configuration'
+            headline: media ? 'chore: update image library' : 'chore: update site configuration'
           },
           fileChanges: {
-            additions: files.map(file => ({
+            ...(deletions.length ? { deletions } : {}),
+            additions: files.filter(file => !file.remove).map(file => ({
               path: file.path,
               contents: encodeBase64Utf8(file.content)
             }))
@@ -278,6 +282,55 @@ export async function createFilesCommit(
   return commit
 }
 
+export async function linkWorkflowRuns(settings, accessToken, runs, fetchImpl = fetch) {
+  const repository = `/repos/${encodeURIComponent(settings.owner)}/${encodeURIComponent(settings.repo)}`
+  const records = runs.map(run => ({
+    id: run.id,
+    name: run.name,
+    title: run.display_title,
+    status: run.status,
+    conclusion: run.conclusion,
+    headSha: run.head_sha,
+    url: run.html_url,
+    createdAt: run.created_at,
+    updatedAt: run.updated_at,
+    workflowId: run.workflow_id,
+    workflowPath: run.path,
+    branch: run.head_branch,
+    runNumber: run.run_number,
+    supersededBy: null
+  }))
+
+  // Newer timestamps alone are insufficient after a force-push. Check the
+  // newest candidate first, then any intervening runs in the bounded window.
+  const comparisons = new Map()
+  function contains(base, head) {
+    if (base === head) return true
+    const pair = `${encodeURIComponent(base)}...${encodeURIComponent(head)}`
+    if (!comparisons.has(pair)) {
+      comparisons.set(pair, githubRequest(`${repository}/compare/${pair}?per_page=1`,
+        accessToken, {}, fetchImpl)
+        .then(result => result.status === 'ahead' && result.merge_base_commit?.sha === base)
+        .catch(() => false))
+    }
+    return comparisons.get(pair)
+  }
+
+  await Promise.all(records.map(async run => {
+    if (run.conclusion !== 'cancelled' || !run.workflowId || !run.headSha || run.branch !== settings.branch) return
+    const candidates = records.filter(candidate => candidate.workflowId === run.workflowId &&
+      candidate.branch === run.branch && candidate.headSha && candidate.runNumber > run.runNumber)
+      .sort((a, b) => b.runNumber - a.runNumber)
+    for (const candidate of candidates) {
+      if (await contains(run.headSha, candidate.headSha)) {
+        run.supersededBy = candidate.id
+        break
+      }
+    }
+  }))
+  return records
+}
+
 export async function getWorkflowRuns(settings, accessToken, fetchImpl = fetch) {
   const result = await githubRequest(
     `/repos/${encodeURIComponent(settings.owner)}/${encodeURIComponent(settings.repo)}`
@@ -288,4 +341,35 @@ export async function getWorkflowRuns(settings, accessToken, fetchImpl = fetch) 
   )
 
   return Array.isArray(result?.workflow_runs) ? result.workflow_runs : []
+}
+
+// Resolve article and configuration blobs at one immutable commit. Batching
+// avoids a separate Worker subrequest for every article on a larger blog.
+export async function getRepositoryTexts(settings, token, paths, ref, fetchImpl = fetch) {
+  const texts = new Map()
+  if (paths.length <= 5) {
+    const files = await Promise.all(paths.map(path => getRepositoryFile(settings, token, path, ref, fetchImpl)))
+    paths.forEach((path, i) => texts.set(path, files[i].content))
+    return texts
+  }
+  for (let offset = 0; offset < paths.length; offset += 40) {
+    const group = paths.slice(offset, offset + 40)
+    const fields = group.map((path, index) =>
+      'f' + index + ': object(expression: ' + JSON.stringify(ref + ':' + path) + ') { ... on Blob { isTruncated text } }'
+    )
+    const query = 'query MediaSources($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { ' + fields.join('\n') + ' } }'
+    const result = await githubRequest('/graphql', token, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables: { owner: settings.owner, repo: settings.repo } })
+    }, fetchImpl)
+    group.forEach((path, index) => {
+      const file = result?.data?.repository?.['f' + index]
+      if (result.errors?.length || file?.isTruncated !== false || typeof file.text !== 'string') {
+        throw new HttpError(502, 'incomplete-references', '仓库引用检查不完整，操作已停止。请检查 ' + path)
+      }
+      texts.set(path, file.text)
+    })
+  }
+  return texts
 }

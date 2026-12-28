@@ -54,7 +54,7 @@
         font-size: 19px;
         font-weight: 650;
       }
-      .upload {
+      .manage-link {
         background: #245cca;
         color: white;
         padding: 9px 16px;
@@ -168,6 +168,18 @@
         font: inherit;
         font-size: 14px;
         padding: 9px 2px;
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+      }
+      button svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       button:hover,
       button:focus-visible {
@@ -195,7 +207,7 @@
       }
       .pagination button {
         flex: 0 0 auto;
-        min-width: 90px;
+        min-width: 44px;
       }
       .pagination button:disabled {
         cursor: not-allowed;
@@ -216,14 +228,8 @@
   </head>
   <body>
     <header>
-      <a href="../">← Filling</a>
-      <a
-        class="upload"
-        href="https://github.com/ProsperousEnding/Filling/upload/main/public/images"
-        target="_blank"
-        rel="noopener noreferrer"
-        >在 GitHub 上传</a
-      >
+      <a data-gallery-back href="../">← Filling</a>
+      <a class="manage-link" href="../admin/config/?section=gallery">进入后台管理图片</a>
     </header>
     <div class="title">
       <h1>图片库</h1>
@@ -232,7 +238,7 @@
         张</output
       >
     </div>
-    <p>点击图片查看原图。仓库成员提交图片后，发布完成即可复制链接。这里的图片公开可见。</p>
+    <p>点击图片查看原图，或复制直链和 Markdown。</p>
     <div class="filters" aria-label="图片筛选">
       <label>
         <span class="sr-only">搜索图片</span>
@@ -255,13 +261,23 @@
     </div>
     <main data-page-size="24"><!-- images --></main>
     <div class="pagination" data-gallery-pagination hidden>
-      <button type="button" data-gallery-previous>上一页</button>
+      <button type="button" data-gallery-previous aria-label="上一页" title="上一页">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+      </button>
       <output data-gallery-page aria-live="polite"></output>
-      <button type="button" data-gallery-next>下一页</button>
+      <button type="button" data-gallery-next aria-label="下一页" title="下一页">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+      </button>
     </div>
     <div id="message" role="status"></div>
     <script>
       const galleryData = <!-- gallery-data -->
+      const adminSection = new URLSearchParams(location.search).get('admin')
+      if (adminSection && /^[a-z_]+$/u.test(adminSection)) {
+        const back = document.querySelector('[data-gallery-back]')
+        back.textContent = '← 返回管理后台'
+        back.href = '../admin/config/' + (adminSection === 'overview' ? '' : '?section=' + adminSection)
+      }
       const main = document.querySelector('main')
       const search = document.querySelector('[data-gallery-search]')
       const source = document.querySelector('[data-gallery-source]')
@@ -297,8 +313,12 @@
             <small>${escapeHtml(item.licenseNote)}</small>
           </div>
           <div class="actions">
-            <button type="button" data-format="url">复制直链</button>
-            <button type="button" data-format="markdown">复制 Markdown</button>
+            <button type="button" data-format="url" aria-label="复制直链" title="复制直链">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7H7a5 5 0 0 0 0 10h1m8-10h1a5 5 0 0 1 0 10h-1M8 12h8" /></svg>
+            </button>
+            <button type="button" data-format="markdown" aria-label="复制 Markdown" title="复制 Markdown">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16" /></svg>
+            </button>
           </div>
         </article>`
       }
@@ -313,6 +333,7 @@
 
       function writeState() {
         const params = new URLSearchParams()
+        if (adminSection) params.set('admin', adminSection)
         if (search.value.trim()) params.set('q', search.value.trim())
         if (source.value) params.set('source', source.value)
         if (license.value) params.set('license', license.value)
@@ -359,12 +380,12 @@
       main.addEventListener('click', async (event) => {
         const button = event.target.closest('button')
         if (!button) return
-        const url = button.closest('article').querySelector('a').href
+        const url = button.closest('article').querySelector('img').closest('a').href
         const value = button.dataset.format === 'markdown' ? '![](' + url + ')' : url
         try {
           await navigator.clipboard.writeText(value)
           const status = document.getElementById('message')
-          status.textContent = '已复制'
+          status.textContent = button.dataset.format === 'markdown' ? '已复制 Markdown' : '已复制直链'
           clearTimeout(timer)
           timer = setTimeout(() => {
             status.textContent = ''

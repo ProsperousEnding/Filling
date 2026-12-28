@@ -261,7 +261,7 @@ import { useArticleStore } from '../../stores/article'
 import { getCategoriesPath, getTagsPath } from '../../utils/routeLinks'
 import { getMaxMenuSourceLimit, menuUsesSource, resolveSidebarMenuSections } from '../../utils/menuConfig'
 import { resolveSidebarComponents } from '../../utils/sidebarLayout'
-import { useBlogBaseUrl } from '../../runtime/runtimeContext'
+import { useBlogBaseUrl, useBlogRuntimeContext } from '../../runtime/runtimeContext'
 import MenuRenderer from '../menu/MenuRenderer.vue'
 
 const props = defineProps({
@@ -639,6 +639,13 @@ function settleSidebarSource(source) {
   }
 }
 
+const { contentAdapter } = useBlogRuntimeContext()
+
+function loadTaxonomy(source, fallback) {
+  const limit = getMaxMenuSourceLimit(config.menus, source)
+  return contentAdapter.getSidebarTaxonomy?.(source, limit) ?? fallback()
+}
+
 function loadSidebarData() {
   const requestId = sidebarDataRequestId + 1
   sidebarDataRequestId = requestId
@@ -646,7 +653,7 @@ function loadSidebarData() {
     {
       key: 'categories',
       needed: needsCategories.value,
-      load: () => categoryStore.fetchCategories(),
+      load: () => loadTaxonomy('categories', () => categoryStore.fetchCategories()),
       assign: (value) => {
         categories.value = (value || []).filter(category => category && category.id && category.name)
       }
@@ -654,7 +661,7 @@ function loadSidebarData() {
     {
       key: 'tags',
       needed: needsTags.value,
-      load: () => tagStore.fetchTags(),
+      load: () => loadTaxonomy('tags', () => tagStore.fetchTags()),
       assign: (value) => {
         tags.value = Array.isArray(value) ? value : []
       }
@@ -662,7 +669,8 @@ function loadSidebarData() {
     {
       key: 'latest-articles',
       needed: needsLatestArticles.value,
-      load: () => articleStore.fetchLatestArticles(latestArticlesLimit.value),
+      load: () => contentAdapter.getSidebarArticles?.(latestArticlesLimit.value)
+        ?? articleStore.fetchLatestArticles(latestArticlesLimit.value),
       assign: (value) => {
         latestArticles.value = Array.isArray(value) ? value : []
       }

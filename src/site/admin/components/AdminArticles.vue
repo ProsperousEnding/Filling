@@ -123,15 +123,17 @@ const props = defineProps({
     type: Object,
     default: null
   },
+  filters: { type: Object, default: () => ({}) },
   compact: {
     type: Boolean,
     default: false
   }
 })
 
-const query = ref('')
-const categoryId = ref('')
-const page = ref(1)
+const emit = defineEmits(['filters'])
+const query = ref(props.filters.query || '')
+const categoryId = ref(props.filters.categoryId || '')
+const page = ref(props.filters.page || 1)
 
 const publishedArticles = computed(() =>
   props.articles
@@ -192,6 +194,10 @@ const visibleArticles = computed(() => {
 
 watch([query, categoryId], () => {
   page.value = 1
+})
+
+watch([query, categoryId, page], ([query, categoryId, page]) => {
+  emit('filters', { query, categoryId, page })
 })
 
 function clearFilters() {

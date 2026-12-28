@@ -7,7 +7,7 @@ export function createSiteRouter(options = {}) {
   const routes = [
     {
       path: '/admin',
-      redirect: '/admin/config',
+      redirect: '/admin/config/',
       meta: { standalone: true }
     },
     {

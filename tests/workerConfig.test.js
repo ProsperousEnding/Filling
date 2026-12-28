@@ -13,10 +13,10 @@ import { TEST_WORKER_ENV } from './helpers/workerFixtures.js'
 
 const HEAD_OID = 'a'.repeat(40)
 
-async function loadLocalConfigFiles() {
+async function loadConfigFiles(base = './fixtures/') {
   return Promise.all(CONFIG_FILE_DEFINITIONS.map(async definition => ({
     ...definition,
-    content: await readFile(new URL(`../${definition.path}`, import.meta.url), 'utf8'),
+    content: await readFile(new URL(base + definition.path, import.meta.url), 'utf8'),
     sha: 'file-sha'
   })))
 }
@@ -53,7 +53,7 @@ test('the managed config manifest is an exact path allowlist', () => {
 })
 
 test('the Worker validates the repository current TOML configuration', async () => {
-  const files = await loadLocalConfigFiles()
+  const files = await loadConfigFiles('../')
   const validation = getValidationResult(files)
 
   assert.equal(validation.valid, true)
@@ -77,7 +77,7 @@ test('repository content manifests expose only Markdown files and usable folders
 })
 
 test('the Worker rejects menu pages that reference missing repository content', async () => {
-  const files = await loadLocalConfigFiles()
+  const files = await loadConfigFiles()
   const site = files.find(file => file.key === 'site')
   site.content = `${site.content.trim()}\n\n[[menus.pages]]\nkey = "missing"\ntitle = "Missing"\ncomponent = "context"\nfile = "missing.md"\n`
   const validation = getValidationResult(files, {
@@ -122,7 +122,7 @@ test('the Worker rejects unknown, duplicate and malformed configuration input', 
 })
 
 test('publishing creates one atomic commit containing only changed allowlisted files', async () => {
-  const remoteFiles = await loadLocalConfigFiles()
+  const remoteFiles = await loadConfigFiles()
   const fileByPath = new Map(remoteFiles.map(file => [file.path, file]))
   let graphQlBody = null
   const fetchImpl = async (url, options = {}) => {
@@ -211,7 +211,7 @@ test('publishing creates one atomic commit containing only changed allowlisted f
 })
 
 test('validation only reuses immutable files for the same repository and head', async () => {
-  const local = await loadLocalConfigFiles()
+  const local = await loadConfigFiles()
   let head = 'c'.repeat(40)
   const headers = {
     'Content-Type': 'application/json',

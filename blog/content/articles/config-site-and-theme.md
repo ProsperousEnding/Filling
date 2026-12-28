@@ -97,7 +97,7 @@ seeded_style = "github"
 fixed = false
 ```
 
-在[图片库](/images/)中点击“在 GitHub 上传”，提交到站点仓库的 `public/images/` 目录。发布成功后，使用图片库的搜索、来源筛选和授权状态筛选找到目标图片，再复制直链或 Markdown。若要参与自动封面分配，请将直链加入 `[source_urls]` 下的 `github` 数组。只上传可公开访问且已确认来源的图片。
+从[图片库](/images/)点击“进入后台管理图片”，或直接进入[后台图片库](/admin/config/?section=gallery)。选择仓库上传，填写来源和授权信息，按需选择封面库，预览后确认。图片写入 `public/images/uploads/`，发布成功后即可复制直链或 Markdown。只上传可公开访问且已确认来源的图片。
 
 默认会在每次构建发布时打乱 GitHub 图片池，并尽量避免同页文章出现重复封面；同一个已发布版本中的服务端 HTML 与客户端会保持一致，不会在接管后换图。希望每篇文章跨版本长期显示同一张图片时，在配置后台打开“固定文章封面”，或修改配置：
 
@@ -106,7 +106,7 @@ fixed = true
 
 [source_urls]
 github = [
-  "/images/covers/dawn.webp",
+  "/images/covers/violet.webp",
   "/images/covers/tide.webp",
 ]
 
@@ -120,7 +120,7 @@ display_mode = "image"
 
 可选图源：
 
-- `github`：使用仓库内的图片，路径示例为 `/images/covers/dawn.webp`。
+- `github`：使用仓库内的图片，路径示例为 `/images/covers/violet.webp`。
 - `mwm-anime`、`paugram-anime`、`dmoe-anime`：二次元随机接口，直接使用时每次请求可能不同。
 - `mwm-scenery`、`paugram-bing`：摄影或风景随机接口，也可以按需开启固定模式。
 - `picsum`、`loremflickr`：原生支持稳定 seed 的摄影图源。

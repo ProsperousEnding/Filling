@@ -1,6 +1,7 @@
 const DEFAULT_PICSUM_WIDTH = 1200
 const DEFAULT_PICSUM_HEIGHT = 630
 const DEFAULT_PICSUM_FORMAT = 'webp'
+export const DEFERRED_COVER_POOL = '__FILLING_COVER_POOL__'
 export const DEFAULT_SEEDED_COVER_STYLE = 'mwm-anime'
 export const SEEDED_COVER_STYLES = Object.freeze([
   'picsum',
@@ -21,7 +22,7 @@ export const RANDOM_COVER_STYLES = Object.freeze([
 ])
 export const SEEDED_COVER_STYLE_LABELS = Object.freeze({
   github: 'GitHub 图床',
-  picdock: 'PicDock 图床',
+  picdock: 'PicDock',
   picsum: 'Picsum 摄影',
   cataas: 'Cataas 猫咪',
   'mwm-anime': 'MWM 二次元',
@@ -508,7 +509,7 @@ export function createSeededArticleCover(seedInput, options = {}) {
     : DEFAULT_SEEDED_COVER_URLS
   const style = normalizeSeededCoverStyle(options.style || options.seededStyle)
   const configuredSource = styleUrls[style]
-  if (configuredSource === '__PICDOCK_POOL__') return ''
+  if (configuredSource === DEFERRED_COVER_POOL) return ''
   if (configuredSource instanceof Map) {
     // Defer random covers until display time, just like a fully loaded pool.
     if (!options.fixed && !options.randomizePool) return ''

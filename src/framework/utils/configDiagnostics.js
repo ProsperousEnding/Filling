@@ -1,3 +1,4 @@
+import { resolveCoverSources } from './coverSources.js'
 import {
   RANDOM_COVER_STYLES,
   SEEDED_COVER_STYLES,
@@ -50,7 +51,7 @@ const CONFIG_KEYS = Object.freeze({
   markdown: new Set(['enabled', 'callouts', 'mermaid', 'math']),
   cover: new Set([
     'enabled', 'fallback', 'fallback_image', 'image', 'image_proxy_url', 'seeded_width', 'seeded_height',
-    'seeded_format', 'seeded_style', 'seeded_anime_url', 'fixed', 'source_urls', 'style_urls',
+    'seeded_format', 'seeded_style', 'seeded_anime_url', 'fixed', 'source_urls', 'style_urls', 'labels',
     'list', 'detail'
   ]),
   guestbook: new Set([
@@ -163,7 +164,7 @@ function validateSiteConfig(site, diagnostics) {
 
   const leadingVisual = site?.header?.leading_visual
   validateEnum(leadingVisual?.type, ['dots', 'image'], 'site.header.leading_visual.type', diagnostics)
-  if (leadingVisual?.type === 'image' && !hasValue(leadingVisual.src)) {
+  if (leadingVisual?.visible !== false && leadingVisual?.type === 'image') {
     requireFields(leadingVisual, ['src'], 'site.header.leading_visual', diagnostics)
   }
 }
@@ -278,16 +279,15 @@ function validateCoverConfig(cover, diagnostics) {
   validateEnum(cover?.detail?.display_mode, ['image', 'header-background', 'page-background'], 'cover.detail.display_mode', diagnostics)
   validateEnum(cover?.detail?.page_background?.content_style, ['transparent', 'glass'], 'cover.detail.page_background.content_style', diagnostics)
 
+  if (cover?.enabled === false) return
+
   if (cover?.fallback === 'image' && !hasValue(cover.fallback_image || cover.image)) {
     requireFields(cover, ['fallback_image'], 'cover', diagnostics)
   }
 
-  if (hasValue(cover?.seeded_style)) {
+  if ((cover?.fallback ?? 'seeded') === 'seeded' && hasValue(cover?.seeded_style)) {
     const style = normalizeSeededCoverStyle(cover.seeded_style, '')
-    const configuredSources = {
-      ...(isPlainObject(cover.source_urls) ? cover.source_urls : {}),
-      ...(isPlainObject(cover.style_urls) ? cover.style_urls : {})
-    }
+    const { field, sources: configuredSources } = resolveCoverSources(cover)
     const customStyles = new Set(Object.entries(configuredSources)
       .filter(([, value]) => (
         Array.isArray(value)
@@ -309,7 +309,7 @@ function validateCoverConfig(cover, diagnostics) {
       diagnostics.push(createDiagnostic(
         'error',
         'missing-fixed-cover-source',
-        'cover.source_urls',
+        'cover.' + field,
         `Cover style "${cover.seeded_style}" needs a fixed source URL or pool when fixed covers are enabled.`
       ))
     }

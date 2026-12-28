@@ -43,14 +43,14 @@ fixed = true
 
 [source_urls]
 github = [
-  "/images/covers/dawn.webp",
+  "/images/covers/violet.webp",
   "/images/covers/tide.webp",
 ]
 ```
 
 当前可选图源包括：
 
-- `github`：使用仓库内的图片，路径示例为 `/images/covers/dawn.webp`。
+- `github`：使用仓库内的图片，路径示例为 `/images/covers/violet.webp`。
 - `mwm-anime`、`paugram-anime`、`dmoe-anime`：二次元随机接口，可按需切换到固定模式。
 - `mwm-scenery`、`paugram-bing`：摄影或风景随机接口，也支持固定模式。
 - `picsum`、`loremflickr`：原生支持稳定 seed 的摄影图源。

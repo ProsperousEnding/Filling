@@ -140,3 +140,19 @@ test('broken friend addresses point to the editor field and disabled rows can be
     'links.friend_links.1.url', 'links.friend_links.2.url', 'links.friend_links.4.name'
   ])
 })
+
+test('image requirements follow header and cover visibility without deleting hidden choices', () => {
+  const visual = { type: 'image', src: '', visible: false }
+  const cover = { enabled: false, fallback: 'image', fallback_image: '', seeded_style: 'mwm-anime', fixed: true }
+  const config = { site: { header: { leading_visual: visual } }, cover }
+  assert.deepEqual(getConfigDiagnostics(config), [])
+  visual.visible = true
+  cover.enabled = true
+  assert.deepEqual(getConfigDiagnostics(config).map(item => item.path), [
+    'site.header.leading_visual.src',
+    'cover.fallback_image'
+  ])
+  visual.visible = false
+  cover.fallback = 'seeded'
+  assert.deepEqual(getConfigDiagnostics(config).map(item => item.path), ['cover.source_urls'])
+})

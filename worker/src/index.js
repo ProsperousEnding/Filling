@@ -13,7 +13,10 @@ import {
 import { getMissingEnvironmentKeys } from './env.js'
 import { HttpError, jsonResponse } from './http.js'
 
+import { handleImages, hostRoutes, imageRoutes } from './media/api.js'
+
 const ROUTES = new Map([
+  ...[...imageRoutes, ...hostRoutes].map(route => [route.replace(' ', ' /'), handleImages]),
   ['GET /auth/github', beginGitHubLogin],
   ['GET /auth/github/callback', completeGitHubLogin],
   ['GET /auth/session', getSessionResponse],

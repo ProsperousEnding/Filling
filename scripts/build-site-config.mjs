@@ -2,6 +2,7 @@ import { mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { resolveCoverSources } from '../src/framework/utils/coverSources.js'
 import { readFirstTomlConfig } from './read-toml-config.mjs'
 import { CONFIG_FILE_DEFINITIONS } from '../src/framework/config/configManifest.js'
 import { normalizeBlogRoutePatterns } from '../src/framework/router/routeManifest.js'
@@ -15,6 +16,7 @@ import {
   getSidebarMenuLayoutDiagnostics
 } from '../src/framework/utils/sidebarLayout.js'
 import { resolveFeatureMenuConfig } from '../src/framework/utils/featurePageConfig.js'
+import { DEFERRED_COVER_POOL } from '../src/framework/utils/articleCover.js'
 import { getConfigDiagnostics } from '../src/framework/utils/configDiagnostics.js'
 
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url))
@@ -27,10 +29,9 @@ export const SITE_CONFIG_OUTPUT_FILE = path.join(
   'generated',
   'siteConfig.generated.js'
 )
-export const PICDOCK_COVERS_OUTPUT_FILE = path.join(
-  ROOT_DIR,
-  'public',
-  'picdock-covers.js'
+export const COVER_POOLS_OUTPUT_FILE = path.join(
+  path.dirname(SITE_CONFIG_OUTPUT_FILE),
+  'coverPools.generated.js'
 )
 const MANAGED_CONFIG_PATHS = new Set(
   CONFIG_FILE_DEFINITIONS.map(definition => definition.path)
@@ -158,67 +159,27 @@ async function validateSiteNavigation(configs = {}) {
   }
 }
 
-// Keep cover.toml editable one URL at a time. Only the generated client module
-// packs consecutive, zero-padded local filenames into [directory, first, count].
-function serializeSiteConfig(configs) {
-  const sources = configs.cover?.source_urls
-  const picdockPool = sources?.picdock
-  const configForSerialization = Array.isArray(picdockPool)
-    ? {
-        ...configs,
-        cover: {
-          ...configs.cover,
-          source_urls: {
-            ...sources,
-            picdock: picdockPool.length > 0 ? '__PICDOCK_POOL__' : []
-          }
-        }
-      }
-    : configs
-  const serializedSources = configForSerialization.cover?.source_urls
-  const pool = serializedSources?.github
-  const serialize = value => `const siteConfig = ${JSON.stringify(value, null, 2)}`
-  if (!Array.isArray(pool) || !pool.every(url => typeof url === 'string')) {
-    return serialize(configForSerialization)
-  }
+// Prerendered pages only need the assigned images. Keep complete lists out of
+// the initial bundle, regardless of the library name or where images are stored.
+export function isCoverPool(value) {
+  return Array.isArray(value) && value.some(url => typeof url === 'string' && url.trim())
+}
 
-  const packed = []
-  for (let i = 0; i < pool.length;) {
-    const match = pool[i].match(/^(\/images\/.+\/)(\d{1,8})\.webp$/u)
-    if (!match) {
-      packed.push(pool[i++])
-      continue
-    }
-
-    const [, directory, first] = match
-    let count = 1
-    while (i + count < pool.length) {
-      const next = String(Number(first) + count).padStart(first.length, '0')
-      if (pool[i + count] !== `${directory}${next}.webp`) break
-      count++
-    }
-    if (count >= 4) packed.push([directory, first, count])
-    else packed.push(...pool.slice(i, i + count))
-    i += count
+export function splitCoverPools(configs) {
+  const { sources, field } = resolveCoverSources(configs.cover)
+  const pools = {}
+  if (!configs.cover) return { config: configs, pools }
+  const inline = { ...sources }
+  for (const [key, value] of Object.entries(sources)) {
+    if (!isCoverPool(value)) continue
+    pools[key] = value
+    inline[key] = DEFERRED_COVER_POOL
   }
-
-  if (packed.length === pool.length) return serialize(configForSerialization)
-  const cover = {
-    ...configForSerialization.cover,
-    source_urls: { ...serializedSources, github: packed }
-  }
-  return [
-    serialize({ ...configForSerialization, cover }),
-    '',
-    'const sources = siteConfig.cover.source_urls',
-    'sources.github = sources.github.flatMap(entry => {',
-    '  if (typeof entry === "string") return entry',
-    '  const [directory, first, count] = entry',
-    '  return Array.from({ length: count }, (_, index) =>',
-    '    directory + String(Number(first) + index).padStart(first.length, "0") + ".webp"',
-    '  )',
-    '})'
-  ].join('\n')
+  if (!Object.keys(pools).length) return { config: configs, pools }
+  // The inactive table is still preserved in TOML. It is not runtime data.
+  const cover = { ...configs.cover, [field]: inline }
+  if (field === 'source_urls') delete cover.style_urls
+  return { config: { ...configs, cover }, pools }
 }
 
 export async function generateSiteConfig() {
@@ -251,24 +212,18 @@ export async function generateSiteConfig() {
 
   await validateSiteNavigation(configs)
 
-  const picdockPool = configs.cover?.source_urls?.picdock
-  if (Array.isArray(picdockPool)) {
-    await writeFile(
-      PICDOCK_COVERS_OUTPUT_FILE,
-      `globalThis.__PICDOCK_POOL__=${JSON.stringify(picdockPool)}\n`,
-      'utf8'
-    )
-  }
-
+  const { config, pools } = splitCoverPools(configs)
+  const header = '// This file is generated by scripts/build-site-config.mjs.'
   const output = [
-    '// This file is generated by scripts/build-site-config.mjs.',
-    serializeSiteConfig(configs),
+    header,
+    `const siteConfig = ${JSON.stringify(config, null, 2)}`,
     '',
     'export default siteConfig',
     ''
   ].join('\n')
 
   await mkdir(path.dirname(SITE_CONFIG_OUTPUT_FILE), { recursive: true })
+  await writeFile(COVER_POOLS_OUTPUT_FILE, `${header}\nexport default ${JSON.stringify(pools)}\n`, 'utf8')
   await writeFile(SITE_CONFIG_OUTPUT_FILE, output, 'utf8')
   return configs
 }

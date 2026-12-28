@@ -1,9 +1,11 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
-import { parseToml as parse } from '@framework/utils/tomlParser.js'
-import { createAdminConfigModel } from './adminConfigModel.js'
+import { readAdminSource } from './adminConfigModel.js'
+import { localAdmin } from './adminApi.js'
 import { createDraftStore } from './adminDrafts.js'
 
-const ADMIN_DRAFT_STORAGE_KEY = 'filling-admin-config-draft-v1'
+const ADMIN_DRAFT_STORAGE_KEY = localAdmin
+  ? 'filling-admin-local-draft-v1:' + import.meta.env.BASE_URL
+  : 'filling-admin-config-draft-v1'
 
 export function useAdminDrafts({
   files,
@@ -13,6 +15,7 @@ export function useAdminDrafts({
   headOid,
   normalizeToml,
   showPublishReview,
+  confirm,
   reload
 }) {
   const draftSaved = ref(false)
@@ -52,15 +55,34 @@ export function useAdminDrafts({
       tabConflict.value = true
       draftSaved.value = false
       showPublishReview.value = false
+    } else if (tabConflict.value) {
+      // Recheck against storage and advance this tab's baseline without forcing a write.
+      persistDraft()
     }
   }
 
-  function keepTabDraft() {
-    if (window.confirm('用本页修改覆盖另一个标签页对相同设置的修改？')) persistDraft(true)
+  async function keepTabDraft() {
+    if (
+      await confirm({
+        title: '保留本页草稿？',
+        message: '将覆盖另一个标签页对相同设置的修改。',
+        confirm: '覆盖并保留本页',
+        danger: true
+      })
+    )
+      persistDraft(true)
   }
 
-  function reloadDrafts() {
-    if (!window.confirm('放弃本页尚未保存的修改，重新载入本机草稿？')) return
+  async function reloadDrafts() {
+    if (
+      !(await confirm({
+        title: '载入其他标签页的草稿？',
+        message: '本页尚未保存的修改将被放弃。',
+        confirm: '放弃修改并载入',
+        danger: true
+      }))
+    )
+      return
     tabConflict.value = false
     reload()
   }
@@ -82,13 +104,8 @@ export function useAdminDrafts({
       file.conflict =
         saved.conflict === true ||
         ((saved.headOid ?? draft.headOid) !== headOid.value && saved.originalContent !== file.originalContent)
-      file.content = content
-      try {
-        file.model = createAdminConfigModel(file.key, parse(content))
-      } catch {
-        // Preserve unfinished TOML exactly. Never replace it with a stale form.
-        if (file.key === selectedFile.value?.key) editorMode.value = 'toml'
-      }
+      Object.assign(file, readAdminSource(file.key, content))
+      if (!file.model && file === selectedFile.value) editorMode.value = 'toml'
     }
     return dirtyFiles.value.length > 0
   }
@@ -96,17 +113,30 @@ export function useAdminDrafts({
   onMounted(() => window.addEventListener('storage', handleStorage))
   onBeforeUnmount(() => window.removeEventListener('storage', handleStorage))
 
+  function mediaDrafts() {
+    const all = snapshotDraft().files
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(ADMIN_DRAFT_STORAGE_KEY))
+      if (Array.isArray(stored?.files)) all.push(...stored.files)
+    } catch {
+      /* Storage is optional. */
+    }
+    return all
+  }
+
   function detachDraftStore() {
     draftStore = null
   }
 
   return {
     draftLabel,
+    draftSaved,
     tabConflict,
     keepTabDraft,
     reloadDrafts,
     persistDraft,
     restoreStoredDraft,
+    mediaDrafts,
     detachDraftStore
   }
 }

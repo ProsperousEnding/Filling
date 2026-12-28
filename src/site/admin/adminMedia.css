@@ -1,0 +1,205 @@
+.admin-shell .media-tools,
+.admin-shell .media-actions,
+.admin-shell .media-check,
+.admin-shell .media-selection,
+.admin-shell .media-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.admin-shell .media-tools {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.admin-shell .media-tabs {
+  padding: 4px;
+  gap: 2px;
+  background: var(--admin-surface-muted);
+  border-radius: 11px;
+}
+.admin-shell .media-tabs button {
+  color: var(--admin-text-muted);
+  font-weight: 500;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+.admin-shell .media-tabs button[aria-pressed='true'] {
+  color: var(--admin-accent);
+  background: var(--admin-surface);
+  box-shadow: 0 1px 3px var(--admin-border-strong);
+}
+.admin-shell .media-selection {
+  position: sticky;
+  top: 76px;
+  z-index: 3;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+}
+.media-selection button:last-of-type {
+  margin-left: auto;
+}
+.admin-shell .media-modal > footer {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-shell .media-modal > header {
+  justify-content: space-between;
+}
+.admin-shell .media-body {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 22px;
+}
+.admin-shell .media-note,
+.media-modal .media-drop span,
+.media-body small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--admin-text-muted);
+  overflow-wrap: anywhere;
+}
+.admin-shell .media-note {
+  margin: 0 0 12px;
+}
+.media-modal .media-note {
+  margin: 0;
+}
+.admin-shell .media-error,
+.media-references strong {
+  color: var(--admin-danger);
+  overflow-wrap: anywhere;
+}
+.admin-shell .admin-command.media-danger {
+  color: var(--admin-danger);
+  border-color: currentColor;
+}
+.media-body .media-drop {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 24px 12px;
+  cursor: pointer;
+  border: 1px dashed var(--admin-border-strong);
+  border-radius: 12px;
+  background: var(--admin-surface-muted);
+}
+.media-body .media-drop:hover,
+.media-body .media-drop:focus-within {
+  background: var(--admin-accent-soft);
+  border-color: var(--admin-accent);
+}
+.media-drop svg {
+  color: var(--admin-accent);
+}
+.media-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.media-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.media-field .admin-control {
+  min-width: 0;
+  font-weight: 400;
+}
+.media-files {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.media-files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.media-files li div {
+  min-width: 0;
+  flex: 1;
+}
+.media-files strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.media-files img {
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.media-references {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .admin-shell .media-body {
+    padding: 14px;
+  }
+  .admin-shell .media-tools {
+    gap: 12px;
+  }
+  .admin-shell .media-actions {
+    gap: 8px;
+  }
+  .media-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .admin-shell .media-selection {
+    top: 60px;
+    padding: 8px;
+  }
+}
+.admin-shell :is(.media-check, .gallery-check) input[type='checkbox'] {
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--admin-accent);
+  cursor: pointer;
+}
+.admin-shell .media-actions input[hidden] {
+  display: none;
+}
+.admin-shell .media-field input {
+  width: 100%;
+}
+.admin-shell .host-item h2 {
+  margin: 0 0 8px;
+}
+.admin-shell .host-item .media-tools h2 {
+  margin: 0;
+}
+
+.media-progress {
+  display: grid;
+  gap: 5px;
+  min-width: 90px;
+  flex: 1;
+  color: var(--admin-text-muted);
+  font-size: 13px;
+}
+.media-progress progress {
+  width: 100%;
+  accent-color: var(--admin-accent);
+}

@@ -11,6 +11,7 @@ import {
   isAdminFieldVisible,
   normalizeFieldPath
 } from '../src/site/admin/adminConfigModel.js'
+import { getDiagnosticTargetId } from '../src/site/admin/adminDiagnostics.js'
 import { createAdminConfigDiff } from '../src/site/admin/adminConfigDiff.js'
 
 test('admin config models preserve current values while filling guided form defaults', () => {
@@ -51,7 +52,7 @@ test('admin cover model defaults to random MWM covers', () => {
 
   assert.equal(model.seeded_style, 'mwm-anime')
   assert.equal(model.fixed, false)
-  assert.deepEqual(model.source_urls['mwm-anime'], [])
+  assert.deepEqual(model.source_urls, {})
   assert.deepEqual(createAdminConfigOverrides('cover', model), {})
 })
 
@@ -193,36 +194,33 @@ test('admin field metadata follows active configuration branches', () => {
   assert.equal(isAdminFieldVisible('comment.giscus', { provider: 'utterances' }), false)
   assert.equal(isAdminFieldVisible('comment.utterances', { provider: 'utterances' }), true)
   assert.equal(isAdminFieldVisible('analytics.umami', { provider: '' }), false)
-  assert.equal(isAdminFieldVisible('cover.fixed', {
-    enabled: true,
-    fallback: 'seeded',
-    seeded_style: 'mwm-anime',
-    fixed: false
-  }), true)
-  assert.equal(isAdminFieldVisible('cover.source_urls', {
-    enabled: true,
-    fallback: 'seeded',
-    seeded_style: 'mwm-anime',
-    fixed: false
-  }), true)
-  assert.equal(isAdminFieldVisible('cover.source_urls.mwm-anime', {
-    enabled: true,
-    fallback: 'seeded',
-    seeded_style: 'mwm-anime',
-    fixed: true
-  }), true)
-  assert.equal(isAdminFieldVisible('cover.source_urls.mwm-scenery', {
-    enabled: true,
-    fallback: 'seeded',
-    seeded_style: 'mwm-anime',
-    fixed: true
-  }), false)
   assert.equal(getFieldHint('site.seo.favicon').includes('public/'), true)
   assert.deepEqual(getAdminNumberBounds('cover.detail.watermark.opacity'), {
     min: 0,
     max: 1,
     step: 0.05
   })
+})
+
+test('cover fields have one editor for search, validation and review', () => {
+  const sources = { travel: ['/images/a.png'] }
+  const model = { enabled: true, fallback: 'seeded', seeded_style: 'travel', fixed: false }
+  for (const path of [
+    'cover.seeded_style',
+    'cover.source_urls',
+    'cover.source_urls.travel[1]',
+    'cover.style_urls.travel',
+    'cover.labels.travel'
+  ]) {
+    assert.equal(isAdminFieldVisible(path, { ...model, source_urls: sources }), false)
+    assert.equal(getDiagnosticTargetId(path), 'admin-field-cover-seeded_style')
+  }
+  assert.equal(getDiagnosticTargetId('cover.fixed'), 'admin-field-cover-fixed')
+  assert.equal(isAdminFieldVisible('cover.fixed', { ...model, source_urls: sources }), true)
+  assert.equal(isAdminFieldVisible('cover.fixed', { ...model, style_urls: sources }), true)
+  const dynamic = { ...model, source_urls: { travel: 'https://example.com/{seed}' } }
+  assert.equal(isAdminFieldVisible('cover.fixed', dynamic), false)
+  assert.equal(isAdminFieldVisible('cover.fixed', { ...dynamic, fixed: true }), true)
 })
 
 test('repeatable admin fields return independent item templates', () => {
@@ -250,19 +248,5 @@ test('admin field options normalize array indexes and derive theme presets', () 
       presets: { default: {}, forest: {} }
     }),
     ['default', 'forest']
-  )
-  assert.deepEqual(
-    getFieldOptions('cover.seeded_style'),
-    [
-      'github',
-      'picsum',
-      'cataas',
-      'mwm-anime',
-      'mwm-scenery',
-      'paugram-anime',
-      'dmoe-anime',
-      'loremflickr',
-      'paugram-bing'
-    ]
   )
 })

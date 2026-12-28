@@ -1,0 +1,3 @@
+# 字体预设：system / sans / serif / mono
+enabled = true
+preset = "sans"

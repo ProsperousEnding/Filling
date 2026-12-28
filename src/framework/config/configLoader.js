@@ -1,26 +1,30 @@
+import { resolveCoverSources } from '../utils/coverSources.js'
 import configs from '../generated/siteConfig.generated.js'
+import { DEFERRED_COVER_POOL } from '../utils/articleCover.js'
+import { normalizeCoverConfig } from '../utils/coverConfig.js'
 import { applyConfigEnvOverrides } from './configEnvOverrides.js'
 
-export function needsPicdockPool() {
-  return configs.cover?.source_urls?.picdock === '__PICDOCK_POOL__'
-    && configs.cover.enabled !== false && configs.cover.seeded_style === 'picdock'
-    && (configs.cover.fallback || 'seeded') === 'seeded'
-}
-
-/**
- * 加载所有配置文件
- */
-export function loadAllConfigs() {
+export async function loadAllConfigs(coverAssignments) {
   const config = applyConfigEnvOverrides(configs, import.meta.env)
-  if (config?.cover?.source_urls?.picdock === '__PICDOCK_POOL__'
-    && Array.isArray(globalThis.__PICDOCK_POOL__)) {
-    return {
-      ...config,
-      cover: {
-        ...config.cover,
-        source_urls: { ...config.cover.source_urls, picdock: globalThis.__PICDOCK_POOL__ }
-      }
+  if (coverAssignments) return config
+
+  const cover = normalizeCoverConfig(config.cover)
+  if (
+    !cover.enabled ||
+    cover.fallback !== 'seeded' ||
+    cover.styleUrls[cover.seededStyle] !== DEFERRED_COVER_POOL
+  ) {
+    return config
+  }
+
+  // Development and unrendered entries have no build-time assignments.
+  const { field, sources } = resolveCoverSources(config.cover)
+  const { default: pools } = await import('../generated/coverPools.generated.js')
+  return {
+    ...config,
+    cover: {
+      ...config.cover,
+      [field]: { ...sources, ...pools }
     }
   }
-  return config
 }

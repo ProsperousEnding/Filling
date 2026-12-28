@@ -18,6 +18,7 @@ export const adminSections = [
     keywords: '友链 网站 图标 头像'
   },
   { id: 'announcement', title: '站点公告', file: 'announcement', extra: ['variant', 'dismissible'] },
+  { id: 'gallery', title: '图片库', keywords: '上传 替换 仓库图片 外部链接 Markdown' },
   {
     id: 'site',
     title: '基本信息',
@@ -57,10 +58,16 @@ export const adminSections = [
     title: '文章封面',
     file: 'cover',
     description: '设置文章列表和正文的封面，以及未指定封面时使用的图片。',
-    extra: ['seeded_format', 'seeded_width', 'seeded_height', 'source_urls', 'image_proxy_url'],
-    keywords: '图源 壁纸 背景 图床'
+    extra: ['seeded_format', 'seeded_width', 'seeded_height', 'image_proxy_url'],
+    keywords: '封面图片池 图源 壁纸 背景 图床'
   },
-  { id: 'plugins', title: '扩展功能', description: '选择要使用的功能，打开后可调整设置。' },
+  {
+    id: 'imageHosts',
+    title: '图床',
+    description: '管理上传接口、认证和返回值映射，迁移图床配置与图片记录。',
+    keywords: '图片 上传 接口 图源'
+  },
+  { id: 'plugins', title: '扩展功能', description: '管理扩展设置和启用状态。' },
   {
     id: 'comment',
     title: '文章评论',
@@ -111,7 +118,7 @@ export const adminGroups = [
       { id: 'articles' },
       { id: 'links' },
       { id: 'announcement' },
-      { id: 'gallery', title: '图片库' }
+      { id: 'gallery' }
     ]
   },
   {
@@ -123,7 +130,17 @@ export const adminGroups = [
       { id: 'cover' },
       {
         id: 'plugins',
-        tabs: ['plugins', 'comment', 'guestbook', 'sponsor', 'analytics', 'markdown', 'code_block', 'license']
+        tabs: [
+          'plugins',
+          'comment',
+          'guestbook',
+          'sponsor',
+          'analytics',
+          'markdown',
+          'code_block',
+          'license',
+          'imageHosts'
+        ]
       }
     ]
   },
@@ -143,6 +160,17 @@ export function resolveSection(file, path = '') {
   return adminSections.find(item => item.file === file && item.fields?.includes(keys[0]))?.id || file
 }
 
+// A single TOML file can back several screens. Restore only top-level keys owned by this one.
+export function restoreSectionValues(section, original, draft) {
+  const values = { ...draft }
+  for (const key of new Set([...Object.keys(original), ...Object.keys(draft)])) {
+    if (resolveSection(section.file, key) !== section.id) continue
+    if (Object.hasOwn(original, key)) values[key] = original[key]
+    else delete values[key]
+  }
+  return values
+}
+
 export function visibleSettings(section, model) {
   const keys = Object.keys(model)
   if (section.id === 'menus' || section.id === 'layout') return { common: [], advanced: [] }
@@ -158,12 +186,14 @@ export function visibleSettings(section, model) {
   return { common, advanced }
 }
 
-export function describePath(path) {
+export function describePath(path, file) {
+  let parent = file
   return String(path || '')
     .split('.')
     .map(segment => {
       const [key, ...indices] = segment.split(/\[|\]/u).filter(Boolean)
-      const label = getFieldLabel(key)
+      parent = parent ? parent + '.' + key : key
+      const label = getFieldLabel(key, parent)
       return [label, ...indices.map(index => '第 ' + (Number(index) + 1) + ' 项')].join(' ')
     })
     .join(' / ')
@@ -174,7 +204,7 @@ export function deploymentStatus(run) {
   if (run.status !== 'completed') return '正在发布'
   if (run.conclusion === 'success') return '发布成功'
   if (run.conclusion === 'failure' || run.conclusion === 'timed_out') return '发布失败'
-  if (run.conclusion === 'cancelled') return '发布已取消'
+  if (run.conclusion === 'cancelled') return run.supersededBy ? '已被后续发布取代' : '发布已取消'
   return '发布结束'
 }
 
@@ -187,9 +217,7 @@ export function buildAdminNavigation(files) {
         const tabs = (item.tabs || [item.id]).map(id => available.find(tab => tab.id === id)).filter(Boolean)
         return { id: item.id, title: item.title || findSection(item.id).title, tabs }
       })
-      .filter(
-        item => item.id === 'gallery' || (item.id === 'plugins' ? item.tabs.length > 1 : item.tabs.length)
-      )
+      .filter(item => (item.id === 'plugins' ? item.tabs.length > 1 : item.tabs.length))
   }))
 }
 

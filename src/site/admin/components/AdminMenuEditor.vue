@@ -47,6 +47,7 @@
         </div>
       </div>
 
+      <p class="admin-menu-help">显示开关只控制菜单入口。停用页面后，原地址也将不可访问。</p>
       <div class="admin-menu-navigation-list">
         <div
           v-for="(row, index) in rows"
@@ -94,7 +95,9 @@
             <option value="more">更多</option>
           </select>
 
-          <button
+          <div class="admin-menu-visibility">
+            <span aria-hidden="true">显示</span>
+            <button
             type="button"
             class="admin-toggle admin-menu-visibility-toggle"
             :class="{ 'admin-toggle-active': row.visible && row.enabled }"
@@ -106,14 +109,14 @@
             @click="updateRow(index, 'visible', !row.visible)"
           >
             <span aria-hidden="true" />
-          </button>
+            </button>
+          </div>
 
           <button
-            v-if="row.builtIn"
             type="button"
-            class="admin-icon-command"
+            class="admin-icon-command admin-menu-edit"
             :aria-label="`编辑${getRowLabel(row)}`"
-            title="编辑名称"
+            :title="row.builtIn ? '编辑名称' : '编辑菜单项'"
             @click="openPageDialog(index, $event)"
           >
             <Pencil aria-hidden="true" />
@@ -124,7 +127,7 @@
             class="admin-icon-command admin-menu-enable-command"
             :class="{ active: row.enabled }"
             :aria-label="`${row.enabled ? '停用' : '启用'}${getRowLabel(row)}`"
-            :title="row.enabled ? '停用菜单项' : '启用菜单项'"
+            :title="row.link ? (row.enabled ? '停用链接' : '启用链接') : (row.enabled ? '停用页面及访问地址' : '启用页面及访问地址')"
             @click="updateRow(index, 'enabled', !row.enabled)"
           >
             <Power aria-hidden="true" />
@@ -164,7 +167,7 @@
           <button
             type="button"
             class="admin-icon-command"
-            :aria-label="`编辑${getRowLabel(entry.row)}`"
+            :aria-label="`编辑自定义项 ${getRowLabel(entry.row)}`"
             title="编辑"
             @click="openPageDialog(entry.index, $event)"
           >
@@ -184,20 +187,16 @@
       <p v-else class="admin-field-empty">暂无自定义页面或链接</p>
     </section>
 
-    <div
+    <AdminConfirmDialog ref="confirmation" />
+    <dialog
       v-if="pageDialogOpen"
-      class="admin-modal-backdrop"
-      @click.self="closePageDialog"
-      @keydown.esc="closePageDialog"
+      ref="pageDialogRef"
+      class="admin-modal admin-page-dialog"
+      aria-labelledby="admin-page-dialog-title"
+      @cancel.prevent="requestClose"
+      @close="handleNativeClose"
       @keydown.tab="trapDialogFocus"
     >
-      <section
-        ref="pageDialogRef"
-        class="admin-modal admin-page-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="admin-page-dialog-title"
-      >
         <header>
           <div>
             <h2 id="admin-page-dialog-title">
@@ -210,7 +209,7 @@
             class="admin-icon-command"
             title="关闭"
             aria-label="关闭"
-            @click="closePageDialog"
+            @click="requestClose"
           >
             <X aria-hidden="true" />
           </button>
@@ -419,18 +418,18 @@
         </div>
 
         <footer>
-          <button type="button" class="admin-command" @click="closePageDialog">取消</button>
+          <button type="button" class="admin-command" @click="requestClose">取消</button>
           <button type="button" class="admin-command admin-command-primary" @click="savePage">
             <Save aria-hidden="true" />
-            保存
+            保存到草稿
           </button>
         </footer>
-      </section>
-    </div>
+    </dialog>
   </section>
 </template>
 
 <script setup>
+import { computed, nextTick, ref } from 'vue'
 import {
   ArrowDown,
   ArrowUp,
@@ -446,7 +445,8 @@ import {
   Users,
   X
 } from '@lucide/vue'
-import { computed, nextTick, ref } from 'vue'
+import { useEditorDialog } from '../useEditorDialog.js'
+import AdminConfirmDialog from './AdminConfirmDialog.vue'
 
 import {
   isValidMenuPageKey,
@@ -511,9 +511,9 @@ const availableContentFiles = computed(() => (
 const availableContentFolders = computed(() => (
   Array.isArray(props.contentSources?.folders) ? props.contentSources.folders : []
 ))
+const confirmation = ref(null)
 const pageDialogOpen = ref(false)
 const pageDialogRef = ref(null)
-const dialogTrigger = ref(null)
 const editingIndex = ref(-1)
 const editingOriginalKey = ref('')
 const draftKeyAutomatic = ref(true)
@@ -687,7 +687,6 @@ function setPageKind(kind) {
 function openPageDialog(index = -1, event = null) {
   editingIndex.value = index
   showDraftError.value = false
-  dialogTrigger.value = event?.currentTarget || document.activeElement
 
   if (index >= 0) {
     const row = rows.value[index]
@@ -716,15 +715,23 @@ function openPageDialog(index = -1, event = null) {
   }
 
   pageDialogOpen.value = true
-  nextTick(() => pageDialogRef.value?.querySelector('[data-page-name]')?.focus())
+  begin(event?.currentTarget)
+  nextTick(() => {
+    pageDialogRef.value?.querySelector('[data-page-name]')?.focus()
+  })
 }
 
-function closePageDialog() {
-  pageDialogOpen.value = false
-  const trigger = dialogTrigger.value
-  dialogTrigger.value = null
-  nextTick(() => trigger?.isConnected && trigger.focus())
-}
+const { begin, finish: closePageDialog, requestClose, handleNativeClose, dirty: hasUnsavedChanges } =
+  useEditorDialog(pageDialogRef, {
+    title: '菜单项',
+    confirmation,
+    snapshot: () => [pageDraft.value, draftKeyAutomatic.value],
+    reset() {
+      pageDialogOpen.value = false
+    }
+  })
+
+defineExpose({ requestClose, hasUnsavedChanges })
 
 function getFocusableElements() {
   if (!pageDialogRef.value) return []
@@ -830,15 +837,23 @@ function getDraftRouteError() {
 
 function savePage() {
   showDraftError.value = true
-  if (draftError.value) return
+  if (draftError.value) {
+    nextTick(() => pageDialogRef.value?.querySelector('[role="alert"]')?.scrollIntoView?.({ block: 'nearest' }))
+    return
+  }
 
   emitRows(createDraftRows())
   closePageDialog()
 }
 
-function removePage(index) {
+async function removePage(index) {
   const row = rows.value[index]
-  if (!window.confirm(`确定删除“${getRowLabel(row)}”吗？`)) return
+  if (!(await confirmation.value.ask({
+    title: '删除“' + getRowLabel(row) + '”？',
+    message: '移除菜单项后，关联的 Markdown 文件会保留。',
+    confirm: '删除菜单项',
+    danger: true
+  }))) return
   emitRows(rows.value.filter((_, rowIndex) => rowIndex !== index))
 }
 </script>

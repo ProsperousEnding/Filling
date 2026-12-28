@@ -207,10 +207,10 @@ describe('AdminMenuEditor', () => {
     await trigger.trigger('click')
     const saveButton = wrapper.findAll('.admin-page-dialog footer .admin-command').at(-1)
     saveButton.element.focus()
-    await wrapper.get('.admin-modal-backdrop').trigger('keydown', { key: 'Tab' })
+    await wrapper.get('.admin-page-dialog').trigger('keydown', { key: 'Tab' })
     expect(document.activeElement).toBe(wrapper.get('[aria-label="关闭"]').element)
 
-    await wrapper.get('.admin-modal-backdrop').trigger('keydown', { key: 'Escape' })
+    await wrapper.get('.admin-page-dialog').trigger('cancel')
     await Promise.resolve()
     expect(document.activeElement).toBe(trigger.element)
   })

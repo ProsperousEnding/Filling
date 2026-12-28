@@ -1,6 +1,6 @@
 # 线上配置管理部署说明
 
-本文记录 Filling 线上配置管理所需的 Cloudflare Worker 和 GitHub App 设置。管理端通过 GitHub OAuth 验证管理员，再由 Worker 读写允许范围内的 `blog/config/*.toml`，提交后交给现有 GitHub Actions 重新构建和发布站点。
+本文记录 Filling 线上配置管理所需的 Cloudflare Worker 和 GitHub App 设置。管理端通过 GitHub OAuth 验证管理员，再由 Worker 在允许范围内管理 TOML 配置、仓库图片和来源清单，提交后交给现有 GitHub Actions 重新构建和发布站点。
 
 项目已经包含 Worker API 和 `/admin/config` 管理页面。完成本页的变量配置、GitHub App 设置和 Worker 部署后即可使用。
 
@@ -58,7 +58,7 @@ filling-config-api.initzo.com
 }
 ```
 
-当前站点封面全部从 GitHub Pages 的本地图片池读取，不依赖 Worker 远程图片代理。首次部署执行：
+首次部署时依次执行以下命令。
 
 ```bash
 pnpm install
@@ -75,7 +75,7 @@ curl https://filling-config-api.initzo.com/health
 
 正常响应应包含 `"ok":true` 和 `"configured":true`，不会返回任何变量或密钥的真实值。
 
-当前站点封面全部从 GitHub Pages 的本地图片池读取，不依赖 Worker 远程图片代理。不要在 `blog/config/cover.toml` 中填写 `image_proxy_url`，也不要把 MWM 远程地址作为线上封面来源。
+封面库支持仓库图片和外部直链。此 Worker 不提供远程图片代理，使用直链时请将 `blog/config/cover.toml` 中的 `image_proxy_url` 留空。
 
 ### 自动部署 Worker
 
@@ -171,8 +171,9 @@ Worker API 遵守以下约束：
 
 - 只接受来自 `ADMIN_ORIGIN` 的跨域请求，并使用安全的 HttpOnly 会话 Cookie。
 - OAuth 登录后使用不可变 GitHub 用户 ID 校验管理员，不能只比较用户名。
-- 只允许读写明确列出的 `blog/config/*.toml`，禁止客户端传入任意仓库路径。
-- 禁止修改 `.github/workflows/`、源码和其他仓库文件。
+- 配置接口只写入 `src/framework/config/configManifest.js` 列出的 TOML，包括 `blog/config/optional/` 中的受管文件。
+- 仓库图片接口只在 `public/images/uploads/` 新增文件，在 `public/images/` 内替换同格式图片或删除已确认的图片。操作同时维护 `docs/image-provenance.csv`，涉及封面库时还会更新 `blog/config/cover.toml`。引用检查读取配置和 Markdown。
+- 管理接口不写入文章、工作流、源码或其他仓库路径。外部图床配置、凭据、上传状态和外链记录使用站点专属的私有 D1 数据库，公开使用的图片地址可随文章或封面配置发布。
 - 发布前执行字段、TOML 和跨配置依赖校验。
 - 使用远端分支当前提交 ID 检测并发修改，冲突时拒绝覆盖。
 - 多个配置文件的修改合并成一次提交，避免每个开关触发一次部署。
@@ -182,7 +183,7 @@ Worker API 遵守以下约束：
 
 - [ ] `https://filling-config-api.initzo.com` 可以访问 Worker。
 - [ ] `/health` 返回 `configured: true`。
-- [ ] `/image/cover` 返回 404，站点图片请求全部指向 GitHub Pages。
+- [ ] `/image/cover` 返回 404，仓库图片直接从 GitHub Pages 加载，外部图片按其公开地址加载。
 - [ ] GitHub App Callback URL 与 `GITHUB_CALLBACK_URL` 完全一致。
 - [ ] `GITHUB_BRANCH` 为 `main`。
 - [ ] GitHub App 只安装到 `ProsperousEnding/Filling`。
@@ -201,3 +202,16 @@ Worker API 遵守以下约束：
 - [GitHub App 最小权限](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/choosing-permissions-for-a-github-app)
 - [安装自己的 GitHub App](https://docs.github.com/en/apps/using-github-apps/installing-your-own-github-app)
 - [GitHub App 安全建议](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/best-practices-for-creating-a-github-app)
+
+## 可选的外部图床
+
+仓库图片上传、编辑、替换和删除使用现有 GitHub 登录、仓库权限及分支。新 Worker 的 `GET /api/images` 读取当前仓库图片和版本。写入按顺序调用 `POST /api/images/preview` 和 `POST /api/images/apply`。两步都检查版本，读取引用时拒绝 [GitHub 标记为截断的文件](https://docs.github.com/en/graphql/reference/git#blob)。遇到 409 请刷新图片库重新预览。旧 Worker 仍可通过静态目录浏览图片。
+
+外部图床使用独立的 `/api/image-hosts` 接口。每个站点使用独立的 D1 数据库。一个站点可保存多个上传配置，也可单独收录公开外链。测试上传成功后才可启用接口。只需要仓库图片时，可以跳过以下部署步骤。
+
+1. 运行 `pnpm exec wrangler d1 create filling-media` 或在控制台创建独立数据库，将 ID 设置为部署环境的 `MEDIA_DB_ID`。自定义库名时另设 `MEDIA_DB_NAME`。GitHub Actions 使用仓库同名 Variables。部署脚本据此生成 Git 忽略的 `worker/wrangler.media.jsonc`，绑定名为 `MEDIA_DB`。
+2. 在 Worker 的 Secrets 中设置 `MEDIA_ENCRYPTION_KEY`，建议用密码管理器生成并保管至少 32 字节的独立随机密钥。不要写入 TOML、Vite 环境变量或仓库。可选设置 `MEDIA_HOST_ALLOWLIST`，用英文逗号分隔允许的上传域名，只填完整主机名。建议线上设置允许列表，Worker 的 DNS 检查和连接分开进行。
+3. 手动部署时在同一个环境依次执行 `pnpm worker:check`、`pnpm worker:media:migrate` 和 `pnpm worker:deploy`。使用 Actions 时，设置 `DEPLOY_WORKER=true` 并给部署令牌授予目标 D1 的编辑权限。部署任务在配置了数据库 ID 后会自动先应用迁移。每次部署均需保留数据库 ID。
+4. 登录后台打开“扩展功能 → 图床”，确认能读到图床列表，再按[使用说明](./admin-workspace.md#配置图床)配置接口。私有库不可用时仓库图片管理仍可使用。
+
+密钥轮换时先将原密钥保存为 Worker Secret `MEDIA_PREVIOUS_KEY`，再设置新的 `MEDIA_ENCRYPTION_KEY`。在“图床”中展开“迁移和备份”，点“更新凭据加密”并确认成功，再移除旧密钥。若原密钥遗失，编辑图床时勾选清除旧凭据，重新填写并测试。备份只包含非敏感模板字段和图片记录。

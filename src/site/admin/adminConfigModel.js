@@ -1,3 +1,7 @@
+import { resolveCoverSources } from '../../framework/utils/coverSources.js'
+import { SEEDED_COVER_STYLE_LABELS } from '../../framework/utils/articleCover.js'
+import { parseToml } from '../../framework/utils/tomlParser.js'
+
 const CONFIG_DEFAULTS = Object.freeze({
   site: {
     title: '',
@@ -154,15 +158,7 @@ const CONFIG_DEFAULTS = Object.freeze({
     seeded_format: 'webp',
     seeded_style: 'mwm-anime',
     fixed: false,
-    source_urls: {
-      github: [],
-      picdock: [],
-      'mwm-anime': [],
-      'mwm-scenery': [],
-      'paugram-anime': [],
-      'dmoe-anime': [],
-      'paugram-bing': []
-    },
+    source_urls: {},
     list: {
       show_cover: true,
       loading: 'lazy',
@@ -455,6 +451,8 @@ const FIELD_LABELS = Object.freeze({
   icon: '图标',
   weight: '排序权重',
   page: '页面设置',
+  default: '默认布局',
+  allow_switch: '允许访客切换布局',
   columns: '列数',
   wide_columns: '宽屏列数',
   footer_title: '底部标题',
@@ -474,14 +472,8 @@ const FIELD_LABELS = Object.freeze({
   seeded_height: '生成高度',
   seeded_format: '图片格式',
   seeded_style: '默认图源',
-  source_urls: '封面图片池',
-  picdock: 'PicDock 图片',
-  github: 'GitHub 图床图片',
-  'mwm-anime': 'MWM 二次元图片',
-  'mwm-scenery': 'MWM 风景图片',
-  'paugram-anime': '保罗二次元图片',
-  'dmoe-anime': 'DMOE 二次元图片',
-  'paugram-bing': 'Bing 壁纸图片',
+  source_urls: '封面库',
+  style_urls: '封面库',
   sources: '可选图源',
   labels: '图源名称',
   list: '列表封面',
@@ -582,17 +574,6 @@ const SELECT_OPTIONS = Object.freeze({
   'site.menus.pages.*.menu_group': ['auto', 'primary', 'more'],
   'cover.fallback': ['none', 'seeded', 'image'],
   'cover.seeded_format': ['webp', 'jpg', 'png'],
-  'cover.seeded_style': [
-    'github',
-    'picsum',
-    'cataas',
-    'mwm-anime',
-    'mwm-scenery',
-    'paugram-anime',
-    'dmoe-anime',
-    'loremflickr',
-    'paugram-bing'
-  ],
   'cover.list.loading': ['lazy', 'eager'],
   'cover.list.object_fit': ['cover', 'contain', 'fill', 'none', 'scale-down'],
   'cover.list.placeholder': ['none', 'gradient', 'icon'],
@@ -629,8 +610,7 @@ const FIELD_HINTS = Object.freeze({
   'profile.social_links.*.icon': '推荐使用 github、link、mail 等 Lucide 图标名称。',
   'cover.fallback_image': '填写 public/ 下的相对路径或完整图片地址。',
   'cover.image_proxy_url': '可选。用于压缩 MWM 封面，填写受信任的图片优化接口。',
-  'cover.fixed': '关闭时每次构建随机打乱图片池；开启后按文章稳定选择。',
-  'cover.source_urls': '每行填写一个可直接访问的图片地址；随机模式会在发布时重新分配并尽量避免重复。',
+  'cover.fixed': '开启后每篇文章使用固定封面，关闭后每次构建重新分配。',
   'cover.list.aspect_ratio': '可选，例如 16 / 9；留空使用主题默认比例。',
   'cover.detail.aspect_ratio': '可选，例如 16 / 9；留空使用主题默认比例。',
   'comment.provider': '选择服务商即启用评论；选择关闭会保留已填写参数。',
@@ -759,6 +739,16 @@ export function createAdminConfigModel(key, configuredValue = {}) {
   return mergeConfigValue(CONFIG_DEFAULTS[key] || {}, configuredValue)
 }
 
+// Keep malformed source editable. A default-filled form could overwrite the original file.
+export function readAdminSource(key, content) {
+  try {
+    return { content, model: createAdminConfigModel(key, parseToml(content)), parseError: '' }
+  } catch (error) {
+    const position = error.line ? `第 ${error.line} 行，第 ${error.column} 列` : ''
+    return { content, model: null, parseError: `TOML ${position}语法有误，请检查源码。` }
+  }
+}
+
 export function createAdminConfigOverrides(key, model = {}, configuredValue = undefined) {
   const compacted = compactConfigValue(model, CONFIG_DEFAULTS[key] || {}, true) || {}
   if (configuredValue === undefined) return compacted
@@ -772,8 +762,38 @@ export function getArrayItemTemplate(path) {
   return template ? cloneValue(template) : null
 }
 
-export function getFieldLabel(key) {
-  return FIELD_LABELS[key] || String(key || '').replaceAll('_', ' ')
+const FIELD_TITLES = {
+  'site.page_layouts': '内置页面布局',
+  'site.page_layouts.persist': '记住访客选择',
+  'site.page_layouts.home': '首页',
+  'site.page_layouts.articles': '文章',
+  'site.page_layouts.categories': '分类',
+  'site.page_layouts.tags': '标签',
+  'site.page_layouts.archive': '归档',
+  'site.title': '站点名称',
+  'site.description': '站点简介',
+  'site.footer.text': '版权文字',
+  'site.home_articles.mode': '文章来源',
+  'cover.fallback': '未指定封面时',
+  'announcement.enabled': '显示公告',
+  'announcement.id': '公告版本',
+  'comment.provider': '评论服务',
+  'comment.giscus': 'Giscus',
+  'comment.utterances': 'Utterances',
+  'analytics.provider': '统计服务'
+}
+
+export function coverSourceName(key, model) {
+  if (typeof model?.labels?.[key] === 'string' && model.labels[key].trim()) return model.labels[key].trim()
+  return Object.hasOwn(SEEDED_COVER_STYLE_LABELS, key)
+    ? SEEDED_COVER_STYLE_LABELS[key].replace(/ 图床$/u, '')
+    : key
+}
+
+export function getFieldLabel(key, path) {
+  if (/^cover\.(?:source_urls|style_urls)\./u.test(path)) return coverSourceName(key) + '图片'
+
+  return FIELD_TITLES[path] || FIELD_LABELS[key] || String(key || '').replaceAll('_', ' ')
 }
 
 export function normalizeFieldPath(path) {
@@ -782,9 +802,6 @@ export function normalizeFieldPath(path) {
 
 export function getFieldOptions(path, rootModel = {}) {
   const normalizedPath = normalizeFieldPath(path)
-  if (normalizedPath === 'cover.seeded_style') {
-    return [...new Set([...SELECT_OPTIONS[normalizedPath], ...Object.keys(rootModel.source_urls || {})])]
-  }
   if (normalizedPath === 'theme.current_preset') {
     return Object.keys(rootModel.presets || {})
   }
@@ -797,6 +814,11 @@ function getRootValue(rootModel, path) {
     .split('.')
     .filter(Boolean)
     .reduce((value, key) => value?.[key], rootModel)
+}
+
+// The cover library owns these settings, including legacy URL lists.
+export function isCoverLibraryField(path) {
+  return /^cover\.(?:seeded_style|source_urls|style_urls|labels)(?:$|\.|\[)/u.test(path)
 }
 
 export function isAdminFieldVisible(path, rootModel = {}) {
@@ -821,20 +843,13 @@ export function isAdminFieldVisible(path, rootModel = {}) {
 
   if (rootKey === 'cover') {
     if (normalizedPath === 'cover.enabled') return true
+    if (isCoverLibraryField(normalizedPath)) return false
     if (localValue('enabled') !== true) return false
     if (normalizedPath === 'cover.fallback_image') return localValue('fallback') === 'image'
     if (normalizedPath === 'cover.fixed') {
+      const key = rootModel.seeded_style
       return localValue('fallback') === 'seeded'
-        && (Array.isArray(rootModel.source_urls?.[rootModel.seeded_style])
-          || ['github', 'mwm-anime', 'mwm-scenery', 'paugram-anime', 'dmoe-anime', 'paugram-bing']
-            .includes(localValue('seeded_style')))
-    }
-    if (normalizedPath === 'cover.source_urls') {
-      return localValue('fallback') === 'seeded'
-    }
-    if (normalizedPath.startsWith('cover.source_urls.')) {
-      return localValue('fallback') === 'seeded'
-        && normalizedPath === `cover.source_urls.${localValue('seeded_style')}`
+        && (Array.isArray(resolveCoverSources(rootModel).sources[key]) || rootModel.fixed === true)
     }
     if (/^cover\.seeded_/u.test(normalizedPath)) {
       return localValue('fallback') === 'seeded'

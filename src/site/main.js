@@ -2,6 +2,14 @@ import '@framework/style.css'
 
 import { createSiteApp } from './createSiteApp'
 
+if (import.meta.hot) {
+  import.meta.hot.on('filling:config', ({ valid }) => {
+    // The local editor reconciles disk changes in place to keep focus and unsaved input.
+    const editing = !import.meta.env.VITE_ADMIN_API_URL && /\/admin\/config\/?$/u.test(location.pathname)
+    if (valid && !editing) location.reload()
+  })
+}
+
 function redirectToCanonicalDirectoryUrl() {
   const { hash, pathname, search } = window.location
   const basePath = new URL(import.meta.env.BASE_URL, window.location.origin).pathname
@@ -19,7 +27,8 @@ function redirectToCanonicalDirectoryUrl() {
 }
 
 function canHydratePrerenderedRoot(root) {
-  if (!root) return false
+  // A static directory always serves page one for query-based pagination.
+  if (!root || Number.parseInt(new URLSearchParams(location.search).get('page'), 10) > 1) return false
 
   const canonical = document.head.querySelector('link[rel="canonical"]')
   if (!canonical?.href) return true
@@ -47,9 +56,7 @@ async function bootstrap() {
 
   app.mount(prerenderedRoot || '#app')
 
-  if (prerenderedRoot) {
-    prerenderedRoot.removeAttribute('data-vue-prerendered')
-  }
+  staticRoot?.removeAttribute('data-vue-prerendered')
 
   delete globalThis.__FILLING_PRERENDER_STATE__
 }

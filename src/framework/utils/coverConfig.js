@@ -1,3 +1,4 @@
+import { resolveCoverSources } from './coverSources.js'
 import {
   DEFAULT_SEEDED_COVER_STYLE,
   DEFAULT_SEEDED_COVER_URLS,
@@ -135,7 +136,7 @@ function normalizeWatermarkPosition(value, fallback = DEFAULT_COVER_CONFIG.detai
 }
 
 function normalizeStyleUrls(styleUrls = {}, seededAnimeUrl = DEFAULT_COVER_CONFIG.seeded_anime_url) {
-  const normalizedStyleUrls = isPlainObject(styleUrls) ? toCamelCase(styleUrls) : {}
+  const normalizedStyleUrls = isPlainObject(styleUrls) ? styleUrls : {}
   const mergedStyleUrls = {
     ...DEFAULT_SEEDED_COVER_URLS,
     ...normalizedStyleUrls
@@ -217,7 +218,9 @@ export function normalizeCoverConfig(config = {}) {
     DEFAULT_COVER_CONFIG.seeded_style
   )
   const seededAnimeUrl = normalizeString(normalizedConfig.seededAnimeUrl)
-  const styleUrls = normalizeStyleUrls(normalizedConfig.sourceUrls || normalizedConfig.styleUrls, seededAnimeUrl)
+  // Source names are user-defined identifiers, not snake_case configuration fields.
+  const { sources: sourceUrls } = resolveCoverSources(config)
+  const styleUrls = normalizeStyleUrls(sourceUrls, seededAnimeUrl)
   const availableStyles = Object.keys(styleUrls)
   const seededStyle = availableStyles.includes(requestedSeededStyle)
     ? requestedSeededStyle

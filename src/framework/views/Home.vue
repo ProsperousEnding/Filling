@@ -50,7 +50,7 @@ import { useConfigStore } from '../stores/config'
 import { usePaginatedCollection } from '../composables/usePaginatedCollection'
 import { usePageMetadata } from '../composables/usePageMetadata'
 import { createArticleCollectionItems, createCollectionPage } from '../utils/pageCollectionItems'
-import { resolveHomeArticlePageTitle } from '../utils/homeArticleSelection'
+import { resolveHomeArticlePageTitle } from '../utils/homeArticleTitle'
 import { resolveMenuPage } from '../utils/menuConfig'
 import { resolveBuiltInPageComponent } from './pageComponentRegistry'
 

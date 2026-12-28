@@ -1,6 +1,8 @@
 import { access, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { initialRequests } from './initial-requests.mjs'
+import { landingFile } from './site-output.mjs'
 
 const projectRoot = path.resolve(import.meta.dirname, '..')
 const distDirectory = path.join(projectRoot, 'dist')
@@ -120,14 +122,17 @@ function assertBudget(label, measurement, budget) {
   console.log(`  ${assetSummary}`)
 }
 
-const indexHtml = await readFile(path.join(distDirectory, 'index.html'), 'utf8')
+const indexHtml = await readFile(landingFile, 'utf8')
+const observed = await initialRequests()
 const initialScriptUrls = Array.from(indexHtml.matchAll(
   /<(?:script\b[^>]*?\ssrc|link[^>]+rel="modulepreload"[^>]+href)="([^"]+)"/gu
 ), match => match[1]).filter(url => !/^(?:data:|https?:|\/\/)/iu.test(url))
+initialScriptUrls.push(...observed.scripts)
 const initialStylesheetUrls = Array.from(indexHtml.matchAll(
   /<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gu
 ), match => match[1])
 
+initialStylesheetUrls.push(...observed.styles)
 if (initialScriptUrls.length === 0 || initialStylesheetUrls.length === 0) {
   throw new Error('Built index.html does not expose initial script and stylesheet assets.')
 }
@@ -150,6 +155,13 @@ const [initialJs, initialCss] = await Promise.all([
   measureAssets(dependencies),
   measureAssets(initialCssPaths)
 ])
+
+for (const [, body] of indexHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/giu)) {
+  if (!body.trim()) continue
+  const bytes = gzipSync(body).byteLength
+  initialJs.assets.push({ assetPath: 'inline script/state', bytes })
+  initialJs.bytes += bytes
+}
 
 assertBudget('Initial JavaScript gzip', initialJs, budgets.initialJsGzip)
 assertBudget('Initial stylesheet gzip', initialCss, budgets.initialCssGzip)

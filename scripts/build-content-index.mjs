@@ -486,7 +486,10 @@ export async function generateContentIndex() {
     loadLicenseConfig(),
     loadCoverConfig(),
     loadMarkdownConfig(),
-    collectMarkdownFiles(CONTENT_DIR)
+    collectMarkdownFiles(CONTENT_DIR).catch(error => {
+      if (error.code === 'ENOENT' && error.path === CONTENT_DIR) return []
+      throw error
+    })
   ])
   const searchContext = createSearchContext(siteConfig)
   const articles = []

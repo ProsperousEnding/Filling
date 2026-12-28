@@ -76,14 +76,14 @@ describe('AdminConfigFields', () => {
     expect(wrapper.find('#admin-field-analytics-plausible-domain').exists()).toBe(false)
   })
 
-  it('shows the active cover image pool in random and fixed modes', async () => {
+  it('leaves list editing to the cover library in random and fixed modes', async () => {
     const model = {
       enabled: true,
       fallback: 'seeded',
       seeded_style: 'mwm-anime',
       fixed: false,
       source_urls: {
-        'mwm-anime': []
+        'mwm-anime': ['/images/a.png']
       }
     }
     wrapper = mount(AdminConfigFields, {
@@ -95,14 +95,15 @@ describe('AdminConfigFields', () => {
     })
 
     expect(wrapper.text()).toContain('固定文章封面')
-    expect(wrapper.text()).toContain('封面图片池')
-    expect(wrapper.text()).toContain('MWM 二次元图片')
+    expect(wrapper.find('#admin-field-cover-seeded_style').exists()).toBe(false)
+    expect(wrapper.find('[id^="admin-field-cover-source_urls"]').exists()).toBe(false)
 
     await wrapper.get('#admin-field-cover-fixed').trigger('click')
     const nextModel = wrapper.emitted('update:modelValue')[0][0]
+    expect(nextModel).toEqual({ ...model, fixed: true })
     await wrapper.setProps({ modelValue: nextModel, rootModel: nextModel })
 
-    expect(wrapper.text()).toContain('封面图片池')
-    expect(wrapper.text()).toContain('MWM 二次元图片')
+    expect(wrapper.find('#admin-field-cover-seeded_style').exists()).toBe(false)
+    expect(wrapper.find('[id^="admin-field-cover-source_urls"]').exists()).toBe(false)
   })
 })

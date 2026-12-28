@@ -48,3 +48,7 @@ package-lock.json
 
 # Local planning docs
 docs/firefly-config-roadmap.md
+
+# Local image batch recovery
+.filling-media-recovery/
+worker/wrangler.media.jsonc

@@ -56,9 +56,7 @@ describe('AdminSiteStructureEditor', () => {
     await wrapper.get('[aria-label="页面类型"]').findAll('button').at(1).trigger('click')
     await wrapper.get('[aria-label="公告显示状态"]').trigger('click')
 
-    expect(wrapper.emitted('update:sidebar')[0][0].article_mobile_components).toEqual([
-      'profile'
-    ])
+    expect(wrapper.emitted('update:sidebar')[0][0].article_mobile_components).toEqual(['profile'])
   })
 
   it('updates page layout defaults and visitor switching independently', async () => {
@@ -69,6 +67,22 @@ describe('AdminSiteStructureEditor', () => {
 
     expect(wrapper.emitted('update:page-layouts')[0][0].home.default).toBe('grid')
     expect(wrapper.emitted('update:page-layouts')[1][0].home.allow_switch).toBe(true)
+  })
+
+  it('selects numeric column counts independently for each page and screen width', async () => {
+    wrapper = mountEditor()
+    const home = wrapper.get('[aria-label="首页列数"]')
+    expect(home.get('input[value="2"]').element.checked).toBe(true)
+    await home.get('input[value="3"]').setValue()
+    const [next] = wrapper.emitted('update:page-layouts')[0]
+    expect(next).toEqual({ ...pageLayouts, home: { ...pageLayouts.home, columns: 3 } })
+    await wrapper.setProps({ pageLayouts: next })
+    await wrapper.get('[aria-label="首页宽屏列数"] input[value="4"]').setValue()
+    expect(wrapper.emitted('update:page-layouts')[1][0].home).toEqual({
+      ...pageLayouts.home,
+      columns: 3,
+      wide_columns: 4
+    })
   })
 
   it('keeps configured advanced sidebar components editable', () => {

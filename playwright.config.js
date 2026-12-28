@@ -8,12 +8,14 @@ const basePath = rawBasePath === '/'
 const baseURL = `${origin}${basePath}`
 
 export default defineConfig({
+  outputDir: (process.env.FILLING_TEST_ROOT || '.') + '/test-results',
   testDir: './tests/e2e',
   fullyParallel: true,
+  workers: 4,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: 'list',
-  snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-{projectName}{ext}',
+  snapshotPathTemplate: (process.env.FILLING_TEST_ROOT ? process.env.FILLING_TEST_ROOT + '/tests/e2e' : '{testDir}') + '/{testFilePath}-snapshots/{arg}-{projectName}{ext}',
   use: {
     baseURL,
     screenshot: 'only-on-failure',

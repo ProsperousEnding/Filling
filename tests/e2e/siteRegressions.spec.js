@@ -255,7 +255,7 @@ test('uses the same cover for list, static metadata and the hydrated article', a
   page.on('console', message => {
     if (/hydration/iu.test(message.text())) problems.push(message.text())
   })
-  await page.route('**/picdock-covers.js', route => {
+  await page.route(/\/coverPools\.generated(?:-[\w-]+)?\.js(?:\?.*)?$/u, route => {
     problems.push('unexpected blocking cover pool request')
     return route.fulfill({ status: 404 })
   })
@@ -319,8 +319,13 @@ test('gallery serves real images and copies working Markdown links', async ({ pa
     })
   })
   await page.goto(sitePath('/images'))
+  await expect(page.getByRole('link', { name: '进入后台管理图片' })).toHaveAttribute(
+    'href',
+    '../admin/config/?section=gallery'
+  )
+  await expect(page.locator('a[href*="github.com/"][href*="/upload/"]')).toHaveCount(0)
   const card = page.locator('article').first()
-  const link = await card.locator('a').evaluate((el) => el.href)
+  const link = await card.locator('a:has(img)').evaluate((el) => el.href)
   await expect.poll(() => card.locator('img').evaluate((image) => image.naturalWidth)).toBeGreaterThan(0)
   await expect(card.locator('img')).toHaveAttribute('src', /gallery-thumbnails\/.+\.webp$/u)
   expect(await card.locator('img').evaluate(image => image.naturalWidth)).toBeLessThanOrEqual(480)

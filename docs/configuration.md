@@ -160,14 +160,16 @@ css_file = "themes/default.css"
 页面背景由主题 CSS 的 `--theme-body-background` 统一控制，切换 `current_preset`
 时会与文字、面板和控件一起换肤，不存在独立的全站背景配置。
 
-`cover.toml` 默认已开启自动封面，使用随站点发布的 GitHub 图床：
+`cover.toml` 的 `seeded_style` 选择封面来源。例如，以下设置使用仓库图片列表。
 
 ```toml
 seeded_style = "github"
 fixed = false
 ```
 
-在 [图片库](/images/) 复制直链后，将它添加到 `source_urls.github` 数组即可加入封面池。
+在后台“文章封面 → 封面库”可以新建、修改和删除图片列表或动态模板。配置文件中，`[source_urls]` 下的每个标识对应一组图片或一个动态地址。`[labels]` 可用相同标识设置显示名称，例如 `travel = "旅行"`。将 `seeded_style` 设为 `"travel"` 即可选择该库。列表可混用仓库路径和多个图床的 HTTPS 链接。上传接口在后台“扩展功能 → 图床”中独立管理。
+
+`[source_urls]` 有条目时优先使用该表。若表为空或缺失，则兼容 `[style_urls]`。两个字段不会合并。配置诊断、静态构建、图片上传和外链收录使用相同的图源集合。编辑封面或上传到已有库时保留原字段名和其他库。图床凭据只在本机私有存储或线上 D1 中管理。
 
 其他图源有 `picsum`、`cataas`、`mwm-anime`、`mwm-scenery`、`paugram-anime`、`dmoe-anime`、`loremflickr` 和 `paugram-bing`。MWM、保罗和 DMOE 属于随机接口，即使 URL 带有 `seed` 也不会返回固定图片。当前图源配置了图片池，因此默认的 `fixed = false` 会在每次构建发布时打乱图片池，并尽量避免同页重复。要让每篇文章跨版本稳定使用同一张图片，打开配置后台的“固定文章封面”：
 
@@ -177,7 +179,7 @@ fixed = true
 
 [source_urls]
 github = [
-  "/images/covers/dawn.webp",
+  "/images/covers/violet.webp",
   "/images/covers/tide.webp",
 ]
 ```

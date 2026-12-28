@@ -1,0 +1,12 @@
+# 主题
+
+current_preset = "default"
+
+[presets.default]
+css_file = "themes/default.css"
+
+[presets.ocean]
+css_file = "themes/ocean.css"
+
+[presets.forest]
+css_file = "themes/forest.css"

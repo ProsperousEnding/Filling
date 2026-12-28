@@ -1,0 +1,16 @@
+# 取消下面对应服务的注释即可启用，一次只选一个 provider。
+# provider = "umami" # umami / plausible / google_analytics / clarity
+# respect_dnt = true
+# track_localhost = false
+#
+# [umami]
+# website_id = "your-website-id"
+#
+# [plausible]
+# domain = "blog.example.com"
+#
+# [google_analytics]
+# measurement_id = "G-XXXXXXXXXX"
+#
+# [clarity]
+# project_id = "your-project-id"

@@ -1,7 +1,17 @@
 <template>
-  <div class="admin-shell">
+  <div ref="shell" class="admin-shell">
     <header class="admin-topbar">
       <div class="admin-topbar-brand">
+        <button
+          v-if="initialState === 'ready' && session.authenticated && current.id !== 'overview'"
+          type="button"
+          class="admin-icon-command"
+          aria-label="返回上一页"
+          :title="'返回' + backSection.title"
+          @click="returnWithinAdmin()"
+        >
+          <ArrowLeft aria-hidden="true" />
+        </button>
         <span class="admin-traffic" aria-hidden="true"><i></i><i></i><i></i></span>
         <div>
           <strong>Filling</strong>
@@ -20,13 +30,15 @@
           <span>查看网站</span>
           <ExternalLink aria-hidden="true" />
         </RouterLink>
-        <div class="admin-user">
+        <strong v-if="localAdmin" class="admin-local-label">本地开发</strong>
+        <div v-else class="admin-user">
           <img v-if="session.user?.avatarUrl" :src="session.user.avatarUrl" alt="" />
           <span>{{ session.user?.login }}</span>
         </div>
         <button
           type="button"
           class="admin-icon-command"
+          v-if="!localAdmin"
           title="退出登录"
           aria-label="退出登录"
           :disabled="publishing"
@@ -70,8 +82,8 @@
         :current="current.id"
         :groups="navigationGroups"
         :dirty="dirtySections"
-        :gallery-url="galleryUrl"
         @select="selectSection"
+        @locate="revealField"
       />
 
       <main class="admin-editor-shell">
@@ -79,13 +91,17 @@
           <div>
             <div class="admin-editor-title-line">
               <h1 ref="sectionTitle" tabindex="-1">{{ heading }}</h1>
-              <span v-if="dirtySections.includes(current.id)" class="admin-dirty-label">未发布</span>
+              <span v-if="dirtySections.includes(current.id)" class="admin-dirty-label">{{
+                localAdmin ? '待保存' : '未发布'
+              }}</span>
             </div>
             <p v-if="description">{{ description }}</p>
           </div>
-          <div v-if="['overview', 'articles'].includes(current.id)" class="admin-editor-controls">
+          <div
+            v-if="createArticleUrl && ['overview', 'articles'].includes(current.id)"
+            class="admin-editor-controls"
+          >
             <a
-              v-if="createArticleUrl"
               class="admin-command admin-command-primary"
               :href="createArticleUrl"
               target="_blank"
@@ -94,10 +110,16 @@
             >
               <SquarePen aria-hidden="true" />写文章 <ArrowUpRight aria-hidden="true" />
             </a>
-            <a v-else class="admin-command" :href="galleryUrl" target="_blank" rel="noopener">
-              <Images aria-hidden="true" />图片库
-            </a>
           </div>
+          <a
+            v-else-if="current.id === 'gallery' && uploadUrl && media.readOnly.value"
+            class="admin-command admin-command-primary"
+            :href="uploadUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            在 GitHub 上传 <ArrowUpRight aria-hidden="true" />
+          </a>
           <button
             v-else-if="current.id === 'history'"
             type="button"
@@ -111,6 +133,7 @@
             <button
               type="button"
               class="admin-command admin-source-toggle"
+              :disabled="!selectedFile.model"
               :aria-pressed="editorMode === 'toml'"
               @click="setEditorMode(editorMode === 'toml' ? 'form' : 'toml')"
             >
@@ -121,7 +144,7 @@
               class="admin-icon-command"
               :title="resetLabel"
               :aria-label="resetLabel"
-              :disabled="!isFileDirty(selectedFile)"
+              :disabled="!canReset || publishing"
               @click="confirmReset"
             >
               <RotateCcw aria-hidden="true" />
@@ -130,31 +153,23 @@
         </header>
 
         <div class="admin-editor-content">
-          <div
+          <AdminSectionTabs
             v-if="activeGroup?.tabs.length > 1 && activeGroup.id !== 'plugins'"
-            class="admin-sections"
-            aria-label="设置分类"
-          >
-            <button
-              v-for="tab in activeGroup.tabs"
-              :key="tab.id"
-              type="button"
-              :aria-pressed="current.id === tab.id"
-              @click="selectSection(tab.id)"
-            >
-              {{ tab.title }}<i v-if="dirtySections.includes(tab.id)" aria-label="有未发布修改" />
-            </button>
-          </div>
+            :tabs="activeGroup.tabs"
+            :current="current.id"
+            :dirty="dirtySections"
+            @select="selectSection"
+          />
           <button
             v-if="isPlugin"
             class="admin-link admin-back"
             type="button"
-            @click="selectSection('plugins')"
+            @click="returnWithinAdmin('plugins')"
           >
             <ArrowLeft aria-hidden="true" />全部扩展
           </button>
           <div v-if="tabConflict" class="admin-conflict" role="alert">
-            <p>另一个标签页改过这份草稿。本页的修改尚未保存，暂时无法发布。</p>
+            <p>另一个标签页改过这份草稿。本页的修改尚未保存，请先处理冲突。</p>
             <button type="button" class="admin-command" @click="keepTabDraft">保留本页草稿</button>
             <button type="button" class="admin-command" @click="reloadDrafts">载入其他标签页的草稿</button>
           </div>
@@ -172,11 +187,13 @@
             <template v-if="selectedFile?.conflict">
               <AdminReviewChanges :reviews="publishReviews.filter(item => item.file === selectedFile)" />
               <details>
-                <summary>查看线上版本</summary>
+                <summary>{{ localAdmin ? '查看磁盘版本' : '查看线上版本' }}</summary>
                 <pre>{{ selectedFile.originalContent }}</pre>
               </details>
               <button type="button" class="admin-command" @click="resolveConflict">保留当前草稿</button>
-              <button type="button" class="admin-command" @click="confirmReset">采用远端版本</button>
+              <button type="button" class="admin-command" @click="confirmReset">
+                {{ localAdmin ? '采用磁盘版本' : '采用远端版本' }}
+              </button>
             </template>
           </div>
 
@@ -224,36 +241,62 @@
             :files="files"
             :dirty="dirtySections"
             :deployment="latestDeployment"
+            :submission="completedSubmission"
             :date="formatDate(latestDeployment?.updatedAt)"
             :status="deploymentLabel"
             :busy="deploymentsLoading"
             @open="selectSection"
+            @review="openPublishReview"
           />
 
-          <section v-else-if="current.id === 'articles'" class="admin-card admin-panel">
-            <AdminArticles :articles="contentIndex.articles" :repository="repository" />
-          </section>
+          <AdminArticles
+            v-else-if="current.id === 'articles'"
+            :filters="articleFilters"
+            @filters="articleFilters = $event"
+            class="admin-card admin-panel"
+            :articles="contentIndex.articles"
+            :repository="repository"
+          />
+
+          <AdminGallery v-else-if="current.id === 'gallery'" @notify="showToast" @open="selectSection" />
+          <AdminImageHosts v-else-if="current.id === 'imageHosts'" @notify="showToast" />
 
           <div v-else-if="current.id === 'plugins'" class="admin-plugins">
-            <button
-              v-for="item in plugins"
-              :key="item.id"
-              class="admin-card admin-plugin"
-              type="button"
-              @click="selectSection(item.id)"
-            >
-              <span class="admin-plugin-top">
-                <component :is="pluginIcons[item.id]" aria-hidden="true" />
-                <span class="admin-run-badge" :data-state="item.active ? 'success' : 'off'">
+            <section v-for="item in plugins" :key="item.id" class="admin-card admin-plugin">
+              <div class="admin-plugin-top">
+                  <component :is="pluginIcons[item.id]" aria-hidden="true" />
+                  <span
+                    v-if="!item.toggle && item.id !== 'imageHosts'"
+                    class="admin-run-badge"
+                    :data-state="item.active ? 'success' : 'off'"
+                  >
+                    {{ item.invalid ? '请修复源码' : item.active ? '已开启' : '未开启' }}
+                  </span>
+                <button
+                  v-if="item.toggle"
+                  type="button"
+                  class="admin-plugin-switch"
+                  role="switch"
+                  :aria-checked="item.active"
+                  :aria-label="item.title"
+                  @click="togglePlugin(item)"
+                >
                   {{ item.active ? '已开启' : '未开启' }}
-                </span>
-              </span>
-              <strong
-                >{{ item.title }}
-                <span v-if="dirtySections.includes(item.id)" class="admin-dirty-label">未发布</span></strong
-              >
-              <span>{{ item.description }}</span>
-            </button>
+                  <span class="admin-toggle" :class="{ 'admin-toggle-active': item.active }"><span /></span>
+                </button>
+                <span v-if="item.id === 'imageHosts'" class="admin-run-badge">独立配置</span>
+              </div>
+              <button type="button" class="admin-plugin-settings" @click="selectSection(item.id)">
+                <strong
+                  >{{ item.title }}
+                  <span v-if="dirtySections.includes(item.id)" class="admin-dirty-label">{{
+                    localAdmin ? '待保存' : '未发布'
+                  }}</span>
+                  <ChevronRight aria-hidden="true" />
+                </strong>
+                <span>{{ item.description }}</span>
+              </button>
+            </section>
           </div>
 
           <section v-else-if="current.id === 'history'" class="admin-card admin-history">
@@ -275,7 +318,7 @@
           </section>
 
           <section v-else-if="selectedFile" :key="current.id" class="admin-card admin-panel">
-            <template v-if="editorMode === 'toml'">
+            <template v-if="editorMode === 'toml' || !selectedFile.model">
               <p class="admin-source-note">正在编辑整份配置文件，修改会同步到相关设置。</p>
               <code>{{ selectedFile.path }}</code>
               <textarea
@@ -287,45 +330,12 @@
               />
             </template>
             <template v-else>
-              <section
-                v-if="
-                  current.id === 'cover' &&
-                  selectedFile.model.enabled &&
-                  selectedFile.model.fallback === 'seeded'
-                "
-                id="admin-field-cover-seeded_style"
-                tabindex="-1"
-                class="admin-cover-picker"
-              >
-                <header>
-                  <h2>选择封面来源</h2>
-                  <a :href="galleryUrl" target="_blank" rel="noopener noreferrer">打开图片库 ↗</a>
-                </header>
-                <div class="admin-cover-options">
-                  <button
-                    v-for="preview in coverPreviews"
-                    :key="preview.style"
-                    type="button"
-                    :class="{ active: selectedFile.model.seeded_style === preview.style }"
-                    :aria-pressed="selectedFile.model.seeded_style === preview.style"
-                    @click="setConfiguredCoverStyle(preview.style)"
-                  >
-                    <span class="admin-cover-image">
-                      <img
-                        v-if="preview.url && failedPreviews[preview.style] !== preview.url"
-                        :src="preview.url"
-                        alt=""
-                        loading="lazy"
-                        referrerpolicy="no-referrer"
-                        @error="failedPreviews[preview.style] = preview.url"
-                      />
-                      <span v-else class="admin-cover-unavailable">暂无预览</span>
-                      <Check v-if="selectedFile.model.seeded_style === preview.style" aria-hidden="true" />
-                    </span>
-                    <span>{{ preview.label }}</span>
-                  </button>
-                </div>
-              </section>
+              <AdminCoverPool
+                v-if="current.id === 'cover'"
+                :model="selectedFile.model"
+                :update="updateCoverModel"
+                @notify="showToast"
+              />
 
               <AdminMenuEditor
                 v-if="current.id === 'menus'"
@@ -350,7 +360,6 @@
                 ref="settingsPanel"
                 :section="current"
                 :model="selectedFile.model"
-                :gallery-url="galleryUrl"
                 @update="updateSelectedModel"
               />
             </template>
@@ -362,7 +371,10 @@
             <LoaderCircle v-if="validationState === 'checking'" class="admin-spin" aria-hidden="true" />
             <CircleCheck v-else-if="validationState === 'valid'" aria-hidden="true" />
             <TriangleAlert v-else-if="validationState === 'invalid'" aria-hidden="true" />
-            <span role="status">{{ validationMessage }}</span>
+            <div class="admin-check-text">
+              <strong role="status">{{ validationMessage }}</strong>
+              <small :class="{ 'admin-unsaved': !draftSaved }">{{ draftLabel }}</small>
+            </div>
             <button
               v-if="validationState === 'invalid' && firstError"
               type="button"
@@ -383,79 +395,97 @@
           </div>
 
           <div class="admin-publish-actions">
-            <span>{{ draftLabel }}</span>
+            <button
+              class="admin-review-trigger"
+              type="button"
+              @click="openPublishReview"
+              :disabled="publishing"
+            >
+              查看修改 <span>{{ dirtySections.length }}</span>
+            </button>
             <button
               type="button"
               class="admin-command admin-command-primary"
-              :disabled="tabConflict || dirtyFiles.length === 0 || validationState !== 'valid' || publishing"
+              :disabled="!canPublish"
               @click="openPublishReview"
             >
               <LoaderCircle v-if="publishing" class="admin-spin" aria-hidden="true" />
               <Save v-else aria-hidden="true" />
-              检查并发布（{{ dirtySections.length }}）
+              {{ publishing ? '正在提交' : localAdmin ? '检查并保存' : '检查并发布' }}
             </button>
           </div>
         </footer>
       </main>
     </div>
 
+    <AdminConfirmDialog ref="confirmation" />
     <dialog
       v-if="showPublishReview"
       ref="reviewDialog"
-      class="admin-modal"
+      class="admin-modal admin-review-modal"
       aria-labelledby="publish-review-title"
-      @cancel="showPublishReview = false"
+      :data-busy="publishing"
+      @cancel.prevent="!publishing && (showPublishReview = false)"
+      @close="showPublishReview = false"
     >
       <header>
         <div>
-          <h2 id="publish-review-title">确认发布修改</h2>
-          <p>以下修改将一起发布，网站更新需要几分钟。</p>
+          <h2 id="publish-review-title">{{ localAdmin ? '保存到本地项目？' : '确认发布修改' }}</h2>
+          <p v-if="localAdmin">将写入 blog/config 下的配置文件，仅影响本地项目。不会提交到 GitHub。</p>
+          <p v-if="canPublish">共 {{ dirtySections.length }} 处设置。点击字段名可以返回修改。</p>
+          <p v-else role="status">{{ publishing ? '正在提交，请稍候' : validationMessage }}</p>
         </div>
         <button
           type="button"
           class="admin-icon-command"
           title="关闭"
           aria-label="关闭"
+          :disabled="publishing"
           @click="showPublishReview = false"
         >
           <X aria-hidden="true" />
         </button>
       </header>
 
-      <AdminReviewChanges :reviews="publishReviews" />
+      <AdminReviewChanges :reviews="publishReviews" :editable="!publishing" @edit="revealField" />
 
       <footer>
-        <button type="button" class="admin-command" @click="showPublishReview = false">取消</button>
+        <button type="button" class="admin-command" @click="showPublishReview = false">
+          {{ publishing ? '后台继续' : '返回编辑' }}
+        </button>
         <button
           type="button"
           class="admin-command admin-command-primary"
-          :disabled="tabConflict || publishing || validationState !== 'valid' || dirtyFiles.length === 0"
+          :disabled="!canPublish"
           @click="publishChanges"
         >
           <LoaderCircle v-if="publishing" class="admin-spin" aria-hidden="true" />
           <Save v-else aria-hidden="true" />
-          确认发布
+          {{ publishing ? '正在提交' : localAdmin ? '确认保存' : '确认发布' }}
         </button>
       </footer>
     </dialog>
 
-    <div v-if="toast" class="admin-toast" role="status">
+    <div v-if="toast" class="admin-toast" :data-kind="toast.kind" role="status">
       <CircleCheck v-if="toast.kind === 'success'" aria-hidden="true" />
       <CircleAlert v-else aria-hidden="true" />
       <span>{{ toast.message }}</span>
+      <button v-if="toast.undo" class="admin-link" type="button" @click="undoReset">恢复修改</button>
+      <button type="button" class="admin-toast-close" aria-label="关闭提示" @click="toast = null">
+        <X />
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
   ChartColumn,
-  Check,
   CodeXml,
   Copyright,
   ChevronRight,
@@ -476,25 +506,31 @@ import {
   X
 } from '@lucide/vue'
 import { stringify } from 'smol-toml'
+import { resolveCoverSources } from '@framework/utils/coverSources.js'
 import { parseToml as parse } from '@framework/utils/tomlParser.js'
 
-import {
-  SEEDED_COVER_STYLES,
-  SEEDED_COVER_STYLE_LABELS,
-  createSeededArticleCover
-} from '../../framework/utils/articleCover.js'
 import contentIndex from '@framework/generated/contentIndex.generated.js'
+import { provideEditors } from './useEditorDialog.js'
+import AdminConfirmDialog from './components/AdminConfirmDialog.vue'
 import AdminArticles from './components/AdminArticles.vue'
+import AdminCoverPool from './components/AdminCoverPool.vue'
+import AdminImageHosts from './components/AdminImageHosts.vue'
+import { imagePath, walkImageValues } from './mediaPaths.js'
+import './adminMedia.css'
+import AdminGallery from './components/AdminGallery.vue'
 import AdminWorkspaceNav from './components/AdminWorkspaceNav.vue'
+import AdminSectionTabs from './components/AdminSectionTabs.vue'
 import AdminOverview from './components/AdminOverview.vue'
 import AdminSettingsPanel from './components/AdminSettingsPanel.vue'
 import {
   buildAdminNavigation,
   deploymentStatus,
   findSection,
+  githubContentUrl,
   newArticleUrl,
   pluginIds,
-  resolveSection
+  resolveSection,
+  restoreSectionValues
 } from './adminSections.js'
 import AdminMenuEditor from './components/AdminMenuEditor.vue'
 import AdminSiteStructureEditor from './components/AdminSiteStructureEditor.vue'
@@ -502,13 +538,22 @@ import GitHubMark from './components/GitHubMark.vue'
 import AdminReviewChanges from './components/AdminReviewChanges.vue'
 import { getDiagnosticFileKey, getDiagnosticTargetId, formatDiagnosticMessage } from './adminDiagnostics.js'
 import { useAdminDrafts } from './useAdminDrafts.js'
+import { externalCoverPools } from './coverPools.js'
+import { coverLibraries } from './coverLibraries.js'
+import { useAdminImages } from './useAdminImages.js'
 import { useAdminDeployments } from './useAdminDeployments.js'
 import { createAdminConfigDiff } from './adminConfigDiff.js'
-import { createAdminConfigModel, createAdminConfigOverrides } from './adminConfigModel.js'
+import {
+  coverSourceName,
+  createAdminConfigModel,
+  createAdminConfigOverrides,
+  readAdminSource
+} from './adminConfigModel.js'
 import {
   getAdminConfigs,
   getAdminLoginUrl,
   getAdminSession,
+  localAdmin,
   logoutAdmin,
   publishAdminConfigs,
   validateAdminConfigs
@@ -527,16 +572,66 @@ const contentSources = ref({ files: [], folders: [] })
 const headOid = ref('')
 const baselineDiagnostics = ref([])
 const sectionId = ref('overview')
+const articleFilters = ref({})
+const coverFile = computed(() => files.value.find(file => file.key === 'cover'))
+const savedCover = computed(() => {
+  const content = coverFile.value?.originalContent
+  return content && readAdminSource('cover', content).model
+})
+const savedLibraries = computed(() =>
+  savedCover.value
+    ? coverLibraries(savedCover.value).filter(item => Array.isArray(resolveCoverSources(savedCover.value).sources[item.key]))
+    : []
+)
+const savedCoverPools = computed(() =>
+  externalCoverPools(savedCover.value).map(({ key, links }) => ({
+    key,
+    links,
+    label: coverSourceName(key, savedCover.value)
+  }))
+)
+const media = useAdminImages()
+provide('adminImages', media)
+const friendView = ref(null)
+provide('adminFriendView', friendView)
 const sectionTitle = ref(null)
 const settingsPanel = ref(null)
 const repository = ref(null)
 const editorMode = ref('form')
-const diagnostics = ref([])
+const reportedDiagnostics = ref([])
+const diagnostics = computed(() => {
+  const syntaxErrors = files.value
+    .filter(file => file.parseError)
+    .map(file => ({
+      level: 'error',
+      code: 'invalid-toml',
+      path: file.path,
+      message: file.parseError
+    }))
+  const otherIssues = reportedDiagnostics.value.filter(
+    item => item.code !== 'invalid-toml' || !syntaxErrors.some(error => error.path === item.path)
+  )
+  return [...syntaxErrors, ...otherIssues]
+})
+const fieldErrors = computed(() => {
+  const messages = new Map()
+  if (validationState.value !== 'checking') {
+    for (const diagnostic of diagnostics.value) {
+      if (diagnostic.level !== 'error') continue
+      const id = getDiagnosticTargetId(diagnostic.path)
+      if (id && !messages.has(id)) messages.set(id, formatDiagnosticMessage(diagnostic))
+    }
+  }
+  return messages
+})
+provide('adminFieldErrors', fieldErrors)
 const firstError = computed(() => diagnostics.value.find(item => item.level === 'error'))
 const validationState = ref('idle')
 const publishing = ref(false)
 const showPublishReview = ref(false)
 const reviewDialog = ref(null)
+const confirmation = ref(null)
+const editors = provideEditors(confirmation)
 const toast = ref(null)
 
 const pageRequests = new AbortController()
@@ -544,7 +639,16 @@ let validationTimer = null
 let validationController = null
 let toastTimer = null
 
-const navigationGroups = computed(() => buildAdminNavigation(files.value))
+const navigationGroups = computed(() => {
+  const groups = buildAdminNavigation(files.value)
+  if (!localAdmin) return groups
+  return groups
+    .map(group => ({
+      ...group,
+      items: group.items.filter(item => item.id !== 'history')
+    }))
+    .filter(group => group.items.length)
+})
 const availableGroups = computed(() => navigationGroups.value.flatMap(group => group.items))
 const activeGroup = computed(() =>
   availableGroups.value.find(item => item.tabs.some(tab => tab.id === sectionId.value))
@@ -556,18 +660,29 @@ const heading = computed(() =>
   activeGroup.value?.tabs.length > 1 && !isPlugin.value ? activeGroup.value.title : current.value.title
 )
 const description = computed(() => {
-  if (sectionId.value === 'overview') return siteName.value + ' · 管理内容和网站设置'
+  if (localAdmin && sectionId.value === 'articles')
+    return '文章来自本地 blog/content/articles 目录，编辑 Markdown 文件后会自动更新。'
+  if (sectionId.value === 'overview') return siteName.value
+  if (sectionId.value === 'plugins') return localAdmin ? '开关修改保存后生效。' : '开关修改发布后生效。'
   if (current.value.file === 'site') return current.value.description || ''
   return current.value.description || selectedFile.value?.description || ''
 })
 const siteName = computed(() => files.value.find(file => file.key === 'site')?.model?.title || 'Filling')
-const resetLabel = computed(() => {
-  const keys = dirtySections.value.filter(id => findSection(id)?.file === current.value.file)
-  const names = keys.map(id => findSection(id).title).join('、') || selectedFile.value?.title
-  return '撤销“' + names + '”中的所有未发布修改'
-})
+const resetWholeFile = computed(
+  () => selectedFile.value?.conflict || selectedFile.value?.originalInvalid || editorMode.value === 'toml'
+)
+const canReset = computed(() =>
+  resetWholeFile.value ? isFileDirty(selectedFile.value) : dirtySections.value.includes(current.value.id)
+)
+const resetLabel = computed(() =>
+  resetWholeFile.value
+    ? '还原整个文件 ' + selectedFile.value?.path
+    : '撤销“' + current.value.title + '”的修改'
+)
 const createArticleUrl = computed(() => newArticleUrl(repository.value))
+const uploadUrl = computed(() => githubContentUrl(repository.value, 'upload', 'public/images'))
 const pluginIcons = {
+  imageHosts: Images,
   comment: MessagesSquare,
   guestbook: BookOpen,
   sponsor: Heart,
@@ -578,36 +693,115 @@ const pluginIcons = {
 }
 const plugins = computed(() =>
   pluginIds.flatMap(id => {
+    if (id === 'imageHosts') return [findSection(id)]
     const file = files.value.find(item => item.key === id)
     if (!file) return []
     const { model } = file
+    if (!model) return [{ ...findSection(id), invalid: true }]
     const active =
       id === 'license'
         ? Boolean(String(model.name || '').trim() || String(model.url || '').trim())
         : ['comment', 'analytics'].includes(id)
           ? Boolean(model.provider) && model.enabled !== false
           : model.enabled === true
-    return [{ ...findSection(id), active }]
+    const toggle = ['guestbook', 'sponsor', 'markdown', 'code_block'].includes(id) && !file.conflict
+    return [{ ...findSection(id), active, toggle }]
   })
 )
 
-function selectSection(id, remember = true) {
-  const available = availableGroups.value.some(item => item.tabs.some(tab => tab.id === id))
-  sectionId.value = available ? id : 'overview'
-  if (selectedFile.value) {
-    editorMode.value = 'toml'
-    setEditorMode('form')
-  } else {
-    editorMode.value = 'form'
+const pagePositions = new Map()
+let galleryQuery = {}
+watch(
+  () => route.query,
+  ({ section, q, source, license, page, library, host }) => {
+    if (section === 'gallery') galleryQuery = { q, source, license, page, library, host }
+  },
+  { immediate: true }
+)
+
+function availableSection(id) {
+  return availableGroups.value.some(item => item.tabs.some(tab => tab.id === id)) ? id : 'overview'
+}
+
+function sectionLocation(id) {
+  if (id === 'gallery') return { path: route.path, query: { section: id, ...galleryQuery } }
+  return { path: route.path, query: { section: id === 'overview' ? undefined : id } }
+}
+
+function parentSection(id) {
+  const group = availableGroups.value.find(item => item.tabs.some(tab => tab.id === id))
+  return group && group.id !== id ? group.id : 'overview'
+}
+
+function previousAdminSection() {
+  const back = router.options.history.state.back
+  if (typeof back !== 'string') return null
+  const previous = router.resolve(back)
+  if (previous.name !== 'AdminConfig') return null
+  return availableSection(previous.query.section)
+}
+
+const backSection = computed(() => {
+  const id = sectionId.value
+  return findSection(previousAdminSection() || parentSection(id))
+})
+
+function returnWithinAdmin(target) {
+  const previous = previousAdminSection()
+  if (previous && (!target || target === previous)) {
+    router.back()
+    return
   }
-  if (remember) {
-    const section = sectionId.value === 'overview' ? undefined : sectionId.value
-    router.replace({ path: route.path, query: { section } })
-    nextTick(() => {
-      sectionTitle.value?.focus({ preventScroll: true })
-      window.scrollTo(0, 0)
-    })
+  return router.replace(sectionLocation(target || parentSection(sectionId.value)))
+}
+
+async function prepareEntry() {
+  const id = availableSection(route.query.section)
+  const { back, forward } = router.options.history.state
+  // A bookmark or a new tab has no in-app history. Give it a real parent
+  // so native Back stays in the admin. Leave reloads and Forward intact.
+  if (id !== 'overview' && !back && !forward) {
+    const destination = sectionLocation(id)
+    await router.replace(sectionLocation(parentSection(id)))
+    await router.push(destination)
+  } else if (route.query.auth || route.query.error) {
+    await router.replace(sectionLocation(id))
   }
+}
+
+function activateSection(id) {
+  sectionId.value = availableSection(id)
+  const saved = pagePositions.get(sectionId.value)
+  editorMode.value =
+    selectedFile.value && (!selectedFile.value.model || saved?.mode === 'toml') ? 'toml' : 'form'
+}
+
+function positionSection(top = 0) {
+  const tab = document.querySelector('.admin-sections [aria-pressed="true"]')
+  if (tab) tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+  sectionTitle.value?.focus({ preventScroll: true })
+  window.scrollTo({ top, behavior: 'instant' })
+}
+
+watch(
+  () => route.query.section,
+  async id => {
+    if (initialState.value !== 'ready' || !session.value.authenticated || route.name !== 'AdminConfig') return
+    showPublishReview.value = false
+    pagePositions.set(sectionId.value, { top: window.scrollY, mode: editorMode.value })
+    activateSection(id)
+    await nextTick()
+    positionSection(pagePositions.get(sectionId.value)?.top)
+  }
+)
+
+async function selectSection(id) {
+  const target = availableSection(id)
+  if (target === sectionId.value) {
+    positionSection()
+    return
+  }
+  await router.push(sectionLocation(target))
 }
 
 const dirtyFiles = computed(() => files.value.filter(isFileDirty))
@@ -615,6 +809,7 @@ const dirtyFiles = computed(() => files.value.filter(isFileDirty))
 const conflictedFiles = computed(() => dirtyFiles.value.filter(file => file.conflict))
 const publishReviews = computed(() =>
   dirtyFiles.value.map(file => {
+    if (!file.model || file.originalInvalid) return { file, changes: [], invalid: !file.model }
     try {
       return {
         file,
@@ -626,14 +821,23 @@ const publishReviews = computed(() =>
   })
 )
 
+const canPublish = computed(
+  () =>
+    !tabConflict.value &&
+    !publishing.value &&
+    dirtyFiles.value.length > 0 &&
+    validationState.value === 'valid'
+)
+
 const validationMessage = computed(() => {
+  if (tabConflict.value) return '草稿有冲突'
   if (validationState.value === 'auth') return '登录已失效'
   if (validationState.value === 'unavailable') return '暂时无法检查配置'
-  if (validationState.value === 'conflict') return '请先处理远端冲突'
+  if (validationState.value === 'conflict') return localAdmin ? '请先处理本地文件冲突' : '请先处理远端冲突'
   if (validationState.value === 'checking') return '正在检查配置'
   if (validationState.value === 'invalid') return '配置需要修正'
   if (validationState.value === 'valid') return '配置检查通过'
-  return '尚无待发布修改'
+  return localAdmin ? '尚无待保存修改' : '尚无待发布修改'
 })
 
 const dirtySections = computed(() => [
@@ -650,35 +854,67 @@ const {
   pendingDeploymentHeadOid,
   pendingRun,
   latestDeployment,
+  completedSubmission,
   deploymentLabel,
   loadDeployments,
+  restoreDeployments,
   startDeploymentPolling,
   stopPolling,
   pollPaused
 } = useAdminDeployments(session, pageRequests.signal, showToast)
 
-const galleryUrl = `${import.meta.env.BASE_URL}images/`
-const failedPreviews = ref({})
-const coverPreviews = computed(() => {
-  const model = selectedFile.value?.model || {}
-  const styleUrls = model.source_urls || model.style_urls || {}
-  const sources = [...SEEDED_COVER_STYLES, ...Object.keys(styleUrls)].filter(
-    (style, index, styles) => styles.indexOf(style) === index
-  )
-
-  return sources.map(style => ({
-    style,
-    label: SEEDED_COVER_STYLE_LABELS[style] || style,
-    url: createSeededArticleCover('admin-cover-preview', {
-      style,
-      width: 420,
-      height: 236,
-      format: model.seeded_format || 'webp',
-      fixed: model.fixed === true,
-      randomizePool: model.fixed !== true,
-      styleUrls
+function checkMediaDrafts(preview) {
+  if (publishing.value || tabConflict.value) throw new Error('请先处理配置提交或草稿冲突。')
+  const site = files.value.find(item => item.key === 'site')?.model?.site_url
+  for (const draft of mediaDrafts()) {
+    if (preview.pools.length && draft.key === 'cover')
+      throw new Error('本页或其他标签页有封面草稿，请先保存或撤销。')
+    if (!preview.removing) continue
+    let model
+    try {
+      model = parse(draft.content)
+    } catch {
+      throw new Error('请先修复未保存的配置语法。')
+    }
+    walkImageValues(model, (value, field) => {
+      if (
+        preview.files.some(path => path.normalize('NFC') === imagePath(value, site, [window.location.origin]))
+      ) {
+        throw new Error('草稿仍在使用所选图片，请先处理 ' + draft.key + '.' + field)
+      }
     })
-  }))
+  }
+}
+
+async function afterMediaSave(result) {
+  if (!localAdmin) startDeploymentPolling(result.headOid)
+  try {
+    rebaseConfiguration(await getAdminConfigs(pageRequests.signal))
+  } catch {
+    showToast('error', '图片已保存，但配置同步失败，请刷新页面。')
+  }
+}
+
+function updateCoverModel(model, initial) {
+  const file = coverFile.value
+  if (!file?.model || file.model !== initial || file.conflict || tabConflict.value || publishing.value)
+    return false
+  return updateFileModel(file, model)
+}
+
+provide('mediaWorkspace', {
+  savedLibraries,
+  savedCoverPools,
+  checkMediaDrafts,
+  afterMediaSave,
+  repository,
+  selectSection,
+  deploymentLabel,
+  pendingDeploymentHeadOid,
+  completedSubmission
+})
+watch(completedSubmission, run => {
+  if (run?.conclusion === 'success' && media.images.value.length) media.load(true)
 })
 
 const loginUrl = getAdminLoginUrl()
@@ -689,12 +925,12 @@ function normalizeToml(value) {
 }
 
 function buildEditableFile(file) {
-  const configured = parse(file.content || '')
+  const source = readAdminSource(file.key, normalizeToml(file.content))
   return {
     ...file,
-    content: normalizeToml(file.content),
-    originalContent: normalizeToml(file.content),
-    model: createAdminConfigModel(file.key, configured)
+    ...source,
+    originalContent: source.content,
+    originalInvalid: !source.model
   }
 }
 
@@ -716,30 +952,85 @@ function diagnosticLabel(diagnostic) {
   return findSection(resolveSection(key, diagnostic.path))?.title || '检查设置'
 }
 
-function confirmReset() {
-  if (window.confirm(resetLabel.value + '？此操作无法撤回。')) resetSelectedFile()
+async function confirmReset() {
+  const file = selectedFile.value
+  const section = current.value
+  const entire = resetWholeFile.value
+  if (!canReset.value || publishing.value) return
+  const accepted = await confirmation.value.ask({
+    title: resetLabel.value + '？',
+    message: entire
+      ? '这份文件对应的所有页面都会恢复为上次保存的版本。'
+      : '此页将恢复为上次保存的内容。其他页面的草稿会保留。',
+    confirm: entire ? '还原整个文件' : '撤销本页修改',
+    danger: true
+  })
+  if (!accepted || selectedFile.value !== file || current.value !== section || publishing.value) return
+  const previous = { ...file }
+  let content = file.originalContent
+  if (!entire) {
+    const original = parse(content)
+    const remaining = restoreSectionValues(section, original, parse(file.content))
+    if (createAdminConfigDiff(original, remaining).length) content = normalizeToml(stringify(remaining))
+  }
+  Object.assign(file, readAdminSource(file.key, content))
+  if (!file.model) editorMode.value = 'toml'
+  file.conflict = false
+  scheduleValidation()
+  const restored = file.content
+  showToast('success', entire ? '已还原整个文件' : '已撤销本页修改', () => {
+    if (file.content !== restored || !files.value.includes(file) || publishing.value) return
+    Object.assign(file, previous)
+    if (!file.model && file === selectedFile.value) editorMode.value = 'toml'
+    scheduleValidation()
+  })
 }
 
-async function openDiagnostic(diagnostic) {
-  const path = String(diagnostic.path || '').replace(/\[(\d+)\]/gu, '.$1')
-  const fileKey = diagnosticFile(diagnostic)
-  selectSection(resolveSection(fileKey, path))
+function openDiagnostic(diagnostic) {
+  return revealField(diagnostic.path, diagnosticFile(diagnostic))
+}
+
+async function revealField(pathValue, key) {
+  showPublishReview.value = false
+  const path = String(pathValue || '').replace(/\[(\d+)\]/gu, '.$1')
+  const fileKey = key || path.split('.')[0]
+  const section = resolveSection(fileKey, path)
+  if (section !== sectionId.value) await selectSection(section)
+  if (sectionId.value !== section) return
+  setEditorMode('form')
   await nextTick()
   const friend = path.match(/^links\.friend_links\.(\d+)/u)
   if (friend) await settingsPanel.value?.revealFriend(Number(friend[1]))
-  const targetId = getDiagnosticTargetId(path)
-  const target = targetId && document.getElementById(targetId)
-  if (target) {
-    const details = target.closest('details')
-    if (details) details.open = true
-    target.focus({ preventScroll: true })
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  let id = getDiagnosticTargetId(path)
+  let target = id ? document.getElementById(id) : null
+  if (target?.matches('.admin-column-picker')) target = target.querySelector('input:checked') || target
+  if (!target && friend) target = document.getElementById(getDiagnosticTargetId(friend[0] + '.name'))
+  // List inputs use a single textarea, even when the changed value is one element.
+  if (!target && /\.\d+$/u.test(path)) {
+    id = getDiagnosticTargetId(path.replace(/\.\d+$/u, ''))
+    target = document.getElementById(id)
   }
+  if (!target) target = document.querySelector('.admin-toml-editor') || sectionTitle.value
+  if (!target) return
+  for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+    if (parent.tagName === 'DETAILS') parent.open = true
+  }
+  if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1
+  target.focus({ preventScroll: true })
+  target.scrollIntoView({
+    block: 'center',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  })
 }
 
-function showToast(kind, message) {
+function undoReset() {
+  toast.value?.undo?.()
+  toast.value = null
+}
+
+function showToast(kind, message, undo = null) {
   if (pageRequests.signal.aborted) return
-  toast.value = { kind, message }
+  toast.value = { kind, message, undo }
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {
     toast.value = null
@@ -748,9 +1039,11 @@ function showToast(kind, message) {
 
 const {
   draftLabel,
+  draftSaved,
   tabConflict,
   keepTabDraft,
   reloadDrafts,
+  mediaDrafts,
   persistDraft,
   restoreStoredDraft,
   detachDraftStore
@@ -762,6 +1055,7 @@ const {
   headOid,
   normalizeToml,
   showPublishReview,
+  confirm: options => confirmation.value.ask(options),
   reload() {
     cancelValidation()
     bootstrap()
@@ -789,20 +1083,17 @@ async function bootstrap() {
     contentSources.value = configuration.contentSources || { files: [], folders: [] }
     headOid.value = configuration.headOid
     baselineDiagnostics.value = configuration.diagnostics || []
-    diagnostics.value = baselineDiagnostics.value
+    reportedDiagnostics.value = baselineDiagnostics.value
     repository.value = configuration.repository || null
-    selectSection(route.query.section, false)
+    await prepareEntry()
+    activateSection(route.query.section)
     validationState.value = 'idle'
     initialState.value = 'ready'
     if (restoreStoredDraft()) {
       scheduleValidation()
-      showToast('success', '已恢复上次未发布的配置草稿。')
+      showToast('success', '已恢复上次的配置草稿。')
     }
-    await loadDeployments()
-
-    if (route.query.auth || route.query.error) {
-      await router.replace({ path: route.path, query: { section: route.query.section } })
-    }
+    if (!localAdmin) await restoreDeployments(repository.value)
   } catch (error) {
     initialState.value = 'error'
     pageError.value = error.message
@@ -810,12 +1101,16 @@ async function bootstrap() {
 }
 
 async function handleLogout() {
-  if (publishing.value || !confirmLeave()) return
+  if (publishing.value || !(await confirmLeave())) return
   cancelValidation()
   stopPolling()
   try {
     await logoutAdmin()
   } finally {
+    pagePositions.clear()
+    articleFilters.value = {}
+    galleryQuery = {}
+    friendView.value = null
     detachDraftStore()
     session.value = { authenticated: false, user: null }
     files.value = []
@@ -824,34 +1119,61 @@ async function handleLogout() {
 }
 
 function confirmLeave() {
-  return dirtyFiles.value.length === 0 || window.confirm(draftLabel.value + '。确定离开吗？')
+  if (editors.busy() || publishing.value || document.querySelector('.admin-shell dialog[open][data-busy="true"]')) return false
+  if (editors.hasDraft()) {
+    return confirmation.value.ask({
+      title: '放弃弹窗中的修改并离开？',
+      message: '弹窗中的内容尚未加入草稿。' + (dirtyFiles.value.length ? draftLabel.value + '。' : ''),
+      confirm: '放弃并离开',
+      danger: true
+    })
+  }
+  if (!dirtyFiles.value.length) return true
+  return confirmation.value.ask({
+    title: '离开管理后台？',
+    message: draftLabel.value + (localAdmin ? '。当前修改还没有写入本地文件。' : '。当前修改还没有发布。'),
+    confirm: '离开后台'
+  })
 }
 
 function handleBeforeUnload(event) {
-  if (dirtyFiles.value.length === 0) return
+  if (dirtyFiles.value.length === 0 && !editors.hasDraft() && !editors.busy() &&
+      !publishing.value && !document.querySelector('.admin-shell dialog[open][data-busy="true"]')) return
   event.preventDefault()
   event.returnValue = ''
 }
 
-function updateSelectedModel(model) {
-  if (!selectedFile.value) return
+function togglePlugin(item) {
+  const file = files.value.find(entry => entry.key === item.id)
+  if (file && item.toggle) updateFileModel(file, { ...file.model, enabled: !item.active })
+}
 
+function updateSelectedModel(model) {
+  if (selectedFile.value) updateFileModel(selectedFile.value, model)
+}
+
+function updateFileModel(file, model) {
+  if (!file.model) return
   try {
-    const configured = parse(selectedFile.value.content)
-    const content = normalizeToml(
-      stringify(createAdminConfigOverrides(selectedFile.value.key, model, configured))
-    )
-    selectedFile.value.model = model
-    selectedFile.value.content = content
+    const { key, content: draft, originalContent } = file
+    const restored =
+      !file.originalInvalid &&
+      !createAdminConfigDiff(createAdminConfigModel(key, parse(originalContent)), model).length
+    const content = restored
+      ? originalContent
+      : normalizeToml(stringify(createAdminConfigOverrides(key, model, parse(draft))))
+    file.model = model
+    file.content = content
     scheduleValidation()
+    return true
   } catch (error) {
     cancelValidation()
     validationState.value = 'invalid'
-    diagnostics.value = [
+    reportedDiagnostics.value = [
       {
         level: 'error',
         code: 'toml-serialize-error',
-        path: selectedFile.value.path,
+        path: file.path,
         message: error.message
       }
     ]
@@ -860,45 +1182,16 @@ function updateSelectedModel(model) {
 
 function updateSelectedToml(value) {
   if (!selectedFile.value) return
-  selectedFile.value.content = value
+  const file = selectedFile.value
+  Object.assign(file, readAdminSource(file.key, value))
   scheduleValidation()
 }
 
 function setEditorMode(mode) {
   if (!selectedFile.value || mode === editorMode.value) return
 
-  if (mode === 'form') {
-    try {
-      selectedFile.value.model = createAdminConfigModel(
-        selectedFile.value.key,
-        parse(selectedFile.value.content)
-      )
-    } catch (error) {
-      showToast('error', `TOML 语法无效：${error.message}`)
-      return
-    }
-  }
-
+  if (mode === 'form' && !selectedFile.value.model) return
   editorMode.value = mode
-}
-
-function resetSelectedFile() {
-  if (!selectedFile.value) return
-  selectedFile.value.conflict = false
-  selectedFile.value.content = selectedFile.value.originalContent
-  selectedFile.value.model = createAdminConfigModel(
-    selectedFile.value.key,
-    parse(selectedFile.value.originalContent)
-  )
-  scheduleValidation()
-}
-
-function setConfiguredCoverStyle(style) {
-  if (!selectedFile.value) return
-  updateSelectedModel({
-    ...selectedFile.value.model,
-    seeded_style: style
-  })
 }
 
 function updateSiteMenuPages(pages) {
@@ -990,16 +1283,22 @@ function cancelValidation() {
 }
 
 function scheduleValidation() {
+  if (toast.value?.undo) toast.value = null
   cancelValidation()
   persistDraft()
   if (conflictedFiles.value.length) {
-    diagnostics.value = baselineDiagnostics.value
+    reportedDiagnostics.value = baselineDiagnostics.value
     validationState.value = 'conflict'
     return
   }
   if (dirtyFiles.value.length === 0) {
     validationState.value = 'idle'
-    diagnostics.value = baselineDiagnostics.value
+    reportedDiagnostics.value = baselineDiagnostics.value
+    return
+  }
+  if (files.value.some(file => !file.model)) {
+    validationState.value = 'invalid'
+    reportedDiagnostics.value = []
     return
   }
 
@@ -1007,14 +1306,22 @@ function scheduleValidation() {
   validationTimer = setTimeout(runValidation, 500)
 }
 
-function openPublishReview() {
-  if (tabConflict.value) return
+let reviewTrigger
+watch(showPublishReview, visible => {
+  if (visible) return
+  reviewDialog.value?.close()
+  reviewTrigger?.focus({ preventScroll: true })
+  reviewTrigger = null
+})
+
+function openPublishReview(event) {
+  if (publishing.value || !dirtyFiles.value.length) return
+  reviewTrigger = event?.currentTarget || document.activeElement
   showPublishReview.value = true
   nextTick(() => reviewDialog.value?.showModal())
 }
 
-async function rebaseRemoteConfiguration(submitted) {
-  const configuration = await getAdminConfigs(pageRequests.signal)
+function rebaseConfiguration(configuration, submitted = []) {
   const sent = new Map(submitted.map(file => [file.key, normalizeToml(file.content)]))
   const remoteByKey = new Map(configuration.files.map(file => [file.key, buildEditableFile(file)]))
   const committed = submitted.every(({ key }) => remoteByKey.get(key)?.content === sent.get(key))
@@ -1026,16 +1333,39 @@ async function rebaseRemoteConfiguration(submitted) {
     if (!isFileDirty(file) && !sent.has(file.key)) return remote
     return {
       ...file,
-      conflict: remote.content !== file.originalContent && remote.content !== sent.get(file.key),
+      conflict:
+        file.conflict || (remote.content !== file.originalContent && remote.content !== sent.get(file.key)),
       originalContent: remote.content,
+      originalInvalid: remote.originalInvalid,
       sha: remote.sha
     }
   })
   headOid.value = configuration.headOid
   contentSources.value = configuration.contentSources || contentSources.value
   baselineDiagnostics.value = configuration.diagnostics || []
+  if (selectedFile.value && !selectedFile.value.model) editorMode.value = 'toml'
   scheduleValidation()
   return committed
+}
+
+let diskRefresh = 0
+let refreshAfterSave = false
+async function refreshLocalFiles() {
+  if (initialState.value !== 'ready' || !session.value.authenticated) return
+  const request = ++diskRefresh
+  if (publishing.value) {
+    refreshAfterSave = true
+    return
+  }
+  const version = headOid.value
+  try {
+    const configuration = await getAdminConfigs(pageRequests.signal)
+    if (request !== diskRefresh || pageRequests.signal.aborted || headOid.value !== version) return
+    if (publishing.value) refreshAfterSave = true
+    else if (configuration.headOid !== version) rebaseConfiguration(configuration)
+  } catch (error) {
+    showToast('error', `重新读取本地配置失败：${error.message}`)
+  }
 }
 
 async function runValidation() {
@@ -1048,11 +1378,11 @@ async function runValidation() {
     )
     if (signal.aborted) return
 
-    diagnostics.value = result.diagnostics || []
+    reportedDiagnostics.value = result.diagnostics || []
     validationState.value = result.valid ? 'valid' : 'invalid'
   } catch (error) {
     if (signal.aborted) return
-    diagnostics.value = error.diagnostics?.length
+    reportedDiagnostics.value = error.diagnostics?.length
       ? error.diagnostics
       : [
           {
@@ -1067,31 +1397,31 @@ async function runValidation() {
 }
 
 async function publishChanges() {
-  if (
-    tabConflict.value ||
-    publishing.value ||
-    dirtyFiles.value.length === 0 ||
-    validationState.value !== 'valid'
-  )
-    return
-
+  if (!canPublish.value) return
+  toast.value = null
   publishing.value = true
   const submitted = dirtyFiles.value.map(({ key, content }) => ({ key, content }))
   try {
     const result = await publishAdminConfigs(headOid.value, submitted)
     if (pageRequests.signal.aborted) return
 
+    if (media.images.value.length) media.load(true)
     headOid.value = result.headOid
     for (const { key, content } of submitted) {
       const file = files.value.find(item => item.key === key)
       if (!file) continue
       file.originalContent = normalizeToml(content)
+      file.originalInvalid = false
       if (file.content === content) file.content = file.originalContent
     }
     baselineDiagnostics.value = result.diagnostics || []
     scheduleValidation()
     const reviewStillOpen = showPublishReview.value
     showPublishReview.value = false
+    if (localAdmin) {
+      showToast('success', result.changed ? '已保存到本地项目。' : '配置没有发生变化。')
+      return
+    }
     showToast('success', result.changed ? '配置已提交，正在构建站点。' : '配置没有发生变化。')
     if (result.changed) {
       startDeploymentPolling(result.headOid)
@@ -1099,19 +1429,26 @@ async function publishChanges() {
     }
   } catch (error) {
     if (pageRequests.signal.aborted) return
-    diagnostics.value = error.diagnostics || diagnostics.value
+    reportedDiagnostics.value = error.diagnostics || reportedDiagnostics.value
     showPublishReview.value = false
     if (!error.status || error.status === 409 || error.status >= 500) {
       try {
-        const committed = await rebaseRemoteConfiguration(submitted)
-        if (committed) {
-          startDeploymentPolling(headOid.value)
-          showToast('success', '远端已包含本次提交的内容。')
+        const committed = rebaseConfiguration(await getAdminConfigs(pageRequests.signal), submitted)
+        if (error.code === 'partial-save') {
+          showToast('error', error.message)
+        } else if (committed) {
+          if (!localAdmin) startDeploymentPolling(headOid.value)
+          showToast('success', localAdmin ? '本地文件已包含本次修改。' : '远端已包含本次提交的内容。')
         } else if (!conflictedFiles.value.length) {
-          showToast('error', '提交未确认，已刷新远端版本。草稿已保留，请重新确认发布。')
+          showToast(
+            'error',
+            localAdmin
+              ? '未能确认保存，已重新读取本地文件。草稿已保留，请重试。'
+              : '提交未确认，已刷新远端版本。草稿已保留，请重新确认发布。'
+          )
         }
       } catch (rebaseError) {
-        showToast('error', `刷新远端版本失败：${rebaseError.message}`)
+        showToast('error', `${error.message} 重新读取配置失败：${rebaseError.message}`)
       }
     } else {
       if (error.status === 401 || error.status === 403) validationState.value = 'auth'
@@ -1120,6 +1457,10 @@ async function publishChanges() {
     }
   } finally {
     publishing.value = false
+    if (refreshAfterSave) {
+      refreshAfterSave = false
+      refreshLocalFiles()
+    }
   }
 }
 
@@ -1131,14 +1472,34 @@ function formatDate(value) {
   }).format(new Date(value))
 }
 
-onBeforeRouteLeave(confirmLeave)
+// Cancel navigation synchronously. A discard decision only affects the top
+// dialog, even if the user presses Back again during the confirmation.
+onBeforeRouteUpdate((to, from) => {
+  if (to.fullPath !== from.fullPath && editors.dismiss()) return false
+})
+onBeforeRouteLeave(() => (editors.dismiss() ? false : confirmLeave()))
+
+const shell = ref(null)
+function updateViewport() {
+  const viewport = window.visualViewport
+  if (!viewport || !shell.value) return
+  shell.value.style.setProperty('--admin-height', viewport.height + 'px')
+  shell.value.style.setProperty('--admin-bottom', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px')
+}
 
 onMounted(() => {
+  updateViewport()
+  window.visualViewport?.addEventListener('resize', updateViewport)
+  window.visualViewport?.addEventListener('scroll', updateViewport)
+  if (import.meta.hot && localAdmin) import.meta.hot.on('filling:config', refreshLocalFiles)
   window.addEventListener('beforeunload', handleBeforeUnload)
   bootstrap()
 })
 
 onBeforeUnmount(() => {
+  if (import.meta.hot && localAdmin) import.meta.hot.off('filling:config', refreshLocalFiles)
+  window.visualViewport?.removeEventListener('resize', updateViewport)
+  window.visualViewport?.removeEventListener('scroll', updateViewport)
   window.removeEventListener('beforeunload', handleBeforeUnload)
   pageRequests.abort()
   cancelValidation()

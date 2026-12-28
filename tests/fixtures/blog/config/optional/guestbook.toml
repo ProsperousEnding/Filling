@@ -1,0 +1,19 @@
+# 改为 true 后自动生成留言板菜单和页面。
+enabled = true
+kicker = "留言板"
+title = "欢迎留下你的来访足迹"
+description = "如果你路过这里，可以简单介绍自己，或者留下一句想说的话。"
+guidelines = [
+  "欢迎简单介绍自己，或者告诉我你从哪里来到这里。",
+  "如果你有站点或社交主页，也可以顺手留下链接。",
+  "尽量保持内容友好、简洁，不要发布广告或无关外链。"
+]
+
+template = """
+昵称：
+站点 / 社交主页：
+想说的话：
+"""
+
+contact_label = "通过 GitHub 联系我"
+contact_url = "https://github.com/ProsperousEnding/Filling"

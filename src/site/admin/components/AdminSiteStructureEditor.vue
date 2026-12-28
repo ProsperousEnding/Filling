@@ -132,30 +132,25 @@
               </option>
             </select>
           </label>
-          <label class="admin-page-layout-number">
-            <span>列数</span>
-            <input
-              class="admin-control"
-              type="number"
-              min="1"
-              max="4"
-              :value="getPageLayout(page).columns"
-              :aria-label="`${page.label}列数`"
-              @input="updatePageLayout(page.key, 'columns', normalizeColumns($event.target.value))"
-            />
-          </label>
-          <label class="admin-page-layout-number">
-            <span>宽屏列数</span>
-            <input
-              class="admin-control"
-              type="number"
-              min="1"
-              max="4"
-              :value="getPageLayout(page).wide_columns"
-              :aria-label="`${page.label}宽屏列数`"
-              @input="updatePageLayout(page.key, 'wide_columns', normalizeColumns($event.target.value))"
-            />
-          </label>
+          <fieldset
+            v-for="field in columnFields"
+            :key="field.key"
+            :id="`admin-field-site-page_layouts-${page.key}-${field.key}`"
+            class="admin-column-picker"
+            :aria-label="`${page.label}${field.label}`"
+          >
+            <legend>{{ field.label }}</legend>
+            <label v-for="count in 4" :key="count">
+              <input
+                type="radio"
+                :name="`${page.key}-${field.key}`"
+                :value="count"
+                :checked="getPageLayout(page)[field.key] === count"
+                @change="updatePageLayout(page.key, field.key, count)"
+              />
+              <span>{{ count }}</span>
+            </label>
+          </fieldset>
           <button
             type="button"
             class="admin-toggle"
@@ -164,11 +159,7 @@
             :aria-checked="getPageLayout(page).allow_switch === true"
             :aria-label="`${page.label}允许访客切换布局`"
             title="允许访客切换布局"
-            @click="updatePageLayout(
-              page.key,
-              'allow_switch',
-              getPageLayout(page).allow_switch !== true
-            )"
+            @click="updatePageLayout(page.key, 'allow_switch', getPageLayout(page).allow_switch !== true)"
           >
             <span aria-hidden="true" />
           </button>
@@ -179,8 +170,8 @@
 </template>
 
 <script setup>
-import { ArrowDown, ArrowUp, Monitor, Smartphone } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import { ArrowDown, ArrowUp, Monitor, Smartphone } from '@lucide/vue'
 
 const props = defineProps({
   sidebar: {
@@ -213,6 +204,11 @@ const pageDefinitions = Object.freeze([
   { key: 'archive', label: '归档', default: 'timeline', columns: 2, wideColumns: 3 }
 ])
 
+const columnFields = [
+  { key: 'columns', label: '列数' },
+  { key: 'wide_columns', label: '宽屏列数' }
+]
+
 const layoutOptions = Object.freeze([
   { key: 'list', label: '列表' },
   { key: 'card', label: '卡片' },
@@ -222,31 +218,24 @@ const layoutOptions = Object.freeze([
 
 const activeSidebarKey = computed(() => {
   if (device.value === 'mobile') {
-    return pageType.value === 'article'
-      ? 'article_mobile_components'
-      : 'mobile_components'
+    return pageType.value === 'article' ? 'article_mobile_components' : 'mobile_components'
   }
-  return pageType.value === 'article'
-    ? 'article_desktop_components'
-    : 'desktop_components'
+  return pageType.value === 'article' ? 'article_desktop_components' : 'desktop_components'
 })
 
-const activeComponents = computed(() => (
-  Array.isArray(props.sidebar[activeSidebarKey.value])
-    ? props.sidebar[activeSidebarKey.value]
-    : []
-))
+const activeComponents = computed(() =>
+  Array.isArray(props.sidebar[activeSidebarKey.value]) ? props.sidebar[activeSidebarKey.value] : []
+)
 
 const orderedSidebarComponents = computed(() => {
   const optionByKey = new Map(sidebarOptions.map(option => [option.key, option]))
-  const enabled = activeComponents.value
-    .map((key, index) => ({
-      ...optionByKey.get(key),
-      key,
-      label: optionByKey.get(key)?.label || `高级组件：${key}`,
-      enabled: true,
-      index
-    }))
+  const enabled = activeComponents.value.map((key, index) => ({
+    ...optionByKey.get(key),
+    key,
+    label: optionByKey.get(key)?.label || `高级组件：${key}`,
+    enabled: true,
+    index
+  }))
   const enabledKeys = new Set(enabled.map(option => option.key))
   const disabled = sidebarOptions
     .filter(option => !enabledKeys.has(option.key))
@@ -286,11 +275,6 @@ function getPageLayout(page) {
     columns: Number(configured.columns) || page.columns,
     wide_columns: Number(configured.wide_columns) || page.wideColumns
   }
-}
-
-function normalizeColumns(value) {
-  const number = Number.parseInt(value, 10)
-  return Number.isInteger(number) ? Math.min(Math.max(number, 1), 4) : 1
 }
 
 function updatePageLayouts(key, value) {

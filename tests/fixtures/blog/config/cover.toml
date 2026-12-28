@@ -1,0 +1,33 @@
+enabled = true
+fallback = "seeded"
+seeded_style = "picdock"
+seeded_width = 1600
+seeded_height = 840
+fixed = false
+
+[source_urls]
+github = ["/images/sample.webp"]
+picdock = [
+  "https://images.example.org/1.webp",
+  "https://images.example.org/2.webp",
+  "https://images.example.org/3.webp",
+  "https://images.example.org/4.webp",
+  "https://images.example.org/5.webp",
+]
+
+[list]
+show_cover = true
+loading = "lazy"
+object_fit = "cover"
+placeholder = "gradient"
+
+[detail]
+show_cover = true
+show_related_cover = true
+display_mode = "image"
+loading = "eager"
+object_fit = "cover"
+placeholder = "gradient"
+
+[detail.page_background]
+content_style = "glass"

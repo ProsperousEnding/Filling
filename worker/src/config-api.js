@@ -5,12 +5,13 @@ import {
   getRepositoryFile,
   getRepositoryHead,
   getRepositoryTree,
-  getWorkflowRuns
+  getWorkflowRuns,
+  linkWorkflowRuns
 } from './github.js'
 import { HttpError, jsonResponse, readJsonBody, requireRequestOrigin } from './http.js'
 import { normalizeTomlContent, validateManagedConfigFiles } from './config-validation.js'
 
-function withAuthenticationCookie(response, authentication) {
+export function withAuthenticationCookie(response, authentication) {
   if (!authentication.setCookie) {
     return response
   }
@@ -227,17 +228,7 @@ export async function getDeployments(request, env, fetchImpl = fetch) {
     fetchImpl
   )
   const response = jsonResponse({
-    runs: runs.map(run => ({
-      id: run.id,
-      name: run.name,
-      title: run.display_title,
-      status: run.status,
-      conclusion: run.conclusion,
-      headSha: run.head_sha,
-      url: run.html_url,
-      createdAt: run.created_at,
-      updatedAt: run.updated_at
-    }))
+    runs: await linkWorkflowRuns(authentication.settings, getAccessToken(authentication), runs, fetchImpl)
   })
 
   return withAuthenticationCookie(response, authentication)
