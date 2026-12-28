@@ -13,7 +13,7 @@ const allFiles = CONFIG_FILE_DEFINITIONS.map(file => ({
 
 // The repository's editable image pool must not act as a test fixture.
 const pixel = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4////fwAJ+wP9tE6ukQAAAABJRU5ErkJggg==',
   'base64'
 )
 function withCustomCoverPool() {
