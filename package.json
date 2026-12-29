@@ -62,7 +62,7 @@
   },
   "dependencies": {
     "@chenglou/pretext": "^0.0.8",
-    "@lucide/vue": "^1.33.0",
+    "@lucide/vue": "^1.96.0",
     "front-matter": "^4.0.2",
     "smol-toml": "^1.9.0"
   },
