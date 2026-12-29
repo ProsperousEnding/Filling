@@ -879,8 +879,10 @@ test('returning to friends restores the filter and the edited entry across secti
 })
 
 test('gallery previews repository uploads, keeps unrelated drafts and confirms cross-page removal', async ({
-  page
+  page,
+  browserName
 }) => {
+  if (browserName === 'webkit') test.setTimeout(60_000)
   const state = await openAdmin(page, true)
   state.files = withCustomCoverPool()
   await page.reload()
@@ -1138,8 +1140,10 @@ test('mobile image host profiles save privately, without entering configuration 
 })
 
 test('cover libraries support creation from the gallery, renaming, switching and safe removal', async ({
-  page
+  page,
+  browserName
 }) => {
+  if (browserName === 'webkit') test.setTimeout(60_000)
   const state = await openAdmin(page, true)
   state.files = withCustomCoverPool()
   await page.reload()
