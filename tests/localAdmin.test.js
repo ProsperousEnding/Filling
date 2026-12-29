@@ -7,13 +7,19 @@ import test from 'node:test'
 
 import { localAdminPlugin } from '../scripts/vite-plugin-local-admin.mjs'
 
-async function localProject(t, options) {
+async function localProject(t, options, mounted = false) {
   const root = await mkdtemp(path.join(tmpdir(), 'filling-local-admin-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   await cp('tests/fixtures/blog', path.join(root, 'blog'), { recursive: true })
+  let runtime = root
+  if (mounted) {
+    runtime = await mkdtemp(path.join(root, 'runtime-'))
+    await symlink(path.join(root, 'blog'), path.join(runtime, 'blog'), 'junction')
+    options = { ...options, siteRoot: root }
+  }
   const server = createServer()
   await localAdminPlugin(options).configureServer({
-    config: { root, base: '/blog/', env: {}, logger: console },
+    config: { root: runtime, base: '/blog/', env: {}, logger: console },
     middlewares: { use: handler => server.on('request', handler) }
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -53,6 +59,25 @@ test('local editing reads the project, validates changes and writes only the sel
   const stale = await request('api/config', 'PUT', { ...changes, expectedHeadOid: saved.headOid })
   assert.equal(stale.status, 409)
   assert.equal(await readFile(path.join(root, profile.path), 'utf8'), profile.content + '# another editor\n')
+})
+
+test('a mounted Starter site saves to its own content repository', async t => {
+  const { root, request, config } = await localProject(t, {}, true)
+  const { files, headOid } = await config()
+  const profile = files.find(file => file.key === 'profile')
+  const content = profile.content + '# starter edit\n'
+  const response = await request('api/config', 'PUT', {
+    expectedHeadOid: headOid,
+    files: [{ key: profile.key, content }]
+  })
+  assert.equal(response.status, 200)
+  assert.equal(await readFile(path.join(root, profile.path), 'utf8'), content)
+})
+
+test('the local admin rejects a site root that does not own the active content', async t => {
+  const { root } = await localProject(t)
+  const plugin = localAdminPlugin({ siteRoot: path.join(root, 'blog') })
+  await assert.rejects(plugin.configureServer({ config: { root, env: {} } }), /内容目录不一致/)
 })
 
 test('local admin can list an empty content directory before the first article is written', async t => {

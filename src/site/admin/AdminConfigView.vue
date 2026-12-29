@@ -68,12 +68,13 @@
       <div class="admin-login-mark" aria-hidden="true">
         <GitHubMark />
       </div>
-      <h1>管理员登录</h1>
+      <h1>{{ loginUrl ? '管理员登录' : '未启用线上管理' }}</h1>
       <p v-if="pageError" class="admin-login-error">{{ pageError }}</p>
-      <a class="admin-command admin-command-primary" :href="loginUrl">
+      <a v-if="loginUrl" class="admin-command admin-command-primary" :href="loginUrl">
         <GitHubMark aria-hidden="true" />
         使用 GitHub 登录
       </a>
+      <p v-else>站点维护者可在本地运行 <code>pnpm dev</code> 管理博客。</p>
       <RouterLink to="/" class="admin-text-command">返回网站</RouterLink>
     </main>
 

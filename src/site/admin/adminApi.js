@@ -4,7 +4,9 @@ export const localAdmin = import.meta.env.DEV && !import.meta.env.VITE_ADMIN_API
 
 export const ADMIN_API_URL = localAdmin
   ? import.meta.env.BASE_URL + '__filling_admin'
-  : String(import.meta.env.VITE_ADMIN_API_URL || DEFAULT_ADMIN_API_URL).replace(/\/+$/u, '')
+  : String(import.meta.env.VITE_ADMIN_API_URL ?? DEFAULT_ADMIN_API_URL)
+      .trim()
+      .replace(/\/+$/u, '')
 
 async function parseApiResponse(response) {
   const contentType = response.headers.get('Content-Type') || ''
@@ -65,10 +67,11 @@ export async function adminApiRequest(path, options = {}) {
 }
 
 export function getAdminLoginUrl() {
-  return `${ADMIN_API_URL}/auth/github`
+  return ADMIN_API_URL ? `${ADMIN_API_URL}/auth/github` : ''
 }
 
 export function getAdminSession(signal) {
+  if (!ADMIN_API_URL) return Promise.resolve({ authenticated: false, user: null })
   return adminApiRequest('/auth/session', { signal })
 }
 

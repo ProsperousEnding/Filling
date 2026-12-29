@@ -154,13 +154,16 @@ async function saveFiles(root, changes, expected, replace) {
   }
 }
 
-export function localAdminPlugin({ replace = rename } = {}) {
+export function localAdminPlugin({ replace = rename, siteRoot } = {}) {
   return {
     name: 'filling-local-admin',
     apply: 'serve',
     async configureServer(server) {
       if (server.config.env.VITE_ADMIN_API_URL) return
-      const root = await realpath(server.config.root)
+      const root = await realpath(siteRoot || server.config.root)
+      if (siteRoot && (await realpath(path.join(server.config.root, 'blog'))) !== path.join(root, 'blog')) {
+        throw new Error('本地后台与当前站点的内容目录不一致。')
+      }
       const prefix = server.config.base + '__filling_admin/'
       let hosts
       server.httpServer?.once('close', () => hosts?.then(context => context.close()).catch(() => {}))

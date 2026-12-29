@@ -52,7 +52,9 @@ Filling 是一个基于 Vue 3 和 Vite 的静态博客框架。文章、配置�
 
 ## 快速开始
 
-推荐使用 Node.js 24 和 pnpm 10，与仓库的持续集成环境保持一致。
+**搭建自己的博客**　使用 [Filling Starter](https://github.com/ProsperousEnding/Filling-Starter) 创建站点仓库。文章、TOML 配置和图片保存在自己的仓库里，框架版本单独锁定。运行 `pnpm dev` 即可预览，访问 `/admin/config/` 管理本地设置。模板默认关闭线上管理和评论。
+
+**开发框架或运行演示站**　推荐使用 Node.js 24 和 pnpm 10，与仓库的持续集成环境保持一致。
 
 ```bash
 git clone https://github.com/ProsperousEnding/Filling.git
