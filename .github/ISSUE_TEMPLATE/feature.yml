@@ -1,0 +1,24 @@
+name: 功能建议
+description: 说明使用场景、遇到的限制和期望的体验。
+title: '[建议] '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 你在什么场景下遇到了困难？
+      description: 说明你正在完成的任务、现在的做法以及遇到的具体限制。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你希望怎样完成这件事？
+      description: 可以举一个操作示例，描述希望看到的结果。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 补充信息
+      description: 可附上试过的替代方案、草图、配置示例，或对旧版本兼容性的考虑。

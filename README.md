@@ -1,7 +1,13 @@
 <div align="center">
   <h1>Filling</h1>
+  <p>
+    <a href="https://github.com/ProsperousEnding/Filling/actions/workflows/deploy-pages.yml"><img src="https://github.com/ProsperousEnding/Filling/actions/workflows/deploy-pages.yml/badge.svg?branch=main" alt="构建与部署状态"></a>
+    <a href="https://github.com/ProsperousEnding/Filling/releases/latest"><img src="https://img.shields.io/github/v/release/ProsperousEnding/Filling?label=release" alt="最新发布版本"></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0 许可证"></a>
+  </p>
   <p>用 Markdown 写文章，用 TOML 或可视化后台管理博客。</p>
   <p>
+    <a href="https://github.com/new?template_owner=ProsperousEnding&amp;template_name=Filling-Starter">用模板建站</a> ·
     <a href="https://filling.initzo.com/">在线预览</a> ·
     <a href="#快速开始">快速开始</a> ·
     <a href="./docs/configuration.md">配置参考</a> ·
@@ -52,9 +58,17 @@ Filling 是一个基于 Vue 3 和 Vite 的静态博客框架。文章、配置�
 
 ## 快速开始
 
-**搭建自己的博客**　使用 [Filling Starter](https://github.com/ProsperousEnding/Filling-Starter) 创建站点仓库。文章、TOML 配置和图片保存在自己的仓库里，框架版本单独锁定。运行 `pnpm dev` 即可预览，访问 `/admin/config/` 管理本地设置。模板默认关闭线上管理和评论。
+### 搭建自己的博客
 
-**开发框架或运行演示站**　推荐使用 Node.js 24 和 pnpm 10，与仓库的持续集成环境保持一致。
+1. [用 Filling Starter 创建仓库](https://github.com/new?template_owner=ProsperousEnding&template_name=Filling-Starter)，把新仓库克隆到本地。
+2. 准备 Git、Node.js 24 和 pnpm 10。在新仓库根目录运行 `pnpm dev`。首次启动会联网下载锁定的框架和依赖。
+3. 打开终端显示的地址，访问 `/admin/config/` 设置站名和个人资料，或直接编辑 `blog/config/`。把示例文章换成自己的 Markdown。
+
+文章、图片和设置保存在你的站点仓库中。模板默认关闭线上管理和评论。发布前请按 [Starter 部署说明](https://github.com/ProsperousEnding/Filling-Starter#构建和发布) 配置域名和构建产物。
+
+### 开发框架或运行演示站
+
+推荐使用 Node.js 24 和 pnpm 10，与仓库的持续集成环境保持一致。
 
 ```bash
 git clone https://github.com/ProsperousEnding/Filling.git
@@ -76,13 +90,26 @@ date: 2026-12-28
 description: 记录搭建博客的第一天。
 category: 随笔
 tags: [写作, 博客]
-cover: images/covers/tide.webp
 ---
 
 今天，我开始在这里写作。
 ```
 
 保存后，在首页或文章列表中打开这篇文章。省略 `cover` 时，框架会按站点的封面设置选图。`sticky`、`featured` 和 `weight` 可调整排序，`home_hidden` 可将文章从首页隐藏并保留独立地址。详见[写作指南](./blog/content/articles/config-content-and-pages.md)和 [Frontmatter 字段](./docs/configuration.md#文章-frontmatter)。
+
+## 版本与升级
+
+使用 Starter 的站点在 `filling.config.json` 里锁定框架提交。保留现有文章、配置和图片，在站点根目录执行以下命令，切换到首个正式版本。
+
+```bash
+pnpm filling update v0.1.0
+git diff -- filling.config.json
+pnpm dev
+```
+
+升级命令会先用当前内容试构建，通过校验后才写入新的提交 ID。预览确认后，提交 `filling.config.json`。省略版本号会跟随 `main`。直接克隆框架的项目请使用 Git 管理版本。
+
+[版本记录](./CHANGELOG.md) · [升级、兼容性与回退](./docs/upgrading.md) · [所有发布版本](https://github.com/ProsperousEnding/Filling/releases)
 
 ## 管理后台
 
@@ -220,4 +247,11 @@ pnpm test:visual
 
 </details>
 
-[许可证](./LICENSE) · [社区交流 · LINUX DO](https://linux.do/)
+## 反馈与贡献
+
+- [报告问题](https://github.com/ProsperousEnding/Filling/issues/new?template=bug.yml)或[提出功能建议](https://github.com/ProsperousEnding/Filling/issues/new?template=feature.yml)。使用和配置问题也可以到 [Discussions](https://github.com/ProsperousEnding/Filling/discussions) 交流。
+- 准备提交代码时，请先阅读[贡献指南](./CONTRIBUTING.md)，其中列出了不同改动对应的验证命令。
+
+框架代码采用 [Apache-2.0 许可证](./LICENSE)。使用演示站图片前，请单独核对[图片来源清单](./docs/image-provenance.csv)中的授权信息。
+
+[社区交流 · LINUX DO](https://linux.do/)

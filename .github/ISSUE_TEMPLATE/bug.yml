@@ -1,0 +1,53 @@
+name: 问题报告
+description: 提供复现步骤，帮助定位站点、管理后台或构建问题。
+title: '[Bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: 提交前请检查是否已有相同问题。请移除日志、配置和截图中的密钥、私人文章与个人信息。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 问题出现在哪里？
+      options:
+        - 阅读页面、主题或导航
+        - 文章、搜索或图片
+        - 本地管理后台
+        - 在线管理后台或 Worker
+        - Starter、升级或部署
+        - 组件库
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 框架版本或提交 ID
+      description: Starter 查看 filling.config.json 的 revision，框架源码使用 git rev-parse HEAD。无法确认时请写明来源。
+      placeholder: 例如 v0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 如何复现？
+      description: 说明从哪个页面或命令开始，列出操作步骤。涉及文章或配置时，附上最小示例。
+      placeholder: |
+        1. 在站点根目录运行……
+        2. 打开……
+        3. 点击……
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果和实际结果
+      description: 描述两者的差异。可附上截图、错误信息或公开的构建记录。
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 根据问题提供浏览器和设备、Node.js 与 pnpm 版本，或部署平台及站点根路径。
