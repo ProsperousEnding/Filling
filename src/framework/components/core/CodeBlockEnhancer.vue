@@ -60,15 +60,13 @@ async function copyText(value) {
   document.body.appendChild(textarea)
   textarea.select()
 
-  let copied = false
   try {
-    copied = document.execCommand('copy')
+    return document.execCommand('copy')
   } catch {
-    copied = false
+    return false
+  } finally {
+    document.body.removeChild(textarea)
   }
-
-  document.body.removeChild(textarea)
-  return copied
 }
 
 function handleToggle(button, block) {

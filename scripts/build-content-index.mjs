@@ -468,12 +468,7 @@ function isArticleSourcePath(sourcePath = '') {
 }
 
 async function writeGeneratedModuleIfChanged(filePath, content) {
-  let previousContent = ''
-  try {
-    previousContent = await readFile(filePath, 'utf8')
-  } catch {
-    previousContent = ''
-  }
+  const previousContent = await readFile(filePath, 'utf8').catch(() => '')
 
   if (previousContent !== content) {
     await writeFile(filePath, content, 'utf8')
