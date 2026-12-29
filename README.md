@@ -5,14 +5,50 @@
     <a href="https://filling.initzo.com/">在线预览</a> ·
     <a href="#快速开始">快速开始</a> ·
     <a href="./docs/configuration.md">配置参考</a> ·
-    <a href="./docs/admin-workspace.md">后台指南</a> ·
+    <a href="#管理后台">管理后台</a> ·
     <a href="#部署到-github-pages">部署到 GitHub Pages</a>
   </p>
 </div>
 
 Filling 是一个基于 Vue 3 和 Vite 的静态博客框架。文章、配置和仓库图片都保存在项目里，可以用 Git 管理版本。博客支持全文搜索、RSS、评论和多种文章布局。构建后的 `dist/` 可直接部署到静态托管服务。需要在线管理时，再接入 GitHub App 和 Cloudflare Worker。
 
-![Filling 桌面端首页，包含文章列表、分类与侧边栏](./docs/screenshots/home-overview.png)
+![Filling 桌面端首页的推荐文章、最新文章和分类侧栏](./docs/screenshots/home-overview.webp)
+
+<details>
+  <summary><strong>展开查看手机首页、文章详情和其他页面</strong></summary>
+
+  <table>
+    <tr>
+      <th width="78%"><a href="https://filling.initzo.com/article/config-site-and-theme/">文章详情</a></th>
+      <th width="22%"><a href="https://filling.initzo.com/">首页</a></th>
+    </tr>
+    <tr>
+      <td valign="top"><img src="./docs/screenshots/article-page-background.webp" alt="以文章封面为背景的阅读页，包含目录和正文"></td>
+      <td valign="top"><img src="./docs/screenshots/mobile-home.webp" alt="手机深色模式下的推荐文章列表"></td>
+    </tr>
+  </table>
+
+| [文章列表](https://filling.initzo.com/articles/)                             | [归档](https://filling.initzo.com/archive/)                           |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| ![双栏文章卡片，显示封面、摘要和标签](./docs/screenshots/menu-articles.webp) | ![按年份和月份整理的文章时间线](./docs/screenshots/menu-archive.webp) |
+
+| [分类](https://filling.initzo.com/category/)                           | [标签](https://filling.initzo.com/tag/)                        |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------- |
+| ![按配置和部署分类的文章列表](./docs/screenshots/menu-categories.webp) | ![标签、文章数量和相关内容](./docs/screenshots/menu-tags.webp) |
+
+| [友链](https://filling.initzo.com/friends/)                                 | [关于](https://filling.initzo.com/about/)                         |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ![包含站点图标、简介和标签的友链卡片](./docs/screenshots/menu-friends.webp) | ![用 Markdown 编写的博客介绍](./docs/screenshots/menu-about.webp) |
+
+| [全文搜索](https://filling.initzo.com/search/?q=封面)                    | [留言板](https://filling.initzo.com/guestbook/)                       |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| ![搜索“封面”时高亮匹配词的文章摘要](./docs/screenshots/menu-search.webp) | ![留言指南和 giscus 留言表单](./docs/screenshots/menu-guestbook.webp) |
+
+[公开图片库](https://filling.initzo.com/images/)支持按文件名和来源筛选图片，复制直链或 Markdown。
+
+![公开图片库的筛选条件、来源标注和复制按钮](./docs/screenshots/menu-gallery.webp)
+
+</details>
 
 ## 快速开始
 
@@ -48,14 +84,41 @@ cover: images/covers/tide.webp
 
 ## 管理后台
 
+桌面端可以在工作台查看最近文章和待保存的设置。手机端也能调整导航顺序、隐藏菜单项或停用页面。
+
 <table>
   <tr>
-    <td width="75%" valign="top"><img src="./tests/e2e/adminLayout.spec.js-snapshots/admin-overview-1440-light-chromium.png" alt="桌面工作台，显示待发布设置、最近文章和常用操作"></td>
-    <td width="25%" valign="top"><img src="./tests/e2e/adminLayout.spec.js-snapshots/admin-menus-360-dark-chromium.png" alt="手机深色模式下的菜单排序、编辑、显示和启停操作"></td>
+    <th width="78%">工作台</th>
+    <th width="22%">菜单</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="./docs/screenshots/admin-overview.webp" alt="本地工作台的文章和友链数量、最近文章及常用操作"></td>
+    <td valign="top"><img src="./docs/screenshots/admin-menus.webp" alt="手机深色模式下调整导航顺序、菜单显示和页面启停"></td>
   </tr>
 </table>
 
-桌面端按 `⌘K` 或 `Ctrl+K` 搜索设置，手机端点顶部的页面名称。输入“头像”或“版权文字”即可定位到对应字段。
+<details>
+  <summary><strong>展开查看文章、友链、布局、扩展和图片管理界面</strong></summary>
+
+| [文章管理](./blog/content/articles/)                                      | [友情链接](./docs/configuration.md#个人资料与友链)               |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| ![按标题、分类或标签查找本地文章](./docs/screenshots/admin-articles.webp) | ![查找、添加和排序友情链接](./docs/screenshots/admin-links.webp) |
+
+| [侧栏布局](./docs/configuration.md#站点与首页)                        | [扩展功能](./blog/content/articles/config-optional-features.md)                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| ![调整侧栏组件的顺序和显示状态](./docs/screenshots/admin-layout.webp) | ![管理评论、留言板、赞助和 Markdown 扩展](./docs/screenshots/admin-plugins.webp) |
+
+| [图片库](./docs/admin-workspace.md#图片库)                                 | [文章封面](./docs/admin-workspace.md#编辑封面与收录链接)                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| ![管理仓库图片、查看来源并复制链接](./docs/screenshots/admin-gallery.webp) | ![选择封面库并设置文章封面分配方式](./docs/screenshots/admin-cover.webp) |
+
+| [站点设置](./docs/configuration.md#站点与首页)                            | [添加图床](./docs/admin-workspace.md#配置图床)                                   |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| ![修改站点名称、描述、地址和页脚](./docs/screenshots/admin-settings.webp) | ![填写外部图床上传接口和认证信息的空白表单](./docs/screenshots/admin-hosts.webp) |
+
+</details>
+
+桌面端按 `⌘K` 或 `Ctrl+K` 搜索设置，手机端点顶部的页面名称。输入“头像”或“版权文字”即可定位到对应字段。更多操作见[后台指南](./docs/admin-workspace.md)。
 
 | 操作         | 本地开发                           | 线上管理                                                                     |
 | ------------ | ---------------------------------- | ---------------------------------------------------------------------------- |
@@ -96,34 +159,6 @@ file = "notes.md"
 ```
 
 内容目录还可选用列表、卡片、网格或时间线布局，并分别设置排序和分页。
-
-<details>
-  <summary>查看文章页、移动端和菜单页面截图</summary>
-
-  <table>
-    <tr>
-      <td width="72%" valign="top"><img src="./docs/screenshots/article-page-background.png" alt="使用沉浸式封面背景的文章详情页"></td>
-      <td width="28%" valign="top"><img src="./docs/screenshots/mobile-home.png" alt="手机端文章列表"></td>
-    </tr>
-  </table>
-  <table>
-    <tr>
-      <td width="50%"><img src="./docs/screenshots/menu-articles.png" alt="文章列表"></td>
-      <td width="50%"><img src="./docs/screenshots/menu-archive.png" alt="按年份归档"></td>
-    </tr>
-    <tr>
-      <td><img src="./docs/screenshots/menu-categories.png" alt="分类"></td>
-      <td><img src="./docs/screenshots/menu-tags.png" alt="标签"></td>
-    </tr>
-    <tr>
-      <td><img src="./docs/screenshots/menu-about.png" alt="关于"></td>
-      <td><img src="./docs/screenshots/menu-friends.png" alt="友链"></td>
-    </tr>
-    <tr>
-      <td colspan="2"><img src="./docs/screenshots/menu-guestbook.png" alt="留言板"></td>
-    </tr>
-  </table>
-</details>
 
 ### 图片与封面
 
@@ -175,7 +210,7 @@ pnpm test:visual
 
 框架组件、视图、路由、内容适配器和状态管理位于 [src/framework/](./src/framework/)，站点装配和后台位于 [src/site/](./src/site/)。[scripts/](./scripts/) 负责构建与校验，[worker/](./worker/) 提供线上管理接口。
 
-首页只内嵌当前页面需要的数据。翻页和站内导航按需获取完整内容索引与带哈希的封面分配表，搜索时再加载全文索引。体积检查覆盖静态依赖、预加载、内嵌状态和首次交互前的实际请求。需要复现一次随机封面分配时，可用 `COVER_POOL_SEED=demo pnpm build` 固定构建种子。
+首页只内嵌当前页面需要的数据。翻页和站内导航按需获取完整内容索引与带哈希的封面分配表，搜索时再加载全文索引。体积检查覆盖静态依赖、预加载、内嵌状态和首次交互前的实际请求。本文的前台截图使用 `COVER_POOL_SEED=readme pnpm build` 固定封面分配。默认构建时，随机封面可能与截图不同。
 
 浏览器、截图和内容规模测试使用[固定样本](./tests/fixtures/blog/)，在临时项目副本中执行。真实站点产物由 `test:site` 和 `test:bundle` 单独检查。
 
