@@ -285,7 +285,7 @@ async function loadSearchIndex() {
   return searchIndexPromise
 }
 
-async function getSearchResults(query) {
+async function getSearchResults(query, context) {
   if (!query || typeof query !== 'string') return []
 
   const terms = normalizeTextValue(query).toLowerCase().split(/\s+/).filter(Boolean)
@@ -320,7 +320,10 @@ async function getSearchResults(query) {
       b.score - a.score
       || new Date(b.record.createdAt || 0) - new Date(a.record.createdAt || 0)
     ))
-    .map(({ record }) => record)
+    .map(({ record }) => ({
+      ...record,
+      cover: resolveSiteAssetUrl(record.cover, getRuntimeBaseUrl(context))
+    }))
 }
 
 function paginate(list, page = 1, pageSize = 10) {
@@ -502,13 +505,13 @@ const contentService = {
 
   async searchArticles(params = {}) {
     if (typeof params === 'string') {
-      return getSearchResults(params)
+      return getSearchResults(params, this)
     }
 
     const keyword = typeof params.keyword === 'string' ? params.keyword : ''
     const page = params.page ?? 1
     const pageSize = params.pageSize ?? 10
-    const matches = await getSearchResults(keyword)
+    const matches = await getSearchResults(keyword, this)
 
     return paginate(matches, page, pageSize)
   }
