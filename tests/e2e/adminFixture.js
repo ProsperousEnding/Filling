@@ -58,7 +58,7 @@ async function openAdmin(page, dashboard = false, initialName = 'Vue') {
     if (/hydration/iu.test(message.text())) errors.push(message.text())
   })
   await page.route(
-    /\/(?:auth\/session|api\/(?:config(?:\/validate)?|images(?:\/(?:preview|apply))?|image-hosts(?:\/(?:upload|records))?|deployments))$/u,
+    /\/(?:auth\/(?:session|logout)|api\/(?:config(?:\/validate)?|images(?:\/(?:preview|apply))?|image-hosts(?:\/(?:upload|records))?|deployments))$/u,
     async route => {
       const request = route.request()
       const headers = {
@@ -74,7 +74,9 @@ async function openAdmin(page, dashboard = false, initialName = 'Vue') {
         return respond({ message: '旧版管理服务' }, 404)
       }
       if (request.url().endsWith('/session')) return respond({ authenticated: true, user: { login: 'test' } })
-      if (request.url().endsWith('/deployments')) return respond({ runs: state.runs || [] })
+      if (request.url().endsWith('/logout')) return respond({}, state.logoutStatus || 200)
+      if (request.url().endsWith('/deployments'))
+        return respond({ runs: state.runs || [] }, state.deploymentStatus || 200)
       if (request.url().endsWith('/validate')) return respond(state.validation, state.validationStatus)
       if (request.method() === 'PUT') {
         const body = request.postDataJSON()

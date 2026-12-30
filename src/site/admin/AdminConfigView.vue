@@ -41,13 +41,20 @@
           v-if="!localAdmin"
           title="退出登录"
           aria-label="退出登录"
-          :disabled="publishing"
+          :disabled="publishing || loggingOut"
           @click="handleLogout"
         >
           <LogOut aria-hidden="true" />
         </button>
       </div>
     </header>
+
+    <div v-if="logoutError" class="admin-request-error" role="alert">
+      <span>退出失败，请重试。</span>
+      <button type="button" class="admin-command" :disabled="loggingOut || publishing" @click="handleLogout">
+        重新退出
+      </button>
+    </div>
 
     <main v-if="initialState === 'loading'" class="admin-centered-state">
       <LoaderCircle class="admin-spin" aria-hidden="true" />
@@ -78,7 +85,7 @@
       <RouterLink to="/" class="admin-text-command">返回网站</RouterLink>
     </main>
 
-    <div v-else class="admin-workspace">
+    <div v-else class="admin-workspace" :inert="loggingOut">
       <AdminWorkspaceNav
         :current="current.id"
         :groups="navigationGroups"
@@ -186,7 +193,10 @@
               {{ file.title }}
             </button>
             <template v-if="selectedFile?.conflict">
-              <AdminReviewChanges :reviews="publishReviews.filter(item => item.file === selectedFile)" />
+              <AdminReviewChanges
+                :article-titles="articleTitles"
+                :reviews="publishReviews.filter(item => item.file === selectedFile)"
+              />
               <details>
                 <summary>{{ localAdmin ? '查看磁盘版本' : '查看线上版本' }}</summary>
                 <pre>{{ selectedFile.originalContent }}</pre>
@@ -246,6 +256,8 @@
             :date="formatDate(latestDeployment?.updatedAt)"
             :status="deploymentLabel"
             :busy="deploymentsLoading"
+            :error="deploymentsError"
+            @retry="loadDeployments"
             @open="selectSection"
             @edit-cover="openArticleCover"
             @review="openPublishReview"
@@ -268,14 +280,14 @@
           <div v-else-if="current.id === 'plugins'" class="admin-plugins">
             <section v-for="item in plugins" :key="item.id" class="admin-card admin-plugin">
               <div class="admin-plugin-top">
-                  <component :is="pluginIcons[item.id]" aria-hidden="true" />
-                  <span
-                    v-if="!item.toggle && item.id !== 'imageHosts'"
-                    class="admin-run-badge"
-                    :data-state="item.active ? 'success' : 'off'"
-                  >
-                    {{ item.invalid ? '请修复源码' : item.active ? '已开启' : '未开启' }}
-                  </span>
+                <component :is="pluginIcons[item.id]" aria-hidden="true" />
+                <span
+                  v-if="!item.toggle && item.id !== 'imageHosts'"
+                  class="admin-run-badge"
+                  :data-state="item.active ? 'success' : 'off'"
+                >
+                  {{ item.invalid ? '请修复源码' : item.active ? '已开启' : '未开启' }}
+                </span>
                 <button
                   v-if="item.toggle"
                   type="button"
@@ -304,9 +316,20 @@
           </div>
 
           <section v-else-if="current.id === 'history'" class="admin-card admin-history">
+            <div v-if="deploymentsError" class="admin-request-error" role="alert">
+              <span>读取发布记录失败。{{ deploymentsError }}</span>
+              <button
+                type="button"
+                class="admin-command"
+                :disabled="deploymentsLoading"
+                @click="loadDeployments"
+              >
+                重试
+              </button>
+            </div>
             <p v-if="pollPaused">自动刷新已暂停，请点击刷新记录查看进度。</p>
             <p v-else-if="pendingDeploymentHeadOid && !pendingRun">修改已提交，正在等待发布任务。</p>
-            <p v-else-if="!deployments.length">{{ deploymentLabel }}</p>
+            <p v-else-if="!deployments.length && !deploymentsError">{{ deploymentLabel }}</p>
             <a
               v-for="run in deployments"
               :key="run.id"
@@ -336,11 +359,13 @@
             <template v-else>
               <AdminArticleCovers
                 v-if="current.id === 'cover'"
-                v-model:selected="coverArticleId"
+                :selected="coverArticleId"
+                :preparing-upload="preparingUpload"
+                @update:selected="selectCoverArticle"
                 :articles="contentIndex.articles"
                 :model="selectedFile.model"
                 @update="updateSelectedModel"
-                @upload="selectSection('gallery')"
+                @upload="uploadImage"
               />
               <AdminCoverPool
                 v-if="current.id === 'cover'"
@@ -370,7 +395,8 @@
               <AdminSettingsPanel
                 v-else
                 ref="settingsPanel"
-                @upload="selectSection('gallery')"
+                :preparing-upload="preparingUpload"
+                @upload="uploadImage"
                 :section="current"
                 :model="selectedFile.model"
                 @update="updateSelectedModel"
@@ -396,7 +422,13 @@
             >
               定位问题
             </button>
-            <a v-if="validationState === 'auth'" class="admin-text-command" :href="loginUrl">重新登录</a>
+            <a
+              v-if="validationState === 'auth'"
+              class="admin-text-command"
+              :href="loginUrl"
+              @click="prepareRelogin"
+              >重新登录</a
+            >
             <button
               v-if="validationState === 'unavailable'"
               type="button"
@@ -414,7 +446,7 @@
               @click="openPublishReview"
               :disabled="publishing"
             >
-              查看修改 <span>{{ dirtySections.length }}</span>
+              查看修改 <span>{{ changeCount || dirtyFiles.length }}</span>
             </button>
             <button
               type="button"
@@ -431,6 +463,7 @@
       </main>
     </div>
 
+    <AdminMediaBatch ref="uploadDialog" @notify="showToast" @changed="offerUploadedImage" />
     <AdminConfirmDialog ref="confirmation" />
     <dialog
       v-if="showPublishReview"
@@ -445,7 +478,10 @@
         <div>
           <h2 id="publish-review-title">{{ localAdmin ? '保存到本地项目？' : '确认发布修改' }}</h2>
           <p v-if="localAdmin">将写入 blog/config 下的配置文件，仅影响本地项目。不会提交到 GitHub。</p>
-          <p v-if="canPublish">共 {{ dirtySections.length }} 处设置。点击字段名可以返回修改。</p>
+          <p v-if="canPublish && changeCount">
+            {{ dirtySections.length }} 个分区 · {{ changeCount }} 项修改。点击字段名可以返回修改。
+          </p>
+          <p v-else-if="canPublish">请核对完整配置。</p>
           <p v-else role="status">{{ publishing ? '正在提交，请稍候' : validationMessage }}</p>
         </div>
         <button
@@ -460,7 +496,12 @@
         </button>
       </header>
 
-      <AdminReviewChanges :reviews="publishReviews" :editable="!publishing" @edit="revealField" />
+      <AdminReviewChanges
+        :article-titles="articleTitles"
+        :reviews="publishReviews"
+        :editable="!publishing"
+        @edit="revealField"
+      />
 
       <footer>
         <button type="button" class="admin-command" @click="showPublishReview = false">
@@ -531,6 +572,7 @@ import AdminCoverPool from './components/AdminCoverPool.vue'
 import AdminImageHosts from './components/AdminImageHosts.vue'
 import { imagePath, walkImageValues } from './mediaPaths.js'
 import './adminMedia.css'
+import AdminMediaBatch from './components/AdminMediaBatch.vue'
 import AdminGallery from './components/AdminGallery.vue'
 import AdminWorkspaceNav from './components/AdminWorkspaceNav.vue'
 import AdminSectionTabs from './components/AdminSectionTabs.vue'
@@ -587,7 +629,11 @@ const headOid = ref('')
 const baselineDiagnostics = ref([])
 const sectionId = ref('overview')
 const articleFilters = ref({})
-const coverArticleId = ref(contentIndex.articles[0]?.id)
+const articleTitles = new Map(contentIndex.articles.map(item => [item.id, item.title]))
+const firstArticleId = contentIndex.articles[0]?.id
+const coverArticleId = ref(firstArticleId)
+const uploadDialog = ref(null)
+const preparingUpload = ref(false)
 const coverFile = computed(() => files.value.find(file => file.key === 'cover'))
 const savedCover = computed(() => {
   const content = coverFile.value?.originalContent
@@ -595,7 +641,9 @@ const savedCover = computed(() => {
 })
 const savedLibraries = computed(() =>
   savedCover.value
-    ? coverLibraries(savedCover.value).filter(item => Array.isArray(resolveCoverSources(savedCover.value).sources[item.key]))
+    ? coverLibraries(savedCover.value).filter(item =>
+        Array.isArray(resolveCoverSources(savedCover.value).sources[item.key])
+      )
     : []
 )
 const savedCoverPools = computed(() =>
@@ -738,7 +786,17 @@ function availableSection(id) {
   return availableGroups.value.some(item => item.tabs.some(tab => tab.id === id)) ? id : 'overview'
 }
 
+function selectCoverArticle(id) {
+  coverArticleId.value = articleTitles.has(id) ? id : firstArticleId
+  if (sectionId.value === 'cover' && route.query.article !== coverArticleId.value) {
+    return router.replace(sectionLocation('cover'))
+  }
+}
+
 function sectionLocation(id) {
+  if (id === 'cover') {
+    return { path: route.path, query: { section: id, article: coverArticleId.value } }
+  }
   if (id === 'gallery') return { path: route.path, query: { section: id, ...galleryQuery } }
   return { path: route.path, query: { section: id === 'overview' ? undefined : id } }
 }
@@ -770,22 +828,47 @@ function returnWithinAdmin(target) {
   return router.replace(sectionLocation(target || parentSection(sectionId.value)))
 }
 
+// Keep the article ID in this tab only, outside the OAuth redirect.
+const reloginArticleKey = 'filling:relogin-article:' + import.meta.env.BASE_URL
+
+function takeReloginArticle() {
+  try {
+    const article = sessionStorage.getItem(reloginArticleKey)
+    sessionStorage.removeItem(reloginArticleKey)
+    return route.query.auth === 'success' ? article : null
+  } catch {
+    return null
+  }
+}
+
 async function prepareEntry() {
   const id = availableSection(route.query.section)
+  const previousArticle = takeReloginArticle()
+  const article = route.query.article ?? previousArticle
+  if (id === 'cover' && articleTitles.has(article)) coverArticleId.value = article
   const { back, forward } = router.options.history.state
   // A bookmark or a new tab has no in-app history. Give it a real parent
   // so native Back stays in the admin. Leave reloads and Forward intact.
   if (id !== 'overview' && !back && !forward) {
     const destination = sectionLocation(id)
+    // A direct link without an article should stay a link to the default selection.
+    if (id === 'cover' && !articleTitles.has(article)) delete destination.query.article
     await router.replace(sectionLocation(parentSection(id)))
     await router.push(destination)
-  } else if (route.query.auth || route.query.error) {
+  } else if (
+    route.query.auth ||
+    route.query.error ||
+    (id === 'cover' && route.query.article && !articleTitles.has(route.query.article))
+  ) {
     await router.replace(sectionLocation(id))
   }
 }
 
 function activateSection(id) {
   sectionId.value = availableSection(id)
+  if (sectionId.value === 'cover') {
+    coverArticleId.value = articleTitles.has(route.query.article) ? route.query.article : firstArticleId
+  }
   const saved = pagePositions.get(sectionId.value)
   editorMode.value =
     selectedFile.value && (!selectedFile.value.model || saved?.mode === 'toml') ? 'toml' : 'form'
@@ -836,6 +919,10 @@ const publishReviews = computed(() =>
   })
 )
 
+const changeCount = computed(() =>
+  publishReviews.value.reduce((total, item) => total + item.changes.length, 0)
+)
+
 const canPublish = computed(
   () =>
     !tabConflict.value &&
@@ -866,6 +953,7 @@ const dirtySections = computed(() => [
 const {
   deployments,
   deploymentsLoading,
+  deploymentsError,
   pendingDeploymentHeadOid,
   pendingRun,
   latestDeployment,
@@ -932,7 +1020,38 @@ watch(completedSubmission, run => {
   if (run?.conclusion === 'success' && media.images.value.length) media.load(true)
 })
 
-const loginUrl = getAdminLoginUrl()
+const loginUrl = computed(() =>
+  getAdminLoginUrl(session.value.authenticated ? sectionId.value : findSection(route.query.section)?.id)
+)
+const loggingOut = ref(false)
+const logoutError = ref(false)
+let relogin = false
+
+function prepareRelogin(event) {
+  if (
+    event.defaultPrevented ||
+    event.button ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  try {
+    if (sectionId.value === 'cover' && coverArticleId.value) {
+      sessionStorage.setItem(reloginArticleKey, coverArticleId.value)
+    } else {
+      sessionStorage.removeItem(reloginArticleKey)
+    }
+  } catch {
+    // Section-level return still works when tab storage is unavailable.
+  }
+  relogin = true
+  // The native navigation dispatches beforeunload before the next timer.
+  setTimeout(() => {
+    relogin = false
+  }, 0)
+}
 
 function normalizeToml(value) {
   const source = String(value || '').replaceAll('\r\n', '\n')
@@ -1005,6 +1124,81 @@ function openDiagnostic(diagnostic) {
   return revealField(diagnostic.path, diagnosticFile(diagnostic))
 }
 
+// The image is saved independently. Only an explicit second choice edits the current draft.
+let uploadTarget
+function imageTarget() {
+  const file = selectedFile.value
+  if (!file?.model || editorMode.value !== 'form') return
+  if (file.key === 'profile') {
+    return { field: 'profile.avatar_url', label: '头像', value: file.model.avatar_url }
+  }
+  if (file.key === 'cover' && coverArticleId.value) {
+    const id = coverArticleId.value
+    return { field: 'cover.article_covers.' + id, label: '封面', value: file.model.article_covers?.[id], id }
+  }
+}
+
+async function uploadImage() {
+  if (preparingUpload.value) return
+  const target = imageTarget()
+  if (!target || loggingOut.value) return
+  preparingUpload.value = true
+  try {
+    await media.load()
+    if (
+      pageRequests.signal.aborted ||
+      loggingOut.value ||
+      target.field !== imageTarget()?.field ||
+      document.querySelector('dialog[open]')
+    )
+      return
+    if (!media.version.value) return selectSection('gallery')
+    uploadTarget = target
+    uploadDialog.value.open('upload', { single: true })
+  } finally {
+    preparingUpload.value = false
+  }
+}
+
+async function offerUploadedImage(path) {
+  const target = uploadTarget
+  uploadTarget = null
+  if (!target) return
+  if (!path) {
+    await nextTick()
+    showToast('info', '上传成功，当前服务未返回图片地址。请从图片库选择。')
+    return
+  }
+  await nextTick()
+  const accepted = await confirmation.value.ask({
+    title: '用作' + target.label + '？',
+    message:
+      '图片已上传。确认后将更新' +
+      (target.id ? '《' + articleTitles.get(target.id) + '》的' : '') +
+      target.label +
+      '草稿。取消会保留原设置。',
+    confirm: '用作' + target.label
+  })
+  if (!accepted) return
+  const currentTarget = imageTarget()
+  const file = selectedFile.value
+  if (
+    target.field !== currentTarget?.field ||
+    target.value !== currentTarget.value ||
+    file.conflict ||
+    tabConflict.value ||
+    publishing.value
+  ) {
+    showToast('error', '图片已上传，设置已变化。请核对草稿后从图库选择。')
+    return
+  }
+  const model = file.model
+  const next = target.id
+    ? { ...model, article_covers: { ...model.article_covers, [target.id]: path } }
+    : { ...model, avatar_url: path }
+  if (updateFileModel(file, next)) await revealField(target.field)
+}
+
 async function openArticleCover(id) {
   coverArticleId.value = id
   await selectSection('cover')
@@ -1023,7 +1217,7 @@ async function revealField(pathValue, key) {
   if (sectionId.value !== section) return
   setEditorMode('form')
   const coverId = path.match(/^cover\.article_covers\.(.+)$/u)?.[1]
-  if (coverId && contentIndex.articles.some(item => item.id === coverId)) coverArticleId.value = coverId
+  if (articleTitles.has(coverId)) await selectCoverArticle(coverId)
   await nextTick()
   const friend = path.match(/^links\.friend_links\.(\d+)/u)
   if (friend) await settingsPanel.value?.revealFriend(Number(friend[1]))
@@ -1127,25 +1321,36 @@ async function bootstrap() {
 }
 
 async function handleLogout() {
-  if (publishing.value || !(await confirmLeave())) return
-  cancelValidation()
-  stopPolling()
+  if (loggingOut.value || publishing.value || !(await confirmLeave())) return
+  loggingOut.value = true
   try {
     await logoutAdmin()
+  } catch {
+    logoutError.value = true
+    return
   } finally {
-    pagePositions.clear()
-    articleFilters.value = {}
-    galleryQuery = {}
-    friendView.value = null
-    detachDraftStore()
-    session.value = { authenticated: false, user: null }
-    files.value = []
-    initialState.value = 'ready'
+    loggingOut.value = false
   }
+  logoutError.value = false
+  cancelValidation()
+  stopPolling()
+  pagePositions.clear()
+  articleFilters.value = {}
+  galleryQuery = {}
+  friendView.value = null
+  detachDraftStore()
+  session.value = { authenticated: false, user: null }
+  files.value = []
+  initialState.value = 'ready'
 }
 
 function confirmLeave() {
-  if (editors.busy() || publishing.value || document.querySelector('.admin-shell dialog[open][data-busy="true"]')) return false
+  if (
+    editors.busy() ||
+    publishing.value ||
+    document.querySelector('.admin-shell dialog[open][data-busy="true"]')
+  )
+    return false
   if (editors.hasDraft()) {
     return confirmation.value.ask({
       title: '放弃弹窗中的修改并离开？',
@@ -1163,8 +1368,14 @@ function confirmLeave() {
 }
 
 function handleBeforeUnload(event) {
-  if (dirtyFiles.value.length === 0 && !editors.hasDraft() && !editors.busy() &&
-      !publishing.value && !document.querySelector('.admin-shell dialog[open][data-busy="true"]')) return
+  if (
+    (!dirtyFiles.value.length || (relogin && draftSaved.value && !tabConflict.value)) &&
+    !editors.hasDraft() &&
+    !editors.busy() &&
+    !publishing.value &&
+    !document.querySelector('.admin-shell dialog[open][data-busy="true"]')
+  )
+    return
   event.preventDefault()
   event.returnValue = ''
 }
@@ -1510,7 +1721,10 @@ function updateViewport() {
   const viewport = window.visualViewport
   if (!viewport || !shell.value) return
   shell.value.style.setProperty('--admin-height', viewport.height + 'px')
-  shell.value.style.setProperty('--admin-bottom', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px')
+  shell.value.style.setProperty(
+    '--admin-bottom',
+    Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px'
+  )
 }
 
 onMounted(() => {

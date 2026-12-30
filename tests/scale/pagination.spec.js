@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openAdmin } from './adminFixture.js'
 import { installCoverFixture, sitePath } from './helpers.js'
 
 test('100 posts hydrate from one page and load the remaining covers once on demand', async ({ page }) => {
@@ -44,4 +45,18 @@ test('100 posts hydrate from one page and load the remaining covers once on dema
   await expect(page.locator('.pagination-summary')).toContainText('第 2 /')
   expect(await rows()).toEqual(second)
   expect(issues).toEqual([])
+})
+
+test('admin paging brings the first article into view above the fold', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAdmin(page, true)
+  await page.getByRole('button', { name: '全部文章' }).click()
+  for (const name of ['下一页', '上一页']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(page.locator('.articles-list')).toBeFocused()
+    const first = await page.locator('.articles-item').first().boundingBox()
+    const nav = await page.locator('.admin-mobile-file-select').boundingBox()
+    expect(first.y).toBeGreaterThanOrEqual(nav.y + nav.height)
+    expect(first.y + first.height).toBeLessThanOrEqual(844)
+  }
 })

@@ -24,7 +24,9 @@
           label="更换头像"
           @select="emit('update', { ...model, avatar_url: $event })"
         />
-        <button type="button" class="admin-command" @click="emit('upload')">去图库上传</button>
+        <button type="button" class="admin-command" :disabled="preparingUpload" @click="emit('upload')">
+          {{ preparingUpload ? '正在读取图库…' : '去图库上传' }}
+        </button>
       </div>
     </div>
   </div>
@@ -61,6 +63,7 @@ import AdminImagePicker from './AdminImagePicker.vue'
 
 const props = defineProps({
   section: { type: Object, required: true },
+  preparingUpload: Boolean,
   model: { type: Object, required: true }
 })
 const emit = defineEmits(['update', 'upload'])

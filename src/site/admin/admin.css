@@ -20,7 +20,7 @@
   min-height: 100dvh;
   background: var(--admin-bg);
   color: var(--admin-text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 14px;
   line-height: 1.5;
   letter-spacing: 0;
@@ -63,9 +63,19 @@ html.dark .admin-shell {
   cursor: pointer;
 }
 
-:root .admin-shell select {
-  appearance: auto;
-  background-image: none;
+:root .admin-shell select.admin-control {
+  appearance: none;
+  min-height: 38px;
+  padding-right: 24px;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 14px center,
+    right 9px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 
 .admin-shell svg {
@@ -370,7 +380,7 @@ textarea.admin-control {
 }
 
 .admin-control:focus,
-.admin-color-control input[type="color"]:focus-visible {
+.admin-color-control input[type='color']:focus-visible {
   border-color: var(--admin-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-accent) 18%, transparent);
 }
@@ -406,7 +416,9 @@ textarea.admin-control {
   border-radius: 999px;
   background: var(--admin-surface-muted);
   cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 
 .admin-toggle span {
@@ -436,7 +448,7 @@ textarea.admin-control {
   gap: 8px;
 }
 
-.admin-color-control input[type="color"] {
+.admin-color-control input[type='color'] {
   width: 40px;
   height: 38px;
   padding: 4px;
@@ -1509,6 +1521,7 @@ html:has(.admin-shell dialog[open]) {
 
 .admin-review-file-content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   flex: 1;
 }
@@ -1558,12 +1571,10 @@ html:has(.admin-shell dialog[open]) {
 .admin-review-diff del,
 .admin-review-diff ins {
   min-width: 0;
-  overflow: hidden;
-  color: var(--admin-text-muted);
-  font-size: 12px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-wrap;
 }
 
 .admin-review-diff del {
@@ -1646,7 +1657,6 @@ html:has(.admin-shell dialog[open]) {
   .admin-workspace {
     grid-template-columns: 210px minmax(0, 1fr);
   }
-
 }
 
 @media (max-width: 760px) {
@@ -1708,7 +1718,6 @@ html:has(.admin-shell dialog[open]) {
     margin-left: 12px;
   }
 
-
   .admin-menu-preview {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1738,6 +1747,25 @@ html:has(.admin-shell dialog[open]) {
     padding: 18px 16px 22px;
   }
 
+  .admin-review-diff li > .review-values {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .admin-review-diff .review-arrow {
+    display: none;
+  }
+  .review-values :is(del, ins)::before {
+    display: inline-block;
+    margin-right: 6px;
+    font-weight: 600;
+  }
+  .review-values del::before {
+    content: '原值';
+  }
+  .review-values ins::before {
+    content: '新值';
+  }
   .admin-review-diff li {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
@@ -1801,9 +1829,16 @@ html:has(.admin-shell dialog[open]) {
     border-left: 0;
     border-radius: 8px 8px 0 0;
   }
-
 }
 
+@media (max-width: 359px) {
+  .admin-topbar {
+    gap: 8px;
+  }
+  .admin-topbar .admin-traffic {
+    display: none;
+  }
+}
 @media (max-width: 420px) {
   .admin-topbar-brand {
     gap: 7px;
@@ -1812,7 +1847,6 @@ html:has(.admin-shell dialog[open]) {
   .admin-topbar-actions {
     gap: 6px;
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1908,16 +1942,18 @@ button.admin-toggle > span {
   top: 15px;
 }
 @media (max-width: 1024px), (any-pointer: coarse) {
+  :root .admin-shell select.admin-control,
+  .admin-shell
+    :is(.admin-topbar, .admin-editor-header, .articles-pagination, .article-selector, .media-pager)
+    :is(.admin-icon-command, .admin-command) {
+    min-height: 44px;
+    min-width: 44px;
+  }
   :root .admin-shell select.admin-menu-group-select {
-    appearance: none;
-    height: 44px;
     padding-right: 20px;
-    background-image:
-      linear-gradient(45deg, transparent 50%, currentColor 50%),
-      linear-gradient(135deg, currentColor 50%, transparent 50%);
-    background-position: right 11px center, right 6px center;
-    background-size: 5px 5px;
-    background-repeat: no-repeat;
+    background-position:
+      right 11px center,
+      right 6px center;
   }
   .admin-shell .admin-menu-order-controls .admin-icon-command,
   .admin-menu-navigation-row .admin-icon-command,

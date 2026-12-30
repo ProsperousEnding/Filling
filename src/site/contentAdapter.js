@@ -29,7 +29,9 @@ export function createSiteContentAdapter(options = {}) {
         if (!response.ok) throw new Error('封面分配加载失败')
         const { styleUrls, seededStyle } = getConfig().coverConfig
         const entries = await response.json()
-        styleUrls[seededStyle] = new Map(Object.entries(entries))
+        const assignments = new Map(Object.entries(entries))
+        styleUrls[seededStyle] = assignments
+        return assignments
       })
       .catch(() => {
         // Keep the prerendered subset and render missing covers as placeholders.
@@ -47,7 +49,7 @@ export function createSiteContentAdapter(options = {}) {
     return module.default
   }
 
-  const adapter = { baseUrl, rssUrl: baseUrl + 'rss.xml', getConfig }
+  const adapter = { baseUrl, rssUrl: baseUrl + 'rss.xml', getConfig, ensureCovers }
   // SSR has a synchronous service. Replay the same calls synchronously during
   // hydration, including sidebar calls that may be repeated by multiple views.
   for (const method of [...collectionMethods, 'getArticleDetail', 'getRelatedArticles', 'searchArticles']) {

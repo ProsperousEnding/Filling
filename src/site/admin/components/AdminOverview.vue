@@ -60,7 +60,11 @@
             </span>
             <span class="admin-link">{{ submission.title || submission.name }} <ArrowUpRight /></span>
           </a>
-          <span class="admin-run-badge" :data-state="deployment?.conclusion">
+          <div v-if="error" class="admin-request-error" role="alert">
+            <span>读取发布记录失败。{{ error }}</span>
+            <button type="button" class="admin-command" :disabled="busy" @click="emit('retry')">重试</button>
+          </div>
+          <span v-if="status" class="admin-run-badge" :data-state="deployment?.conclusion">
             {{ showSeparateSubmission ? '最近发布 · ' : '' }}{{ status }}
           </span>
           <a
@@ -73,7 +77,7 @@
             {{ deployment.title || deployment.name }}
           </a>
           <time v-if="deployment">{{ date }}</time>
-          <p v-else-if="!busy">可在发布记录中刷新进度。</p>
+          <p v-else-if="!busy && !error">可在发布记录中刷新进度。</p>
         </div>
       </section>
       <section class="admin-card">
@@ -117,12 +121,13 @@ const props = defineProps({
   deployment: Object,
   submission: Object,
   busy: Boolean,
+  error: String,
   date: String,
   status: String,
   files: { type: Array, required: true },
   dirty: { type: Array, required: true }
 })
-const emit = defineEmits(['open', 'review', 'edit-cover'])
+const emit = defineEmits(['open', 'review', 'edit-cover', 'retry'])
 const showSeparateSubmission = computed(
   () => props.submission && props.submission.id !== props.deployment?.id
 )

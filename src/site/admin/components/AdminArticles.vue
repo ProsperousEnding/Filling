@@ -25,7 +25,13 @@
       }}
     </p>
 
-    <ul v-if="visibleArticles.length > 0" class="articles-list">
+    <ul
+      v-if="visibleArticles.length > 0"
+      ref="list"
+      class="articles-list"
+      tabindex="-1"
+      aria-label="文章列表"
+    >
       <li v-for="article in visibleArticles" :key="article.id" class="articles-item">
         <div class="articles-copy">
           <div class="articles-title">
@@ -95,7 +101,7 @@
         aria-label="上一页"
         title="上一页"
         :disabled="currentPage === 1"
-        @click="page = currentPage - 1"
+        @click="changePage(currentPage - 1)"
       >
         <ChevronLeft aria-hidden="true" />
       </button>
@@ -106,7 +112,7 @@
         aria-label="下一页"
         title="下一页"
         :disabled="currentPage === pageCount"
-        @click="page = currentPage + 1"
+        @click="changePage(currentPage + 1)"
       >
         <ChevronRight aria-hidden="true" />
       </button>
@@ -115,7 +121,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ChevronLeft, ChevronRight, Eye, FileText, Image, Search, SquarePen } from '@lucide/vue'
 import { getArticlePath } from '@framework/utils/articleRoute.js'
@@ -146,6 +152,14 @@ const emit = defineEmits(['filters', 'edit-cover'])
 const query = ref(props.filters.query || '')
 const categoryId = ref(props.filters.categoryId || '')
 const page = ref(props.filters.page || 1)
+const list = ref()
+
+async function changePage(next) {
+  page.value = next
+  await nextTick()
+  list.value?.focus({ preventScroll: true })
+  list.value?.scrollIntoView({ block: 'start', behavior: 'instant' })
+}
 
 const publishedArticles = computed(() =>
   props.articles
@@ -272,6 +286,7 @@ function formatDate(value) {
 }
 
 .articles-list {
+  scroll-margin-top: 12px;
   margin: 12px 0 0;
   padding: 0;
   overflow: hidden;
@@ -425,6 +440,9 @@ function formatDate(value) {
 }
 
 @media (max-width: 760px) {
+  .articles-list {
+    scroll-margin-top: 76px;
+  }
   .articles-filters {
     flex-direction: column;
   }

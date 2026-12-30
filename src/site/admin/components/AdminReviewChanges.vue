@@ -23,10 +23,10 @@
               <span class="review-kind" :class="'is-' + change.kind">{{ KIND_LABELS[change.kind] }}</span>
               <span v-if="itemDetail(change)" class="review-detail">{{ itemDetail(change) }}</span>
             </span>
-            <span v-else>
-              <del>{{ formatAdminDiffValue(change.before) }}</del>
-              <span aria-hidden="true">→</span>
-              <ins>{{ formatAdminDiffValue(change.after) }}</ins>
+            <span v-else class="review-values">
+              <del><span class="sr-only">原值</span>{{ formatAdminDiffValue(change.before, Infinity) }}</del>
+              <span aria-hidden="true" class="review-arrow">→</span>
+              <ins><span class="sr-only">新值</span>{{ formatAdminDiffValue(change.after, Infinity) }}</ins>
             </span>
           </li>
         </ul>
@@ -59,7 +59,7 @@ import { formatAdminDiffValue } from '../adminConfigDiff.js'
 import { describePath } from '../adminSections.js'
 
 defineEmits(['edit'])
-defineProps({ editable: Boolean, reviews: { type: Array, required: true } })
+const props = defineProps({ articleTitles: Map, editable: Boolean, reviews: { type: Array, required: true } })
 const KIND_LABELS = { added: '新增', removed: '已删除', moved: '已移动' }
 const expanded = reactive(new Set())
 
@@ -70,6 +70,11 @@ function itemLabel(item) {
 }
 
 function changeLabel(change, file) {
+  if (file === 'cover' && change.path.startsWith('article_covers.')) {
+    const id = change.path.slice('article_covers.'.length)
+    const title = props.articleTitles?.get(id)
+    return '单篇封面 / ' + (title ? '《' + title + '》' : id)
+  }
   const label = describePath(change.path, file)
   const parts = label.split(' / ')
   if (parts.length !== change.path.split('.').length) return label
@@ -86,7 +91,7 @@ function itemDetail(change) {
   }
   const item = change.after || change.before
   const detail = item.url || item.path
-  return detail ? formatAdminDiffValue(detail) : ''
+  return detail ? formatAdminDiffValue(detail, Infinity) : ''
 }
 
 function toggle(key) {

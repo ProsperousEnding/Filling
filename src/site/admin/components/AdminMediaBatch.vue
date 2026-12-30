@@ -35,18 +35,18 @@
         <label class="media-drop" @dragover.prevent @drop.prevent="add($event.dataTransfer.files)">
           <UploadCloud />
           <strong>选择图片或拖到这里</strong>
-          <span>JPG、PNG、WebP、GIF、AVIF · 单张 ≤ 5 MiB{{ testing ? '' : ' · 每批 ≤ 20 张 / 10 MiB' }}</span>
+          <span>JPG、PNG、WebP、GIF、AVIF · 单张 ≤ 5 MiB{{ single ? '' : ' · 每批 ≤ 20 张 / 10 MiB' }}</span>
           <input
             type="file"
             class="sr-only"
             aria-label="选择上传文件"
             accept=".jpg,.jpeg,.png,.gif,.webp,.avif"
-            :multiple="!testing"
+            :multiple="!single"
             @change="chooseFiles"
           />
         </label>
         <AdminImageFields v-model="details" />
-        <label v-if="!external && savedLibraries.length" class="media-field">
+        <label v-if="!external && !single && savedLibraries.length" class="media-field">
           同时加入封面库
           <select v-model="details.poolKey" class="admin-control">
             <option value="">不加入封面库</option>
@@ -201,6 +201,7 @@ const files = ref([])
 const targets = ref([])
 const mode = ref('')
 const external = ref(false)
+const single = ref(false)
 const hostId = ref('')
 const hostLabel = computed(() => hostLabels.value.get(hostId.value))
 const host = computed(() => hosts.value.find(item => item.id === hostId.value))
@@ -334,6 +335,7 @@ function resetAssignment() {
 function open(action, options = {}) {
   clear()
   mode.value = action
+  single.value = testing.value || Boolean(options.single)
   external.value = Boolean(options.external)
   targets.value = (options.targets || []).map(item => ({
     ...item,
@@ -376,7 +378,7 @@ function add(list) {
   if (busy.value || review.value) return
   const queue = [...files.value.map(row => row.file), ...list]
   if (
-    queue.length > (testing.value ? 1 : 20) ||
+    queue.length > (single.value ? 1 : 20) ||
     queue.some(item => item.size > 5242880 || !/\.(?:png|webp|gif|jpe?g|avif)$/iu.test(item.name)) ||
     queue.reduce((total, file) => total + file.size, 0) > 10485760
   ) {

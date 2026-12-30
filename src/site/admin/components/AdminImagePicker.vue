@@ -26,59 +26,63 @@
         <X aria-hidden="true" />
       </button>
     </header>
-    <div class="media-tabs picker-tabs">
-      <button type="button" :aria-pressed="!outside" @click="switchLibrary(false)">仓库图片</button>
-      <button type="button" :aria-pressed="outside" @click="switchLibrary(true)">外部图床</button>
-    </div>
-    <div class="media-search">
-      <input
-        v-model="query"
-        class="admin-control"
-        type="search"
-        placeholder="搜索文件名、路径或来源"
-        aria-label="搜索图片"
-        autofocus
-      />
-      <select v-if="outside" v-model="host" class="admin-control" aria-label="筛选图床">
-        <option value="">全部图床</option>
-        <option v-for="[id, name] in hostOptions" :key="id" :value="id">{{ name }}</option>
-      </select>
-      <select v-else-if="!multiple" v-model="group" class="admin-control" aria-label="图片分类">
-        <option value="">全部图片</option>
-        <option value="icons/">站点图标</option>
-        <option value="images/">图库图片</option>
-      </select>
-    </div>
-    <div ref="grid" class="media-grid">
-      <div v-if="error" class="media-empty">
-        <p>{{ outside ? media.hostError.value : '图片库暂时无法加载，仍可手动填写地址。' }}</p>
-        <button type="button" class="admin-command" @click="load(true)">重试</button>
+    <div ref="body" class="picker-body">
+      <div class="picker-tools">
+        <div class="media-tabs picker-tabs">
+          <button type="button" :aria-pressed="!outside" @click="switchLibrary(false)">仓库图片</button>
+          <button type="button" :aria-pressed="outside" @click="switchLibrary(true)">外部图床</button>
+        </div>
+        <div class="media-search">
+          <input
+            v-model="query"
+            class="admin-control"
+            type="search"
+            placeholder="搜索文件名、路径或来源"
+            aria-label="搜索图片"
+            :autofocus="focusSearch"
+          />
+          <select v-if="outside" v-model="host" class="admin-control" aria-label="筛选图床">
+            <option value="">全部图床</option>
+            <option v-for="[id, name] in hostOptions" :key="id" :value="id">{{ name }}</option>
+          </select>
+          <select v-else-if="!multiple" v-model="group" class="admin-control" aria-label="图片分类">
+            <option value="">全部图片</option>
+            <option value="icons/">站点图标</option>
+            <option value="images/">图库图片</option>
+          </select>
+        </div>
       </div>
-      <div v-else-if="!loading && !results.length" class="media-empty">
-        {{ query ? '没有找到图片，试试其他关键词。' : '这里还没有图片。' }}
+      <div ref="grid" class="media-grid">
+        <div v-if="error" class="media-empty">
+          <p>{{ outside ? media.hostError.value : '图片库暂时无法加载，仍可手动填写地址。' }}</p>
+          <button type="button" class="admin-command" @click="load(true)">重试</button>
+        </div>
+        <div v-else-if="!loading && !results.length" class="media-empty">
+          {{ query ? '没有找到图片，试试其他关键词。' : '这里还没有图片。' }}
+        </div>
+        <button
+          v-for="image in visible"
+          :key="image.path"
+          class="media-tile"
+          type="button"
+          :title="image.label"
+          :aria-label="image.label"
+          :disabled="existing.has(image.path)"
+          :aria-pressed="selected.includes(image.path) || existing.has(image.path)"
+          @click="choose(image.path)"
+        >
+          <img
+            :src="media.previewUrl(image.thumbnail || image.path)"
+            referrerpolicy="no-referrer"
+            alt=""
+            loading="lazy"
+            :class="{ icon: image.path.startsWith('icons/') }"
+          />
+          <span>{{ image.label.split('/').pop() }}</span>
+          <small v-if="existing.has(image.path)">已在库中</small>
+          <Check v-else-if="selected.includes(image.path)" aria-hidden="true" />
+        </button>
       </div>
-      <button
-        v-for="image in visible"
-        :key="image.path"
-        class="media-tile"
-        type="button"
-        :title="image.label"
-        :aria-label="image.label"
-        :disabled="existing.has(image.path)"
-        :aria-pressed="selected.includes(image.path) || existing.has(image.path)"
-        @click="choose(image.path)"
-      >
-        <img
-          :src="media.previewUrl(image.thumbnail || image.path)"
-          referrerpolicy="no-referrer"
-          alt=""
-          loading="lazy"
-          :class="{ icon: image.path.startsWith('icons/') }"
-        />
-        <span>{{ image.label.split('/').pop() }}</span>
-        <small v-if="existing.has(image.path)">已在库中</small>
-        <Check v-else-if="selected.includes(image.path)" aria-hidden="true" />
-      </button>
     </div>
     <footer>
       <div v-if="pages > 1" class="media-pager">
@@ -121,6 +125,9 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 const pageSize = 24
+const body = ref(null)
+const focusSearch =
+  typeof window !== 'undefined' && window.matchMedia('(min-width: 1025px) and (pointer: fine)').matches
 const dialog = ref(null)
 const trigger = ref(null)
 const grid = ref(null)
@@ -134,6 +141,8 @@ function load(refresh = false) {
   return outside.value ? media.loadHosts(refresh) : media.load(refresh)
 }
 function switchLibrary(next) {
+  if (next === outside.value) return
+  if (!multiple.value) selected.value = []
   outside.value = next
   query.value = ''
   page.value = 1
@@ -168,7 +177,11 @@ const status = computed(() => {
   return `共 ${results.value.length} 张` + (multiple.value ? '，可多选' : '')
 })
 const changed = computed(
-  () => selected.value.length > 0 && (multiple.value || selected.value[0] !== localPath(props.value))
+  () =>
+    selected.value.length > 0 &&
+    (multiple.value ||
+      (selected.value[0] !== localPath(props.value) &&
+        visible.value.some(image => image.path === selected.value[0])))
 )
 
 watch([query, host, group], () => {
@@ -176,6 +189,7 @@ watch([query, host, group], () => {
 })
 watch([query, host, group, page], () => {
   grid.value.scrollTop = 0
+  body.value.scrollTop = 0
 })
 
 function open() {
@@ -187,6 +201,7 @@ function open() {
   page.value = 1
   dialog.value.showModal()
   grid.value.scrollTop = 0
+  body.value.scrollTop = 0
   load()
 }
 
@@ -214,6 +229,17 @@ function apply() {
   height: min(720px, calc(100dvh - 40px));
 }
 
+.picker-body {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.picker-tools {
+  flex: none;
+}
 .media-search,
 .media-pager {
   display: flex;
@@ -339,6 +365,45 @@ function apply() {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     padding-inline: 12px;
+  }
+}
+@media (max-height: 480px) {
+  .admin-shell .media-dialog[open] {
+    height: var(--admin-height, 100dvh);
+    max-height: var(--admin-height, 100dvh);
+  }
+  .media-dialog > header,
+  .media-dialog > footer {
+    padding: 4px 12px;
+    gap: 6px;
+  }
+  .media-dialog > header > div,
+  .picker-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .media-dialog header p {
+    margin: 0;
+    font-size: 12px;
+  }
+  .picker-tools {
+    padding: 6px 12px;
+  }
+  .picker-tabs,
+  .media-search {
+    margin: 0;
+  }
+  .media-search {
+    flex: 1 1 248px;
+    padding: 0;
+  }
+  .media-grid {
+    flex: none;
+    overflow: visible;
+    padding: 4px 12px 10px;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   }
 }
 </style>

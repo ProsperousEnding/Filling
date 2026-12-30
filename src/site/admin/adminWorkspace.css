@@ -526,3 +526,20 @@ html.dark .admin-command-primary {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.admin-request-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  color: var(--admin-danger);
+  background: var(--admin-surface);
+  overflow-wrap: anywhere;
+}
+
+.admin-deployment-preview .admin-request-error {
+  justify-content: flex-start;
+  padding: 0;
+}

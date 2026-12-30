@@ -10,6 +10,7 @@ const CANCELLATION_WAIT_MS = 30_000
 export function useAdminDeployments(session, signal, notify) {
   const deployments = ref([])
   const deploymentsLoading = ref(false)
+  const deploymentsError = ref('')
   const pending = ref(null)
   const pendingDeploymentHeadOid = computed(() => pending.value?.headOid || '')
   const completedSubmission = ref(null)
@@ -35,6 +36,7 @@ export function useAdminDeployments(session, signal, notify) {
     if (pending.value?.cancelledAt) return '已取消，正在检查后续发布'
     if (pending.value && !pendingRun.value) return '等待发布'
     if (!latestDeployment.value && deploymentsLoading.value) return '正在读取'
+    if (!latestDeployment.value && deploymentsError.value) return ''
     return deploymentStatus(latestDeployment.value)
   })
 
@@ -148,12 +150,15 @@ export function useAdminDeployments(session, signal, notify) {
     try {
       const result = await getAdminDeployments(signal)
       if (signal.aborted || !session.value.authenticated || current !== generation) return
+      deploymentsError.value = ''
       deployments.value = (result.runs || []).filter(
         run => !run.workflowPath || /\/(?:deploy-pages|site)\.yml$/u.test(run.workflowPath.split('@')[0])
       )
       reconcile()
     } catch (error) {
-      if (!signal.aborted && current === generation) notify('error', error.message)
+      if (!signal.aborted && current === generation) {
+        deploymentsError.value = error.message || '请稍后重试。'
+      }
     } finally {
       deploymentsLoading.value = false
       if (current !== generation && pending.value) loadDeployments()
@@ -162,6 +167,7 @@ export function useAdminDeployments(session, signal, notify) {
   }
 
   function restoreDeployments(repository) {
+    deploymentsError.value = ''
     completedSubmission.value = null
     const { owner, repo, branch } = repository || {}
     scope = JSON.stringify([session.value.user?.login, owner, repo, branch])
@@ -203,6 +209,7 @@ export function useAdminDeployments(session, signal, notify) {
   return {
     deployments,
     deploymentsLoading,
+    deploymentsError,
     pendingDeploymentHeadOid,
     pendingRun,
     latestDeployment,

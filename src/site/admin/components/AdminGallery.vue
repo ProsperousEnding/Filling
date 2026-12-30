@@ -64,14 +64,12 @@
           <option value="">全部来源</option>
           <option v-for="name in sources" :key="name" :value="name">{{ name }}</option>
         </select>
-        <ChevronDown aria-hidden="true" />
       </label>
       <label class="gallery-filter">
         <select v-model="license" class="admin-control" aria-label="筛选授权状态">
           <option value="">全部授权状态</option>
           <option v-for="status in licenses" :key="status" :value="status">{{ licenseLabel(status) }}</option>
         </select>
-        <ChevronDown aria-hidden="true" />
       </label>
     </div>
 
@@ -254,7 +252,6 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowUpRight,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleMinus,
@@ -495,14 +492,6 @@ onMounted(() => load())
 }
 .gallery-search svg {
   left: 12px;
-}
-.gallery-filter svg {
-  right: 10px;
-}
-.gallery-filters .gallery-filter select {
-  appearance: none;
-  padding-right: 32px;
-  text-overflow: ellipsis;
 }
 .gallery-search input {
   padding-left: 38px;

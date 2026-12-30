@@ -1,3 +1,4 @@
+import { findSection } from '../../src/site/admin/adminSections.js'
 import { assertEnvironment } from './env.js'
 import {
   exchangeOAuthCode,
@@ -50,8 +51,9 @@ async function createSessionCookie(request, settings, session) {
 export async function beginGitHubLogin(request, env) {
   const settings = assertEnvironment(env)
   const state = createRandomState()
+  const section = findSection(new URL(request.url).searchParams.get('section'))?.id
   const statePayload = await sealSessionPayload(
-    { state, createdAt: Date.now() },
+    { state, section, createdAt: Date.now() },
     settings.sessionSecret,
     'oauth-state'
   )
@@ -120,7 +122,10 @@ export async function completeGitHubLogin(request, env, fetchImpl = fetch) {
   responseHeaders.append('Set-Cookie', clearStateCookie)
   responseHeaders.append('Set-Cookie', await createSessionCookie(request, settings, session))
 
-  return redirectResponse(getAdminConfigUrl(settings, '?auth=success'), {
+  const query = new URLSearchParams({ auth: 'success' })
+  const section = findSection(statePayload.section)?.id
+  if (section && section !== 'overview') query.set('section', section)
+  return redirectResponse(getAdminConfigUrl(settings, '?' + query), {
     headers: responseHeaders
   })
 }

@@ -15,6 +15,7 @@ const hosts = [
 const selectors = {
   overview: '.admin-metrics',
   articles: '.articles-filters',
+  theme: '#admin-field-theme-current_preset',
   menus: '.admin-menu-navigation-list',
   layout: '.admin-structure-list',
   plugins: '.admin-plugins',
@@ -45,6 +46,8 @@ async function setup(page, width, theme) {
 async function visit(page, id) {
   if (id !== 'overview') await page.goto(sitePath('/admin/config') + '?section=' + id)
   await expect(page.locator(selectors[id]).first()).toBeVisible()
+  if (id === 'cover')
+    await expect(page.locator('.article-covers > [role=status]')).toContainText('当前已发布')
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -57,9 +60,14 @@ for (const width of [320, 360, 390, 768, 820, 1024, 1440]) {
       const problems = await page.evaluate(width => {
         const issues = []
         if (document.documentElement.scrollWidth > width) issues.push('page overflow')
+        for (const select of document.querySelectorAll('select.admin-control')) {
+          if (select.offsetHeight && select.offsetHeight < (width <= 1024 ? 44 : 38))
+            issues.push('short select ' + select.id)
+        }
         const boxes = Array.from(
           document.querySelectorAll(
-            '.admin-menu-navigation-row button, .admin-menu-navigation-row select, [role=switch], ' +
+            '.admin-topbar button, .admin-visit, .admin-editor-header button, .admin-editor-header a, ' +
+              '.admin-menu-navigation-row button, .admin-menu-navigation-row select, [role=switch], ' +
               '.admin-menu-order-controls button, .media-icon, .admin-editor-content summary, .admin-plugin-settings'
           )
         )

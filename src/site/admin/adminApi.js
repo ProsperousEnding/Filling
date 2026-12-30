@@ -66,8 +66,10 @@ export async function adminApiRequest(path, options = {}) {
   return parseApiResponse(response)
 }
 
-export function getAdminLoginUrl() {
-  return ADMIN_API_URL ? `${ADMIN_API_URL}/auth/github` : ''
+export function getAdminLoginUrl(section) {
+  if (!ADMIN_API_URL) return ''
+  const query = section && section !== 'overview' ? '?section=' + encodeURIComponent(section) : ''
+  return ADMIN_API_URL + '/auth/github' + query
 }
 
 export function getAdminSession(signal) {

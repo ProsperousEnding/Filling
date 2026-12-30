@@ -45,8 +45,8 @@ function createGitHubFetch(userId = 90754592) {
   }
 }
 
-async function beginLogin() {
-  const request = new Request('https://filling-config-api.initzo.com/auth/github')
+async function beginLogin(query = '') {
+  const request = new Request('https://filling-config-api.initzo.com/auth/github' + query)
   const response = await beginGitHubLogin(request, TEST_WORKER_ENV)
   const location = new URL(response.headers.get('Location'))
 
@@ -105,6 +105,19 @@ test('OAuth callback creates an encrypted admin session for the allowlisted user
 
   assert.equal(sessionBody.authenticated, true)
   assert.equal(sessionBody.user.id, '90754592')
+})
+
+test('login returns to a known admin section and ignores unrecognized destinations', async () => {
+  for (const section of ['profile', 'cover', 'other', 'overview']) {
+    const login = await beginLogin('?section=' + section)
+    const request = new Request(
+      TEST_WORKER_ENV.GITHUB_CALLBACK_URL + '?code=test-code&state=' + login.state,
+      { headers: { Cookie: login.cookie } }
+    )
+    const result = await completeGitHubLogin(request, TEST_WORKER_ENV, createGitHubFetch())
+    const suffix = ['profile', 'cover'].includes(section) ? '&section=' + section : ''
+    assert.equal(result.headers.get('Location'), 'https://filling.initzo.com/admin/config?auth=success' + suffix)
+  }
 })
 
 test('OAuth callback rejects a GitHub account that is not allowlisted', async () => {
