@@ -219,6 +219,7 @@ export function normalizeCoverConfig(config = {}) {
   )
   const seededAnimeUrl = normalizeString(normalizedConfig.seededAnimeUrl)
   // Source names are user-defined identifiers, not snake_case configuration fields.
+  const articleCovers = config?.article_covers ?? config?.articleCovers
   const { sources: sourceUrls } = resolveCoverSources(config)
   const styleUrls = normalizeStyleUrls(sourceUrls, seededAnimeUrl)
   const availableStyles = Object.keys(styleUrls)
@@ -229,6 +230,8 @@ export function normalizeCoverConfig(config = {}) {
     enabled: normalizeBoolean(normalizedConfig.enabled, DEFAULT_COVER_CONFIG.enabled),
     fallback: normalizeFallbackMode(normalizedConfig.fallback),
     fallbackImage: normalizeString(normalizedConfig.fallbackImage || normalizedConfig.image),
+    // Article IDs are file identifiers. Preserve underscores and case.
+    articleCovers: isPlainObject(articleCovers) ? articleCovers : {},
     imageProxyUrl: normalizeString(normalizedConfig.imageProxyUrl),
     fixed: normalizeBoolean(normalizedConfig.fixed, DEFAULT_COVER_CONFIG.fixed),
     seededWidth: normalizePositiveInteger(normalizedConfig.seededWidth, DEFAULT_COVER_CONFIG.seeded_width),

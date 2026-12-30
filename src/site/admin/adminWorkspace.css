@@ -312,12 +312,18 @@
   border-radius: 50%;
   object-fit: cover;
 }
-.admin-profile-preview div {
+.admin-profile-preview > div {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.admin-profile-preview p {
+.admin-profile-preview .avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.admin-profile-preview > div > p {
   color: var(--admin-text-muted);
   font-size: 13px;
 }

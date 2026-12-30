@@ -158,6 +158,7 @@ const CONFIG_DEFAULTS = Object.freeze({
     seeded_format: 'webp',
     seeded_style: 'mwm-anime',
     fixed: false,
+    article_covers: {},
     source_urls: {},
     list: {
       show_cover: true,
@@ -775,6 +776,7 @@ const FIELD_TITLES = {
   'site.footer.text': '版权文字',
   'site.home_articles.mode': '文章来源',
   'cover.fallback': '未指定封面时',
+  'cover.article_covers': '单篇封面',
   'announcement.enabled': '显示公告',
   'announcement.id': '公告版本',
   'comment.provider': '评论服务',
@@ -843,6 +845,7 @@ export function isAdminFieldVisible(path, rootModel = {}) {
 
   if (rootKey === 'cover') {
     if (normalizedPath === 'cover.enabled') return true
+    if (normalizedPath === 'cover.article_covers') return false
     if (isCoverLibraryField(normalizedPath)) return false
     if (localValue('enabled') !== true) return false
     if (normalizedPath === 'cover.fallback_image') return localValue('fallback') === 'image'

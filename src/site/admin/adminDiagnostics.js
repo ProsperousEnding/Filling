@@ -51,6 +51,8 @@ export function getDiagnosticFileKey(diagnostic, files, fallback) {
 
 export function getDiagnosticTargetId(pathValue) {
   const path = String(pathValue || '').trim()
+  if (path.startsWith('cover.article_covers.'))
+    return 'admin-field-cover-' + encodeURIComponent(path.slice(6))
   if (isCoverLibraryField(path)) return 'admin-field-cover-seeded_style'
   const normalizedPath = path.startsWith('site.') ? path.slice(5) : path
   if (normalizedPath === 'menus' || normalizedPath.startsWith('menus.')) return 'admin-site-menus'

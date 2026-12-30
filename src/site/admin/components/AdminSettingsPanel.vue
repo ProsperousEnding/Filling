@@ -18,6 +18,14 @@
     <div>
       <strong>{{ model.display_name || model.username || '个人资料' }}</strong>
       <p>{{ model.tagline || model.bio || '填写一句自我介绍' }}</p>
+      <div class="avatar-actions">
+        <AdminImagePicker
+          :value="model.avatar_url || ''"
+          label="更换头像"
+          @select="emit('update', { ...model, avatar_url: $event })"
+        />
+        <button type="button" class="admin-command" @click="emit('upload')">去图库上传</button>
+      </div>
     </div>
   </div>
 
@@ -49,12 +57,13 @@ import { isAdminFieldVisible } from '../adminConfigModel.js'
 import { visibleSettings } from '../adminSections.js'
 import AdminConfigFields from './AdminConfigFields.vue'
 import AdminFriendsEditor from './AdminFriendsEditor.vue'
+import AdminImagePicker from './AdminImagePicker.vue'
 
 const props = defineProps({
   section: { type: Object, required: true },
   model: { type: Object, required: true }
 })
-const emit = defineEmits(['update'])
+const emit = defineEmits(['update', 'upload'])
 const friendsEditor = ref(null)
 const avatarFailed = ref(false)
 const avatar = computed(() => resolveSiteAssetUrl(props.model.avatar_url, import.meta.env.BASE_URL))

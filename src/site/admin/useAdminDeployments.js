@@ -149,7 +149,7 @@ export function useAdminDeployments(session, signal, notify) {
       const result = await getAdminDeployments(signal)
       if (signal.aborted || !session.value.authenticated || current !== generation) return
       deployments.value = (result.runs || []).filter(
-        run => !run.workflowPath || run.workflowPath.split('@')[0].endsWith('/deploy-pages.yml')
+        run => !run.workflowPath || /\/(?:deploy-pages|site)\.yml$/u.test(run.workflowPath.split('@')[0])
       )
       reconcile()
     } catch (error) {

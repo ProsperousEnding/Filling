@@ -331,6 +331,14 @@
               />
             </template>
             <template v-else>
+              <AdminArticleCovers
+                v-if="current.id === 'cover'"
+                v-model:selected="coverArticleId"
+                :articles="contentIndex.articles"
+                :model="selectedFile.model"
+                @update="updateSelectedModel"
+                @upload="selectSection('gallery')"
+              />
               <AdminCoverPool
                 v-if="current.id === 'cover'"
                 :model="selectedFile.model"
@@ -359,6 +367,7 @@
               <AdminSettingsPanel
                 v-else
                 ref="settingsPanel"
+                @upload="selectSection('gallery')"
                 :section="current"
                 :model="selectedFile.model"
                 @update="updateSelectedModel"
@@ -514,6 +523,7 @@ import contentIndex from '@framework/generated/contentIndex.generated.js'
 import { provideEditors } from './useEditorDialog.js'
 import AdminConfirmDialog from './components/AdminConfirmDialog.vue'
 import AdminArticles from './components/AdminArticles.vue'
+import AdminArticleCovers from './components/AdminArticleCovers.vue'
 import AdminCoverPool from './components/AdminCoverPool.vue'
 import AdminImageHosts from './components/AdminImageHosts.vue'
 import { imagePath, walkImageValues } from './mediaPaths.js'
@@ -574,6 +584,7 @@ const headOid = ref('')
 const baselineDiagnostics = ref([])
 const sectionId = ref('overview')
 const articleFilters = ref({})
+const coverArticleId = ref(contentIndex.articles[0]?.id)
 const coverFile = computed(() => files.value.find(file => file.key === 'cover'))
 const savedCover = computed(() => {
   const content = coverFile.value?.originalContent
@@ -999,6 +1010,8 @@ async function revealField(pathValue, key) {
   if (section !== sectionId.value) await selectSection(section)
   if (sectionId.value !== section) return
   setEditorMode('form')
+  const coverId = path.match(/^cover\.article_covers\.(.+)$/u)?.[1]
+  if (coverId && contentIndex.articles.some(item => item.id === coverId)) coverArticleId.value = coverId
   await nextTick()
   const friend = path.match(/^links\.friend_links\.(\d+)/u)
   if (friend) await settingsPanel.value?.revealFriend(Number(friend[1]))

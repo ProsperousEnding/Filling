@@ -106,3 +106,13 @@ it('stops waiting even if the last deployment check stalls', async () => {
   expect(tracker.pendingDeploymentHeadOid.value).toBe('')
   expect(tracker.completedSubmission.value.id).toBe(cancelled.id)
 })
+
+it('tracks both site workflows and ignores unrelated checks', async () => {
+  runs = [
+    { ...next, workflowPath: '.github/workflows/site.yml@refs/heads/main' },
+    { ...cancelled, workflowPath: '.github/workflows/deploy-pages.yml' },
+    { ...next, id: 6, workflowPath: '.github/workflows/test-site.yml' }
+  ]
+  await tracker.loadDeployments()
+  expect(tracker.deployments.value.map(run => run.id)).toEqual([5, 4])
+})

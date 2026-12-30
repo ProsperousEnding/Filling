@@ -59,7 +59,7 @@ export const adminSections = [
     file: 'cover',
     description: '设置文章列表和正文的封面，以及未指定封面时使用的图片。',
     extra: ['seeded_format', 'seeded_width', 'seeded_height', 'image_proxy_url'],
-    keywords: '封面图片池 图源 壁纸 背景 图床'
+    keywords: '单篇封面 更换封面 封面图片池 图源 壁纸 背景 图床'
   },
   {
     id: 'imageHosts',

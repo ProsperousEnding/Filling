@@ -204,7 +204,6 @@ const imageFields = new Set([
   'site.seo.favicon',
   'site.seo.og_image',
   'site.header.leading_visual.src',
-  'profile.avatar_url',
   'links.friend_links.*.avatar_url',
   'sponsor.methods.*.image_url',
   'sponsor.supporters.*.avatar_url',

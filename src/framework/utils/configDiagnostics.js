@@ -51,7 +51,7 @@ const CONFIG_KEYS = Object.freeze({
   markdown: new Set(['enabled', 'callouts', 'mermaid', 'math']),
   cover: new Set([
     'enabled', 'fallback', 'fallback_image', 'image', 'image_proxy_url', 'seeded_width', 'seeded_height',
-    'seeded_format', 'seeded_style', 'seeded_anime_url', 'fixed', 'source_urls', 'style_urls', 'labels',
+    'seeded_format', 'seeded_style', 'seeded_anime_url', 'fixed', 'source_urls', 'style_urls', 'labels', 'article_covers',
     'list', 'detail'
   ]),
   guestbook: new Set([
@@ -274,7 +274,42 @@ function validateAnalyticsConfig(analytics, diagnostics) {
   })
 }
 
+function isValidArticleCover(value) {
+  if (typeof value !== 'string') return false
+  const source = value.trim()
+  if (!source) return true
+  if (/^https:\/\//iu.test(source)) return URL.canParse(source)
+  return /^(?:\.?\/)?(?:images|icons)\/[^\\?#]+$/u.test(source) && !source.split('/').includes('..')
+}
+
+function validateArticleCovers(table, diagnostics) {
+  if (table === undefined) return
+  if (!isPlainObject(table)) {
+    diagnostics.push(
+      createDiagnostic(
+        'error',
+        'invalid-article-covers',
+        'cover.article_covers',
+        '单篇封面必须按文章 ID 配置。'
+      )
+    )
+    return
+  }
+  for (const [id, value] of Object.entries(table)) {
+    if (id.trim() && isValidArticleCover(value)) continue
+    diagnostics.push(
+      createDiagnostic(
+        'error',
+        'invalid-article-cover',
+        'cover.article_covers.' + id,
+        '单篇封面请使用图片库路径或 HTTPS 图片地址，留空可自动分配。'
+      )
+    )
+  }
+}
+
 function validateCoverConfig(cover, diagnostics) {
+  validateArticleCovers(cover?.article_covers, diagnostics)
   validateEnum(cover?.fallback, ['none', 'seeded', 'image'], 'cover.fallback', diagnostics)
   validateEnum(cover?.detail?.display_mode, ['image', 'header-background', 'page-background'], 'cover.detail.display_mode', diagnostics)
   validateEnum(cover?.detail?.page_background?.content_style, ['transparent', 'glass'], 'cover.detail.page_background.content_style', diagnostics)

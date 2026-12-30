@@ -1,7 +1,13 @@
 <template>
-  <button ref="trigger" class="admin-command" type="button" @click="open">
+  <button
+    ref="trigger"
+    class="admin-command"
+    type="button"
+    :aria-label="label ? label + '，选择图片' : undefined"
+    @click="open"
+  >
     <Images aria-hidden="true" />
-    {{ multiple ? '从图库添加' : '选择图片' }}
+    {{ label || (multiple ? '从图库添加' : '选择图片') }}
   </button>
   <dialog
     ref="dialog"
@@ -109,7 +115,10 @@ import { computed, inject, ref, watch } from 'vue'
 import { Check, ChevronLeft, ChevronRight, Images, X } from '@lucide/vue'
 import { hostFilterId, useAdminImages } from '../useAdminImages.js'
 
-const props = defineProps({ value: { type: [String, Array], required: true } })
+const props = defineProps({
+  value: { type: [String, Array], required: true },
+  label: { type: String, default: '' }
+})
 const emit = defineEmits(['select'])
 const pageSize = 24
 const dialog = ref(null)

@@ -305,7 +305,12 @@ function createArticleRecord(rawContent, sourcePath, { includeContent = false, d
     ?? frontmatter.outdatedThresholdDays
   )
   const showOutdatedNotice = resolveOutdatedNoticeFlag(frontmatter)
-  const coverSource = normalizeTextValue(frontmatter.cover || frontmatter.image || frontmatter.thumbnail)
+  const originalCoverSource = normalizeTextValue(
+    frontmatter.cover || frontmatter.image || frontmatter.thumbnail
+  )
+  const overrides = coverConfig?.articleCovers
+  const hasOverride = Object.hasOwn(overrides || {}, fileName) && typeof overrides[fileName] === 'string'
+  const coverSource = hasOverride ? overrides[fileName].trim() : originalCoverSource
   const coverDisplayMode = normalizeCoverDisplayMode(
     frontmatter.cover_display_mode
     ?? frontmatter.coverDisplayMode
@@ -349,6 +354,7 @@ function createArticleRecord(rawContent, sourcePath, { includeContent = false, d
     tags,
     cover: resolveArticleCover(coverSource, slug || fileName, { coverConfig }),
     coverSource,
+    ...(hasOverride ? { originalCoverSource } : {}),
     coverDisplayMode,
     description,
     summary: summary || excerpt,

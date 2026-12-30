@@ -370,7 +370,8 @@ async function hydrateArticleDetail(article, context) {
     serializeRawContentCacheKey(rawContent),
     serializeConfigCacheKey(codeBlockConfig),
     serializeConfigCacheKey(markdownConfig),
-    serializeConfigCacheKey(coverConfig)
+    serializeConfigCacheKey(coverConfig),
+    article.coverSource
   ].join('::')
 
   if (articleDetailCache.has(cacheKey)) {
@@ -380,7 +381,9 @@ async function hydrateArticleDetail(article, context) {
   const parsedDetail = parseArticleDetail(rawContent, article.sourcePath, {
     codeBlockConfig,
     markdownConfig,
-    coverConfig
+    coverConfig: Object.hasOwn(article, 'originalCoverSource')
+      ? { ...coverConfig, articleCovers: { [article.id]: article.coverSource } }
+      : coverConfig
   })
   const detail = {
     ...hydrateArticleCover(article, context),
