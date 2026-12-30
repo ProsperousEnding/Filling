@@ -85,7 +85,7 @@
     "happy-dom": "^21.0.4",
     "image-size": "^2.4.0",
     "ipaddr.js": "^2.5.0",
-    "markdown-it": "^14.3.4",
+    "markdown-it": "^15.2.1",
     "pinia": "^2.1.7",
     "postcss": "^8.5.35",
     "sharp": "0.35.6",
