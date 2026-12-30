@@ -18,6 +18,7 @@ const selectors = {
   layout: '.admin-structure-list',
   plugins: '.admin-plugins',
   gallery: '.gallery-card',
+  profile: '.admin-profile-preview',
   cover: '.cover-source',
   imageHosts: '.host-profile'
 }
@@ -114,6 +115,7 @@ for (const [id, width, theme] of [
   ['menus', 320, 'light'],
   ['menus', 360, 'dark'],
   ['cover', 768, 'light'],
+  ['profile', 390, 'light'],
   ['gallery', 390, 'dark'],
   ['plugins', 1024, 'light'],
   ['imageHosts', 390, 'light'],
