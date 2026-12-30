@@ -5,10 +5,10 @@ import { resolve } from 'path'
 export default defineConfig({
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      '@blog': resolve(__dirname, 'blog'),
-      '@site': resolve(__dirname, 'src/site'),
-      '@framework': resolve(__dirname, 'src/framework')
+      '@': resolve(import.meta.dirname, 'src'),
+      '@blog': resolve(import.meta.dirname, 'blog'),
+      '@site': resolve(import.meta.dirname, 'src/site'),
+      '@framework': resolve(import.meta.dirname, 'src/framework')
     }
   },
   plugins: [vue()],
@@ -16,14 +16,12 @@ export default defineConfig({
     outDir: 'dist-lib',
     copyPublicDir: false,
     lib: {
-      entry: resolve(__dirname, 'src/framework/index.js'),
+      entry: resolve(import.meta.dirname, 'src/framework/index.js'),
       name: 'VueBlogFramework',
-      fileName: format => format === 'umd'
-        ? 'vue-blog-framework.umd.cjs'
-        : 'vue-blog-framework.es.js',
+      fileName: (format) => (format === 'umd' ? 'vue-blog-framework.umd.cjs' : 'vue-blog-framework.es.js'),
       cssFileName: 'style'
     },
-    rollupOptions: {
+    rolldownOptions: {
       // 排除不打包的依赖
       external: ['vue', 'vue-router', 'pinia'],
       output: {
@@ -37,4 +35,4 @@ export default defineConfig({
       }
     }
   }
-}) 
+})

@@ -16,24 +16,21 @@ function resolveBase() {
 
 export default defineConfig({
   base: resolveBase(),
-  plugins: [
-    contentIndexPlugin(),
-    vue()
-  ],
+  plugins: [contentIndexPlugin(), vue()],
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      '@blog': resolve(__dirname, 'blog'),
-      '@site': resolve(__dirname, 'src/site'),
-      '@framework': resolve(__dirname, 'src/framework')
+      '@': resolve(import.meta.dirname, 'src'),
+      '@blog': resolve(import.meta.dirname, 'blog'),
+      '@site': resolve(import.meta.dirname, 'src/site'),
+      '@framework': resolve(import.meta.dirname, 'src/framework')
     }
   },
   build: {
-    ssr: resolve(__dirname, 'src/site/entry-server.js'),
+    ssr: resolve(import.meta.dirname, 'src/site/entry-server.js'),
     outDir: 'dist-ssr',
     emptyOutDir: true,
     copyPublicDir: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'entry-server.js'
       }
