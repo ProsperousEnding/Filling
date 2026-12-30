@@ -7,7 +7,7 @@ export const adminSections = [
   {
     id: 'articles',
     title: '文章管理',
-    description: '浏览已发布的文章。写作和编辑在 GitHub 中完成，提交后自动更新网站。'
+    description: '在列表中为文章设置封面。写作和正文编辑在 GitHub 中完成，提交后自动更新网站。'
   },
   {
     id: 'links',

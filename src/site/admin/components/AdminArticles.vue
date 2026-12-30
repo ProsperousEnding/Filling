@@ -48,6 +48,17 @@
             <Eye aria-hidden="true" />
             <span>查看</span>
           </RouterLink>
+          <button
+            v-if="canEditCover"
+            type="button"
+            class="articles-link"
+            title="设置封面"
+            :aria-label="`为《${article.title}》设置封面`"
+            @click="emit('edit-cover', article.id)"
+          >
+            <Image aria-hidden="true" />
+            <span>设置封面</span>
+          </button>
           <a
             v-if="article.editUrl"
             :href="article.editUrl"
@@ -106,7 +117,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ChevronLeft, ChevronRight, Eye, FileText, Search, SquarePen } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Eye, FileText, Image, Search, SquarePen } from '@lucide/vue'
 import { getArticlePath } from '@framework/utils/articleRoute.js'
 import { githubContentUrl } from '../adminSections.js'
 
@@ -124,13 +135,14 @@ const props = defineProps({
     default: null
   },
   filters: { type: Object, default: () => ({}) },
+  canEditCover: Boolean,
   compact: {
     type: Boolean,
     default: false
   }
 })
 
-const emit = defineEmits(['filters'])
+const emit = defineEmits(['filters', 'edit-cover'])
 const query = ref(props.filters.query || '')
 const categoryId = ref(props.filters.categoryId || '')
 const page = ref(props.filters.page || 1)
@@ -434,14 +446,26 @@ function formatDate(value) {
   }
 
   .articles-link {
-    width: 44px;
+    min-width: 44px;
     min-height: 44px;
     justify-content: center;
     padding: 0;
   }
 
-  .articles-link span {
+  .articles-compact .articles-link span {
     display: none;
+  }
+
+  .articles:not(.articles-compact) .articles-item {
+    flex-direction: column;
+    align-items: stretch;
+    padding-inline: 12px;
+    gap: 2px;
+  }
+
+  .articles:not(.articles-compact) .articles-actions {
+    justify-content: space-between;
+    flex-wrap: wrap;
   }
 }
 

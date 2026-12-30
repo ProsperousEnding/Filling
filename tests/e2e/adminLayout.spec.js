@@ -14,6 +14,7 @@ const hosts = [
 ]
 const selectors = {
   overview: '.admin-metrics',
+  articles: '.articles-filters',
   menus: '.admin-menu-navigation-list',
   layout: '.admin-structure-list',
   plugins: '.admin-plugins',
@@ -112,6 +113,7 @@ for (const width of [320, 360, 390, 768, 820, 1024, 1440]) {
 
 for (const [id, width, theme] of [
   ['overview', 1440, 'light'],
+  ['articles', 360, 'light'],
   ['menus', 320, 'light'],
   ['menus', 360, 'dark'],
   ['cover', 768, 'light'],

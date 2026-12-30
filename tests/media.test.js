@@ -658,3 +658,14 @@ test('deleting a file never silently edits a second, inactive cover table', () =
   assert.deepEqual(result.pools.map(item => item.field), ['source_urls.travel.0'])
   assert.deepEqual(result.blocked.map(item => item.field), ['style_urls.travel.0'])
 })
+
+test('external hosts distinguish missing bindings from an empty working library', async () => {
+  const list = context => hostApi(new Request(origin + '/api/image-hosts'), 'GET api/image-hosts', context)
+  const empty = { hosts: [], images: [], attempts: [], defaultId: '' }
+  const store = { list: async () => empty }
+  const key = 'k'.repeat(32)
+  for (const context of [{ store }, { key }, { store, key: 'short' }]) {
+    await assert.rejects(list(context), { status: 503, code: 'hosts-disabled', message: /仓库图片/u })
+  }
+  assert.deepEqual(await list({ store, key }), empty)
+})

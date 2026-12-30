@@ -11,6 +11,49 @@ async function pick(page, name, path) {
   await dialog.getByRole('button', { name: '使用图片' }).click()
 }
 
+test('edit the selected cover from a filtered article list and return to the same search', async ({
+  page
+}) => {
+  const state = await openAdmin(page, true)
+  await page.getByRole('button', { name: '全部文章' }).click()
+  const search = page.getByRole('searchbox', { name: '搜索文章' })
+  await search.fill('内容页面与写作')
+  const shortcut = page.getByRole('button', { name: '为《内容页面与写作》设置封面' })
+  await shortcut.click()
+  const select = page.getByLabel('选择文章', { exact: true })
+  await expect(select).toHaveValue('config-content-and-pages')
+  await pick(page, '更换封面', 'images/covers/dawn.webp')
+  await page.getByRole('button', { name: '编辑源码' }).click()
+  await page.goBack()
+  await expect(search).toHaveValue('内容页面与写作')
+  await shortcut.click()
+  await expect(select).toHaveValue('config-content-and-pages')
+  await expect(page.getByLabel('单篇封面地址')).toHaveValue('images/covers/dawn.webp')
+  await submit(page)
+  await expect.poll(() => state.submissions.length).toBe(1)
+  const { files } = state.submissions[0]
+  expect(files.map(file => file.key)).toEqual(['cover'])
+  expect(parseToml(files[0].content).article_covers).toEqual({
+    'config-content-and-pages': 'images/covers/dawn.webp'
+  })
+})
+
+test('recent articles and the mobile article list open the cover of the chosen article', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 })
+  await openAdmin(page, true)
+  const select = page.getByLabel('选择文章', { exact: true })
+  await page.getByRole('button', { name: '为《内容页面与写作》设置封面' }).click()
+  await expect(select).toHaveValue('config-content-and-pages')
+  await page.goBack()
+  await page.getByRole('button', { name: '全部文章' }).click()
+  const shortcut = page.getByRole('button', { name: '为《站点、主题与封面配置》设置封面' })
+  await expect(shortcut.getByText('设置封面')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await shortcut.click()
+  await expect(select).toHaveValue('config-site-and-theme')
+  await expect(page.getByRole('button', { name: '更换封面' })).toBeInViewport()
+})
+
 test('publish avatar and per-article covers in one configuration-only change', async ({ page }) => {
   const state = await openAdmin(page, true)
   const nav = page.locator('.admin-navigation')

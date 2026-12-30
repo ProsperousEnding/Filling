@@ -17,7 +17,7 @@
     <div class="host-list">
       <div v-if="ready && !hosts.length" class="admin-card host-empty">
         <CloudUpload /><strong>尚未配置上传接口</strong>
-        <p>支持 HTTPS 表单上传和自定义 JSON 返回路径。仓库上传始终可用。</p>
+        <p>可以在“图片库 → 外部图床”添加 HTTPS 链接。要直接上传到第三方，请先添加图床并测试上传。</p>
       </div>
       <article v-for="item in hosts" :key="item.id" class="admin-card host-item host-profile">
         <div class="media-tools">

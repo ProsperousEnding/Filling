@@ -349,7 +349,11 @@ async function records(data, context) {
 
 export async function hostApi(request, route, context) {
   if (!context?.key || context.key.length < 32 || !context.store) {
-    throw new HttpError(503, 'hosts-disabled', '图床服务未配置，请检查私有数据库和加密密钥。')
+    throw new HttpError(
+      503,
+      'hosts-disabled',
+      '外部图床尚未启用。可切换到“仓库图片”选图，或为后台配置私有数据库和加密密钥。'
+    )
   }
   try {
     if (route === 'GET api/image-hosts') return await context.store.list()

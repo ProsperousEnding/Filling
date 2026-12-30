@@ -214,4 +214,6 @@ Worker API 遵守以下约束：
 3. 手动部署时在同一个环境依次执行 `pnpm worker:check`、`pnpm worker:media:migrate` 和 `pnpm worker:deploy`。使用 Actions 时，设置 `DEPLOY_WORKER=true` 并给部署令牌授予目标 D1 的编辑权限。部署任务在配置了数据库 ID 后会自动先应用迁移。每次部署均需保留数据库 ID。
 4. 登录后台打开“扩展功能 → 图床”，确认能读到图床列表，再按[使用说明](./admin-workspace.md#配置图床)配置接口。私有库不可用时仓库图片管理仍可使用。
 
+如果看到“外部图床尚未启用”，请检查**实际提供后台接口的 Worker** 是否同时绑定了 `MEDIA_DB` 和独立密钥 `MEDIA_ENCRYPTION_KEY`。使用自定义发布脚本时，每次部署都要保留数据库绑定。看到“尚未配置上传接口”则表示已能读取私有库，可以先收录 HTTPS 外链。两种情况下都可以在“仓库图片”中选用站内图片。
+
 密钥轮换时先将原密钥保存为 Worker Secret `MEDIA_PREVIOUS_KEY`，再设置新的 `MEDIA_ENCRYPTION_KEY`。在“图床”中展开“迁移和备份”，点“更新凭据加密”并确认成功，再移除旧密钥。若原密钥遗失，编辑图床时勾选清除旧凭据，重新填写并测试。备份只包含非敏感模板字段和图片记录。

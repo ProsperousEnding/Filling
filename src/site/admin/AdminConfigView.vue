@@ -247,6 +247,7 @@
             :status="deploymentLabel"
             :busy="deploymentsLoading"
             @open="selectSection"
+            @edit-cover="openArticleCover"
             @review="openPublishReview"
           />
 
@@ -257,6 +258,8 @@
             class="admin-card admin-panel"
             :articles="contentIndex.articles"
             :repository="repository"
+            :can-edit-cover="Boolean(coverFile)"
+            @edit-cover="openArticleCover"
           />
 
           <AdminGallery v-else-if="current.id === 'gallery'" @notify="showToast" @open="selectSection" />
@@ -673,7 +676,7 @@ const heading = computed(() =>
 )
 const description = computed(() => {
   if (localAdmin && sectionId.value === 'articles')
-    return '文章来自本地 blog/content/articles 目录，编辑 Markdown 文件后会自动更新。'
+    return '在列表中为文章设置封面。正文可在本地 blog/content/articles 目录中编辑。'
   if (sectionId.value === 'overview') return siteName.value
   if (sectionId.value === 'plugins') return localAdmin ? '开关修改保存后生效。' : '开关修改发布后生效。'
   if (current.value.file === 'site') return current.value.description || ''
@@ -1000,6 +1003,15 @@ async function confirmReset() {
 
 function openDiagnostic(diagnostic) {
   return revealField(diagnostic.path, diagnosticFile(diagnostic))
+}
+
+async function openArticleCover(id) {
+  coverArticleId.value = id
+  await selectSection('cover')
+  if (sectionId.value !== 'cover') return
+  setEditorMode('form')
+  await nextTick()
+  positionSection()
 }
 
 async function revealField(pathValue, key) {

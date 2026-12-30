@@ -25,7 +25,13 @@
           全部文章 <ArrowRight />
         </button>
       </header>
-      <AdminArticles :articles="articles" :repository="repository" compact />
+      <AdminArticles
+        :articles="articles"
+        :repository="repository"
+        :can-edit-cover="has('cover')"
+        compact
+        @edit-cover="emit('edit-cover', $event)"
+      />
     </section>
     <div class="admin-dashboard-side">
       <section v-if="localAdmin" class="admin-card">
@@ -116,7 +122,7 @@ const props = defineProps({
   files: { type: Array, required: true },
   dirty: { type: Array, required: true }
 })
-const emit = defineEmits(['open', 'review'])
+const emit = defineEmits(['open', 'review', 'edit-cover'])
 const showSeparateSubmission = computed(
   () => props.submission && props.submission.id !== props.deployment?.id
 )
