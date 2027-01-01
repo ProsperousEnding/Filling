@@ -61,7 +61,7 @@
     "prepack": "pnpm test && pnpm build:lib && pnpm test:package"
   },
   "dependencies": {
-    "@chenglou/pretext": "^0.0.8",
+    "@chenglou/pretext": "^1.0.0",
     "@lucide/vue": "^1.96.0",
     "front-matter": "^4.0.2",
     "smol-toml": "^1.9.0"
